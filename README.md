@@ -1,101 +1,127 @@
-# Site de Carreiras — Arqplast
+# arq-rsia — Sistema de Recrutamento e Seleção (Arqplast)
 
-Site estático (HTML/CSS/JS puro, sem build) com a prévia do portal de vagas da
-Arqplast, para substituir o RH Gestor.
+Sistema interno de vagas/contratação da Arqplast (Boituva-SP), substituindo o
+produto externo "RH Gestor". Composto por uma API real (FastAPI + PostgreSQL),
+um painel de recrutador e um site público de carreiras — sem build step, tudo
+HTML/CSS/JS puro no front-end.
 
-## Arquivos
+## Estrutura do projeto
 
-- `index.html` — página completa (header, hero com vídeo sticky, seção "Por
-  que a Arqplast", listagem de vagas em cards, modal de login/cadastro, CTA
-  final e rodapé)
-- `logo-completa.png` — logo colorida (usada no header)
-- `logo-branca.png` — logo em branco (usada no rodapé)
-- `arqplast-hero-v2.mp4` — vídeo de fundo do hero (H.264, perfil Constrained
-  Baseline — compatibilidade ampla com navegadores)
+```
+arq-rsia/
+  index.html                 # Painel do recrutador (SPA de arquivo único)
+  vagas.html                 # Site público de vagas (candidatos)
+  logo-completa.png / logo-branca.png / logo-icone.png
+  arqplast-hero-v2.mp4       # Vídeo de fundo do hero do site público
+  backend/
+    requirements.txt
+    .env.example             # Template de variáveis de ambiente
+    app/
+      main.py                # App FastAPI, CORS, seed inicial
+      config.py               # Leitura do .env
+      database.py             # Engine/Session SQLAlchemy
+      models.py                # Vaga, Recrutador, Candidato, Candidatura
+      schemas.py               # Schemas Pydantic (request/response)
+      security.py              # JWT, hash de senha, dependências de auth
+      auth_service.py          # Login local + AD, troca de senha
+      ad_auth.py                # Bind LDAP/Active Directory
+      seed.py                   # Seed de vagas de exemplo e recrutador inicial
+      routers/
+        vagas.py                # CRUD de vagas + áreas + estatísticas
+        auth.py                  # Login/me/trocar-senha do recrutador
+        recrutadores.py           # CRUD de contas de recrutador (admin)
+        candidatos.py              # Cadastro/login do candidato
+        candidaturas.py             # Candidatura (candidato ↔ vaga)
+```
 
 ## Como rodar localmente
 
-Não precisa de build nem de servidor especial — é HTML estático. Basta servir
-a pasta com qualquer servidor HTTP simples, por exemplo:
+Backend (API):
 
 ```bash
-npx serve .
-# ou
-python3 -m http.server 8080
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # preencha DATABASE_URL, JWT_SECRET, config de AD
+uvicorn app.main:app --reload --port 8001
 ```
 
-Não abra o `index.html` direto como arquivo (`file://`) para testar o vídeo —
-alguns navegadores restringem `autoplay`/carregamento de vídeo em arquivos
-locais. Sirva via HTTP mesmo que localmente.
+`Base.metadata.create_all()` só cria tabelas que ainda não existem — nunca
+altera colunas de tabelas já criadas. Qualquer mudança de schema em produção
+exige `ALTER TABLE` manual no Postgres.
 
-## Estado atual (o que é real vs. prévia)
+Front-end (arquivos estáticos, sem build):
 
-Este é um **front-end estático de demonstração** — nenhum dado é persistido.
-O que está fixo/hardcoded no `index.html` e precisa virar dinâmico no sistema
-de gestão de vagas:
+```bash
+python3 -m http.server 8090
+```
 
-- **Lista de vagas** (seção `#vagas`, 8 `<article class="job-card">`): título,
-  área, tipo de contrato e descrição de cada vaga estão escritos direto no
-  HTML. O sistema de gestão deve alimentar essa lista via API/banco de dados.
-- **Contador "8 oportunidades em Boituva - SP"** e as estatísticas do hero
-  (`8 vagas abertas agora`, `1 unidade`, `100% online`) — hoje são texto fixo.
-- **Filtros por área** (`.jobs-filters` — Produção, Manutenção, Logística,
-  Reciclagem, PCD) — hoje são apenas visuais (`<span>`, sem funcionalidade de
-  filtro real).
-- **Busca do hero** (`.search-card`, campos "Cargo ou palavra-chave" e
-  "Cidade") — formulário sem ação (`onsubmit="return false"`).
+Acesse `http://localhost:8090/` (redireciona para o login do painel) e
+`http://localhost:8090/vagas.html` (site público de vagas).
 
-## Modal de login / cadastro (`#auth-overlay`)
+## Em produção (servidor interno)
 
-Ao clicar em "Candidatar-se" em qualquer vaga (`openAuthModal(this)` no
-JavaScript no fim do arquivo), abre um modal com:
+Dois serviços systemd, rodando como usuário `administrator`:
 
-1. **Tela de login** (`#auth-screen-login`) — campos "E-mail ou CPF" e
-   "Senha". Link "Criar uma conta? Clique Aqui!" alterna para o cadastro.
-2. **Tela de cadastro** (`#auth-screen-signup`) — campos: nome completo,
-   gênero, país, CPF, data de nascimento, telefone, CEP, estado, cidade,
-   e-mail (+ confirmação) e senha (+ confirmação). Link "Já tem uma conta?"
-   volta para o login.
+- `arq-rsia-api.service` — `uvicorn app.main:app --host 0.0.0.0 --port 8001`,
+  com `After=/Wants=postgresql.service`.
+- `arq-rsia-site.service` — `python3 -m http.server 8090` servindo a raiz do
+  projeto.
 
-Hoje o `submit` dos dois formulários só mostra um `alert()` de exemplo
-(função `submitAuthForm` no JS) e fecha o modal — **não há autenticação real
-nem envio de dados**. O sistema de gestão de vagas deve substituir isso por
-chamadas reais de API (registro de candidato, login, associação da
-candidatura à vaga selecionada — o título da vaga clicada já é capturado nos
-atributos `data-job-title` / `data-job-loc` de cada botão "Candidatar-se" e
-exibido no modal via `#auth-job-title` / `#auth-job-loc`).
+```bash
+sudo systemctl status arq-rsia-api arq-rsia-site
+sudo systemctl restart arq-rsia-api   # após alterar código do backend
+```
 
-O modal fecha **somente** pelo botão "✕" (clique fora e tecla Esc foram
-desativados de propósito, a pedido do cliente).
+Banco: PostgreSQL 16 local, banco `arq_rsia`, role `arq_rsia_app`, via TCP
+`127.0.0.1:5432`.
 
-## Efeitos implementados
+## Autenticação
 
-- **Hero "sticky"**: o vídeo de fundo fica fixo (`position:sticky`) enquanto
-  o conteúdo abaixo (`.content-overlay`, com `border-radius` arredondado)
-  sobe por cima dele ao rolar a página — efeito inspirado no site da ROQT.
-- **Scroll-reveal**: elementos com a classe `.reveal` (cards de "Por que a
-  Arqplast", cards de vagas, títulos de seção, CTA final) aparecem com
-  fade + leve zoom/subida ao entrarem na tela, e o efeito se repete toda vez
-  que voltam a ficar visíveis (via `IntersectionObserver`, no script no fim
-  do arquivo).
-- **Responsividade**: grid de vagas ajusta de 4 → 3 → 2 → 1 colunas conforme
-  a largura da tela; hero reduz fontes/espaçamentos em telas de pouca altura
-  (notebooks) via `@media (max-height: ...)`.
+Dois públicos completamente separados, cada um com seu próprio JWT (claim
+`"tipo"`: `"recrutador"` ou `"candidato"`, para não haver confusão entre as
+duas tabelas — ambas usam IDs autoincrementais a partir de 1):
 
-## Fonte e paleta
+- **Recrutador** (`/api/auth/*`) — login local (e-mail/senha) **ou** login
+  corporativo via Active Directory (bind direto contra `192.168.2.250` /
+  `ARQHV01`, domínio `arqplast.local`). Perfis: `recrutador` e `admin` (admin
+  acessa a tela "Gerenciar usuários" no painel).
+- **Candidato** (`/api/candidatos/*`) — cadastro e login local próprios,
+  usados no site público para se candidatar a vagas.
 
-- Fonte: **Geist** (Google Fonts), carregada via `<link>` no `<head>`.
-- Cores (variáveis CSS em `:root`, topo do `<style>`): `--brand` (azul
-  institucional), `--brand-2` (azul-água), `--leaf`/`--leaf-dark` (verde),
-  fundo/superfícies em `--bg`/`--surface`/`--surface-2`.
+## Principais endpoints da API
 
-## Próximos passos sugeridos para o sistema de gestão de vagas
+| Recurso | Rotas |
+|---|---|
+| Vagas | `GET/POST /api/vagas`, `GET/PUT/DELETE /api/vagas/{id}`, `GET /api/areas`, `GET /api/stats` |
+| Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
+| Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
+| Candidatos | `POST /api/candidatos/cadastro`, `POST /api/candidatos/login`, `GET /api/candidatos/me` |
+| Candidaturas | `POST /api/candidaturas`, `GET /api/candidaturas/minhas`, `GET /api/candidaturas`, `GET /api/candidaturas/stats` |
 
-1. API para CRUD de vagas (título, área, descrição, tipo de contrato, status
-   aberta/fechada) alimentando a seção `#vagas` dinamicamente.
-2. Autenticação real de candidato (cadastro/login) substituindo o
-   `submitAuthForm` de exemplo.
-3. Fluxo de candidatura: ao logar/cadastrar dentro do modal já com uma vaga
-   selecionada, registrar a candidatura vinculando candidato + vaga.
-4. Painel administrativo (fora deste pacote) para gestão de vagas e
-   candidaturas recebidas.
+## Painel do recrutador (`index.html`)
+
+SPA de arquivo único (uma `<script>` grande, sem framework). Telas:
+Dashboard, Cadastro de Vagas (formulário completo com validação, preview de
+anúncio, salvar rascunho), Vagas Cadastradas (lista filtrável por status) e
+Gerenciar usuários (admin). Fluxo de status da vaga (`Vaga.status`):
+
+```
+rascunho → aguardando_aprovacao → aprovada → publicada → pausada/encerrada/cancelada
+```
+
+Somente vagas com status `publicada` aparecem no site público.
+
+## Site público de vagas (`vagas.html`)
+
+Hero com vídeo de fundo, listagem de vagas (populada dinamicamente via
+`GET /api/vagas`), efeito de scroll-reveal (`IntersectionObserver`) e fluxo
+real de candidatura: modal de login/cadastro do candidato vinculado à vaga
+clicada, gravando a candidatura via `POST /api/candidaturas`.
+
+## Segredos
+
+`backend/.env` (credenciais reais de banco, `JWT_SECRET`, config de AD) e
+`backend/SENHA_INICIAL_RECRUTADOR.txt` **nunca** são versionados — veja
+`.gitignore`. Use `backend/.env.example` como referência para criar o `.env`
+de cada ambiente.
