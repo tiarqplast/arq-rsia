@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carreiras Arqplast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+  :root{
+    --bg:#f7f9f7;
+    --surface:#ffffff;
+    --surface-2:#eef4ee;
+    --text:#0d1b26;
+    --text-muted:#5c6b74;
+    --border:#dfe6e2;
+
+    --brand:#0f2f4f;      /* azul institucional (Q da logo) */
+    --brand-2:#1a7fc4;    /* azul-água (gota do símbolo) */
+    --leaf:#6fb445;       /* verde-folha (acento orgânico) */
+    --leaf-dark:#548c31;
+
+    --on-brand:#f4f8fb;
+    --on-brand-muted:#a9c3d6;
+
+    --shadow:0 6px 28px rgba(15,47,79,0.08);
+    --radius:16px;
+    --radius-sm:10px;
+
+    --font-display:'Geist',system-ui,sans-serif;
+    --font-body:'Geist',system-ui,sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0c1418;
+      --surface:#121c22;
+      --surface-2:#16222a;
+      --text:#eef3f1;
+      --text-muted:#93a3a8;
+      --border:#233039;
+      --brand:#a9c9e2;
+      --brand-2:#4fa3dd;
+      --leaf:#8fcf62;
+      --leaf-dark:#6fb445;
+      --on-brand:#f4f8fb;
+      --on-brand-muted:#b7cddc;
+      --shadow:0 6px 28px rgba(0,0,0,0.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0c1418;
+    --surface:#121c22;
+    --surface-2:#16222a;
+    --text:#eef3f1;
+    --text-muted:#93a3a8;
+    --border:#233039;
+    --brand:#a9c9e2;
+    --brand-2:#4fa3dd;
+    --leaf:#8fcf62;
+    --leaf-dark:#6fb445;
+    --on-brand:#f4f8fb;
+    --on-brand-muted:#b7cddc;
+    --shadow:0 6px 28px rgba(0,0,0,0.45);
+  }
+
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;display:block;}
+  a{color:inherit;text-decoration:none;}
+  h1,h2,h3{margin:0;font-family:var(--font-display);line-height:1.12;font-weight:500;letter-spacing:-0.01em;text-wrap:balance;}
+  p{margin:0;}
+  ul{margin:0;padding:0;list-style:none;}
+  button,input{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--brand-2);outline-offset:2px;}
+
+  .container{max-width:1520px;margin:0 auto;padding-left:24px;padding-right:24px;box-sizing:border-box;}
+  @media (min-width:640px){.container{padding-left:32px;padding-right:32px;}}
+  @media (min-width:1100px){.container{padding-left:56px;padding-right:56px;}}
+  .section{padding:clamp(2.75rem,6vw,4.5rem) 20px;}
+
+  /* Camada que desliza por cima do hero grudado (position: sticky) */
+  .content-overlay{
+    position:relative;
+    z-index:2;
+    background:var(--bg);
+    border-radius:28px 28px 0 0;
+    box-shadow:0 -24px 48px rgba(4,15,26,0.18);
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .content-overlay{box-shadow:0 -24px 48px rgba(0,0,0,0.5);}}
+  :root[data-theme="dark"] .content-overlay{box-shadow:0 -24px 48px rgba(0,0,0,0.5);}
+
+  .eyebrow{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--leaf-dark);margin-bottom:0.6rem;}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.85rem 1.6rem;border-radius:999px;font-weight:700;font-size:0.94rem;border:1px solid transparent;transition:transform .15s ease, background .15s ease, box-shadow .15s ease;white-space:nowrap;font-family:var(--font-body);}
+  .btn--leaf{background:var(--leaf);color:#0d1b0a;}
+  .btn--leaf:hover{background:var(--leaf-dark);color:#fff;transform:translateY(-1px);}
+  .btn--outline{background:transparent;border-color:rgba(255,255,255,0.55);color:#fff;}
+  .btn--outline:hover{background:rgba(255,255,255,0.12);}
+  .btn--ghost{background:var(--surface-2);color:var(--brand);border-color:var(--border);}
+  .btn--ghost:hover{border-color:var(--brand-2);color:var(--brand-2);}
+
+  /* ---------- Header ---------- */
+  .site-header{position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);}
+  .site-header__inner{display:flex;align-items:center;justify-content:space-between;padding:0.8rem 0;gap:1.5rem;}
+  .site-header__logo{height:34px;width:auto;}
+  .nav{flex:1;display:flex;justify-content:center;gap:1.75rem;flex-wrap:wrap;font-size:0.9rem;font-weight:600;color:var(--text-muted);}
+  .nav a:hover{color:var(--brand-2);}
+  @media (max-width:820px){.nav{display:none;}}
+
+  /* ---------- Hero (sticky: fica "congelado" enquanto o conteúdo sobe por cima) ---------- */
+  .hero{
+    position:sticky;
+    top:0;
+    z-index:1;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    background:#0c2740;
+    color:var(--on-brand);
+    overflow-x:hidden;
+    overflow-y:auto;
+  }
+  .hero__video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    z-index:0;
+  }
+  .hero__scrim{
+    position:absolute;
+    inset:0;
+    z-index:1;
+    background:rgba(12,39,64,0.85);
+  }
+  .hero__texture{position:absolute;inset:0;z-index:1;opacity:0.5;background:
+      radial-gradient(circle at 12% 20%, rgba(111,180,69,0.25), transparent 42%),
+      radial-gradient(circle at 88% 75%, rgba(26,127,196,0.35), transparent 45%);
+    pointer-events:none;}
+  /* Nota: não usamos display:none aqui — em alguns sistemas (Windows/Edge)
+     "prefers-reduced-motion: reduce" fica ativo por padrão e isso esconderia
+     o vídeo permanentemente. Em vez disso, pausamos a reprodução via JS
+     (ver script abaixo), mantendo o último frame visível. */
+  .hero__play-btn{
+    display:none;
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    z-index:2;
+    width:76px;
+    height:76px;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,0.7);
+    background:rgba(15,47,79,0.55);
+    color:#fff;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+  }
+  .hero__play-btn.is-visible{display:flex;}
+  .hero__play-btn:hover{background:rgba(15,47,79,0.75);}
+  .hero__play-btn svg{margin-left:4px;}
+  .hero__inner{position:relative;z-index:3;padding-top:clamp(2rem,7vh,4.5rem);padding-bottom:clamp(1.5rem,5vh,3.5rem);width:100%;}
+  .hero__kicker{display:inline-flex;align-items:center;gap:0.5rem;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#bfe08f;margin-bottom:1rem;}
+  .hero h1{font-size:clamp(2.1rem,4.8vw,3.8rem);font-weight:400;max-width:820px;color:#fff;letter-spacing:-0.02em;line-height:1.1;}
+  .hero h1 em{font-style:normal;color:#a9e07a;}
+  .hero p{margin-top:1.1rem;font-size:1.08rem;color:var(--on-brand-muted);max-width:560px;}
+
+  .search-card{margin-top:2.25rem;background:var(--surface);border-radius:var(--radius);box-shadow:0 20px 45px rgba(4,15,26,0.35);padding:1.1rem;display:flex;gap:0.75rem;flex-wrap:wrap;}
+  .search-card__field{flex:1 1 220px;display:flex;flex-direction:column;gap:0.3rem;}
+  .search-card__field label{font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);}
+  .search-card select,.search-card input{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.65rem 0.8rem;font-size:0.94rem;color:var(--text);background:var(--surface);}
+  .search-card button{flex:0 0 auto;align-self:flex-end;}
+
+  .hero__stats{display:flex;gap:2.25rem;margin-top:2.5rem;flex-wrap:wrap;font-variant-numeric:tabular-nums;}
+  .hero__stats strong{display:block;font-family:var(--font-display);font-size:1.9rem;font-weight:500;color:#fff;}
+  .hero__stats span{font-size:0.82rem;color:var(--on-brand-muted);}
+
+  /* Telas com pouca altura (notebooks, monitores baixos): reduz o hero
+     para caber sem cortar o conteúdo (ex.: as estatísticas no rodapé). */
+  @media (max-height:800px){
+    .hero h1{font-size:clamp(1.8rem,4vw,2.8rem);}
+    .hero p{margin-top:0.7rem;font-size:0.98rem;}
+    .search-card{margin-top:1.4rem;padding:0.85rem;}
+    .hero__stats{margin-top:1.4rem;gap:1.5rem;}
+    .hero__kicker{margin-bottom:0.6rem;}
+  }
+  @media (max-height:680px){
+    .hero h1{font-size:clamp(1.5rem,3.4vw,2.2rem);}
+    .hero p{display:none;}
+    .search-card{margin-top:1rem;}
+    .hero__stats{margin-top:1rem;}
+  }
+
+  /* ---------- Por que trabalhar aqui ---------- */
+  .why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-top:2.25rem;}
+  .why-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow);}
+  /* Nota: assim como no vídeo do hero acima, não desativamos esta transição
+     via "prefers-reduced-motion: reduce" — em várias máquinas Windows/Edge
+     dessa mesma rede esse modo fica ativo por padrão (não é uma escolha
+     consciente do usuário), o que apagava por completo o efeito de entrada
+     dos cards. Mantemos a animação sempre ativa para não perder o efeito
+     visual para a maioria dos candidatos. */
+  .reveal{opacity:0;transform:translateY(28px) scale(0.94);transition:opacity 0.7s cubic-bezier(.22,.61,.36,1), transform 0.7s cubic-bezier(.22,.61,.36,1);}
+  .reveal.is-visible{opacity:1;transform:translateY(0) scale(1);}
+  .why-card__icon{width:42px;height:42px;border-radius:11px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;color:var(--leaf-dark);}
+  .why-card h3{font-size:1rem;margin-bottom:0.45rem;}
+  .why-card p{font-size:0.9rem;color:var(--text-muted);}
+  @media (max-width:900px){.why-grid{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:560px){.why-grid{grid-template-columns:1fr;}}
+
+  /* ---------- Vagas ---------- */
+  .jobs-section{background:var(--surface-2);}
+  .jobs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem;}
+  .jobs-head p{color:var(--text-muted);margin-top:0.5rem;max-width:480px;}
+
+  .jobs-filters{display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1.75rem;}
+  .filter-chip{padding:0.45rem 1rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:0.85rem;font-weight:600;color:var(--text-muted);}
+  .filter-chip--active{background:var(--brand);color:#fff;border-color:var(--brand);}
+
+  .job-list{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;}
+  .job-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.3rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:0.9rem;}
+  .job-card__main{display:flex;gap:0.9rem;align-items:flex-start;min-width:0;}
+  .job-card__mark{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;}
+  .job-card__mark svg{width:20px;height:20px;}
+  .job-card__body{min-width:0;}
+  .job-card__body h3{font-size:0.98rem;margin-bottom:0.35rem;line-height:1.25;}
+  .job-card__meta{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.5rem;}
+  .badge{font-size:0.7rem;font-weight:700;padding:0.22rem 0.55rem;border-radius:999px;background:var(--surface-2);color:var(--text-muted);white-space:nowrap;}
+  .badge--leaf{background:rgba(111,180,69,0.16);color:var(--leaf-dark);}
+  .badge--blue{background:rgba(26,127,196,0.14);color:var(--brand-2);}
+  .job-card__desc{font-size:0.86rem;color:var(--text-muted);}
+  .job-card__cta{align-self:stretch;text-align:center;margin-top:auto;}
+
+  .jobs-footnote{text-align:center;margin-top:2rem;font-size:0.88rem;color:var(--text-muted);}
+  .jobs-footnote strong{color:var(--text);}
+
+  @media (max-width:1200px){
+    .job-list{grid-template-columns:repeat(3,1fr);}
+  }
+  @media (max-width:900px){
+    .job-list{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:640px){
+    .job-list{grid-template-columns:1fr;}
+  }
+
+  /* ---------- CTA final ---------- */
+  .cta-final{background:linear-gradient(135deg,var(--brand),#123a5f);color:#fff;text-align:center;}
+  .cta-final h2{font-size:clamp(1.6rem,3.2vw,2.2rem);color:#fff;max-width:620px;margin:0 auto 0.9rem;}
+  .cta-final p{color:var(--on-brand-muted);max-width:520px;margin:0 auto 1.6rem;}
+
+  /* ---------- Footer ---------- */
+  .site-footer{background:#0a1a29;color:rgba(244,248,251,0.72);padding:3rem 0 0;}
+  .site-footer__grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:2rem;padding-bottom:2.25rem;border-bottom:1px solid rgba(255,255,255,0.1);}
+  .site-footer__brand img{height:30px;margin-bottom:0.9rem;}
+  .site-footer__brand p{font-size:0.88rem;max-width:280px;color:rgba(244,248,251,0.6);}
+  .site-footer h4{color:#fff;font-size:0.85rem;margin-bottom:0.9rem;font-family:var(--font-body);font-weight:700;}
+  .site-footer ul{display:flex;flex-direction:column;gap:0.55rem;font-size:0.87rem;}
+  .site-footer a:hover{color:#fff;}
+  .site-footer__bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;padding:1.2rem 0;font-size:0.78rem;color:rgba(244,248,251,0.5);}
+  @media (max-width:820px){.site-footer__grid{grid-template-columns:1fr 1fr;}}
+  @media (max-width:560px){.site-footer__grid{grid-template-columns:1fr;}}
+
+  /* ---------- Modal de login / cadastro (candidatura) ---------- */
+  .auth-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:1000;
+    background:rgba(10,20,30,0.55);
+    padding:1.5rem 1rem;
+    align-items:center;
+    justify-content:center;
+  }
+  .auth-overlay.is-open{display:flex;}
+  .auth-modal{
+    background:var(--surface);
+    border-radius:var(--radius);
+    box-shadow:0 30px 70px rgba(4,15,26,0.35);
+    width:100%;
+    max-width:900px;
+    max-height:calc(100vh - 3rem);
+    padding:1.5rem 1.75rem 1.4rem;
+    position:relative;
+    overflow-y:auto;
+  }
+  .auth-modal__close{
+    position:absolute;
+    top:0.85rem;
+    right:0.85rem;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:none;
+    background:var(--surface-2);
+    color:var(--text-muted);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:1rem;
+    line-height:1;
+    z-index:1;
+  }
+  .auth-modal__close:hover{background:var(--border);}
+  .auth-modal h2{font-size:1.15rem;text-align:center;margin-bottom:0.25rem;}
+  .auth-modal__switch{text-align:center;font-size:0.85rem;color:var(--text-muted);margin-bottom:0.9rem;}
+  .auth-msg{border-radius:var(--radius-sm);padding:0.65rem 0.85rem;font-size:0.85rem;margin-bottom:0.9rem;}
+  .auth-msg--erro{background:rgba(192,57,43,0.1);color:#c0392b;border:1px solid rgba(192,57,43,0.35);}
+  .auth-msg--sucesso{background:rgba(111,180,69,0.14);color:var(--leaf-dark);border:1px solid rgba(111,180,69,0.4);}
+  #auth-screen-sucesso{text-align:center;padding:1rem 0 0.5rem;}
+  .auth-sucesso-msg{color:var(--text-muted);font-size:0.92rem;margin:0.9rem 0 1.4rem;line-height:1.5;}
+  .auth-modal__switch button{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--brand-2);cursor:pointer;}
+  .job-pill{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.55rem 0.8rem;margin-bottom:0.9rem;}
+  .job-pill__label{display:block;font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.15rem;}
+  .job-pill__title{font-weight:700;font-size:0.92rem;}
+  .job-pill__loc{display:flex;align-items:center;gap:0.3rem;font-size:0.8rem;color:var(--text-muted);margin-top:0.1rem;}
+  .auth-field{margin-bottom:0.65rem;}
+  .auth-field label{display:block;font-size:0.8rem;font-weight:600;margin-bottom:0.25rem;}
+  .auth-field input,.auth-field select{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.5rem 0.7rem;font-size:0.9rem;color:var(--text);background:var(--surface);}
+  .auth-field small{display:block;margin-top:0.25rem;font-size:0.74rem;color:var(--text-muted);}
+  .auth-row{display:flex;gap:0.8rem;}
+  .auth-row .auth-field{flex:1;min-width:0;}
+  .auth-password-wrap{position:relative;}
+  .auth-password-wrap button{position:absolute;top:50%;right:0.7rem;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);padding:0.2rem;}
+  .auth-forgot{text-align:right;font-size:0.82rem;color:var(--text-muted);margin-bottom:0.9rem;}
+  .auth-forgot a{color:var(--brand-2);font-weight:600;}
+  .auth-submit{width:100%;justify-content:center;font-size:0.96rem;padding:0.75rem;}
+  .auth-terms{font-size:0.75rem;color:var(--text-muted);margin:0.7rem 0 0.9rem;}
+  .auth-terms ul{list-style:disc;padding-left:1.1rem;margin-top:0.3rem;}
+  .auth-terms li{margin-bottom:0.15rem;}
+  .auth-screen{display:none;}
+  .auth-screen.is-active{display:block;}
+
+  /* Cadastro em 2 colunas para caber sem rolagem da página inteira */
+  .auth-signup-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem;align-items:start;}
+  .auth-signup-grid .job-pill,
+  .auth-signup-grid .auth-terms,
+  .auth-signup-grid .auth-submit,
+  .auth-signup-grid .auth-modal__switch--footer{grid-column:1 / -1;}
+  @media (max-width:640px){
+    .auth-signup-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <img class="site-header__logo" src="logo-completa.png" alt="Arqplast">
+    <nav class="nav">
+      <a href="#">Site institucional</a>
+      <a href="#vagas">Vagas abertas</a>
+      <a href="#">Sobre a Arqplast</a>
+      <a href="#">Benefícios</a>
+    </nav>
+    <a href="#vagas" class="btn btn--ghost">Ver vagas</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <video id="hero-video" class="hero__video" autoplay muted loop playsinline preload="auto">
+      <source src="arqplast-hero-v2.mp4" type="video/mp4">
+    </video>
+    <button id="hero-play-btn" class="hero__play-btn" type="button" aria-label="Reproduzir vídeo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <div class="hero__scrim"></div>
+    <div class="hero__texture"></div>
+    <div class="container hero__inner">
+      <h1>Construa sua trajetória em <em>Boituva</em>, com quem transforma plástico em resultado sustentável</h1>
+      <p>Confira as vagas abertas no momento na Arqplast. Encontre a oportunidade certa e candidate-se em poucos minutos.</p>
+
+      <form class="search-card" onsubmit="return false">
+        <div class="search-card__field">
+          <label for="f-cargo">Cargo ou palavra-chave</label>
+          <input id="f-cargo" type="text" placeholder="Ex.: mecânico, produção, logística">
+        </div>
+        <div class="search-card__field" style="flex:0 0 200px;">
+          <label for="f-cidade">Cidade</label>
+          <select id="f-cidade">
+            <option>Boituva - SP</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn--leaf" style="margin-top:1.3rem;">Buscar vagas</button>
+      </form>
+
+      <div class="hero__stats">
+        <div><strong id="stat-vagas">8</strong><span>vagas abertas agora</span></div>
+        <div><strong id="stat-unidades">1</strong><span>unidade — Boituva/SP</span></div>
+        <div><strong>100%</strong><span>candidatura 100% online</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="content-overlay">
+  <section class="section">
+    <div class="container">
+      <div style="max-width:640px;" class="reveal">
+        <span class="eyebrow">Por que a Arqplast</span>
+        <h2 style="font-size:clamp(1.5rem,2.8vw,2rem);">Um lugar para crescer enquanto ajuda a reduzir o impacto do plástico</h2>
+      </div>
+
+      <div class="why-grid">
+        <div class="why-card reveal" style="transition-delay:0ms;">
+          <div class="why-card__icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+          </div>
+          <h3>Plano de carreira</h3>
+          <p>Oportunidades reais de crescimento interno em produção, manutenção e áreas de apoio.</p>
+        </div>
+        <div class="why-card reveal" style="transition-delay:90ms;">
+          <div class="why-card__icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <h3>Perto de casa</h3>
+          <p>Operação concentrada em Boituva/SP, com fácil acesso e rotina sem grandes deslocamentos.</p>
+        </div>
+        <div class="why-card reveal" style="transition-delay:180ms;">
+          <div class="why-card__icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z"/></svg>
+          </div>
+          <h3>Inclusão real</h3>
+          <p>Vagas afirmativas para pessoas com deficiência, com processo seletivo acessível.</p>
+        </div>
+        <div class="why-card reveal" style="transition-delay:270ms;">
+          <div class="why-card__icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7v6c0 5 4 8.5 9 9 5-.5 9-4 9-9V7l-9-5Z"/></svg>
+          </div>
+          <h3>Trabalho com propósito</h3>
+          <p>Parte da operação atua diretamente na reciclagem, reduzindo o impacto ambiental do plástico.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="vagas" class="section jobs-section">
+    <div class="container">
+      <div class="jobs-head">
+        <div class="reveal">
+          <span class="eyebrow">Vagas abertas</span>
+          <h2 id="jobs-count-heading" style="font-size:clamp(1.5rem,2.8vw,2rem);">8 oportunidades em Boituva - SP</h2>
+          <p>Veja a descrição de cada vaga e candidate-se diretamente pelo site.</p>
+        </div>
+      </div>
+
+      <div class="jobs-filters" id="jobs-filters">
+        <span class="filter-chip filter-chip--active" data-area="">Carregando...</span>
+      </div>
+
+      <div class="job-list" id="job-list"></div>
+
+      <p class="jobs-footnote">Não encontrou a vaga ideal? <strong>Cadastre seu currículo</strong> e avisamos quando surgir uma oportunidade compatível.</p>
+    </div>
+  </section>
+
+  <section class="section cta-final">
+    <div class="container reveal">
+      <h2>Pronto para fazer parte da Arqplast?</h2>
+      <p>Candidate-se em poucos minutos e acompanhe o status da sua inscrição diretamente por aqui.</p>
+      <a href="#vagas" class="btn btn--outline">Ver todas as vagas</a>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container site-footer__grid">
+      <div class="site-footer__brand">
+        <img src="logo-branca.png" alt="Arqplast">
+        <p>Arqplast Utilidades Domésticas — produtos plásticos com compromisso de sustentabilidade, produzidos em Boituva/SP.</p>
+      </div>
+      <div>
+        <h4>Carreiras</h4>
+        <ul>
+          <li><a href="#vagas">Vagas abertas</a></li>
+          <li><a href="#">Cadastrar currículo</a></li>
+          <li><a href="#">Benefícios</a></li>
+          <li><a href="#">Vagas PCD</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li>Rua Batista Favoretti, 575 — Água Branca, Boituva/SP</li>
+          <li>+55 (15) 3268-9191</li>
+          <li>vagas@arqplast.com.br</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container site-footer__bottom">
+      <span>© 2026 Arqplast Utilidades Domésticas. Todos os direitos reservados.</span>
+      <span>Site institucional · Portal de Vagas</span>
+    </div>
+  </footer>
+  </div><!-- /content-overlay -->
+</main>
+
+<div class="auth-overlay" id="auth-overlay" aria-hidden="true">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <button type="button" class="auth-modal__close" aria-label="Fechar" onclick="closeAuthModal()">✕</button>
+
+    <div class="job-pill" id="auth-job-pill">
+      <span class="job-pill__label">Vaga selecionada</span>
+      <div class="job-pill__title" id="auth-job-title">—</div>
+      <div class="job-pill__loc">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z"/></svg>
+        <span id="auth-job-loc">—</span>
+      </div>
+    </div>
+
+    <div id="auth-msg" class="auth-msg" hidden></div>
+
+    <!-- Tela de login -->
+    <div class="auth-screen is-active" id="auth-screen-login">
+      <h2 id="auth-modal-title">Preencha os campos com seus dados já cadastrados</h2>
+      <p class="auth-modal__switch">Criar uma conta? <button type="button" onclick="showAuthScreen('signup')">Clique Aqui!</button></p>
+
+      <form onsubmit="return submitAuthForm(event, 'login')">
+        <div class="auth-field">
+          <label for="auth-login-id">E-mail ou CPF</label>
+          <input id="auth-login-id" type="text" autocomplete="username" required>
+        </div>
+        <div class="auth-field">
+          <label for="auth-login-pass">Senha</label>
+          <div class="auth-password-wrap">
+            <input id="auth-login-pass" type="password" autocomplete="current-password" required>
+            <button type="button" aria-label="Mostrar senha" onclick="togglePassword('auth-login-pass')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="auth-forgot"><a href="#">Esqueceu a senha?</a></div>
+        <button type="submit" class="btn btn--leaf auth-submit">Entrar →</button>
+      </form>
+    </div>
+
+    <!-- Tela de cadastro -->
+    <div class="auth-screen" id="auth-screen-signup">
+      <h2>Cadastre-se para enviar seu currículo</h2>
+
+      <form onsubmit="return submitAuthForm(event, 'signup')" class="auth-signup-grid">
+        <div>
+          <div class="auth-field">
+            <label for="auth-signup-nome">Nome Completo *</label>
+            <input id="auth-signup-nome" type="text" required>
+          </div>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-genero">Gênero *</label>
+              <select id="auth-signup-genero" required>
+                <option>Não Identificado</option>
+                <option>Feminino</option>
+                <option>Masculino</option>
+                <option>Prefiro não informar</option>
+              </select>
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-pais">País de origem *</label>
+              <select id="auth-signup-pais" required>
+                <option>Brasil</option>
+                <option>Outro</option>
+              </select>
+            </div>
+          </div>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-cpf">Seu CPF *</label>
+              <input id="auth-signup-cpf" type="text" placeholder="000.000.000-00" required>
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-nasc">Data de Nascimento *</label>
+              <input id="auth-signup-nasc" type="text" placeholder="dd/mm/aaaa" required>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label for="auth-signup-tel">Telefone Celular *</label>
+            <input id="auth-signup-tel" type="text" placeholder="(00) 00000-0000" required>
+          </div>
+          <div class="auth-field">
+            <label for="auth-signup-cep">CEP</label>
+            <input id="auth-signup-cep" type="text" placeholder="00000-000">
+            <small>Não sabe seu CEP? <a href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Consultar no site dos Correios.</a></small>
+          </div>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-estado">Estado *</label>
+              <select id="auth-signup-estado" required>
+                <option value="">Selecione</option>
+                <option>SP</option>
+              </select>
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-cidade">Cidade *</label>
+              <select id="auth-signup-cidade" required>
+                <option value="">Selecione a cidade</option>
+                <option>Boituva</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="auth-field">
+            <label for="auth-signup-email">Seu e-mail *</label>
+            <input id="auth-signup-email" type="email" required>
+          </div>
+          <div class="auth-field">
+            <label for="auth-signup-email2">Repita seu e-mail *</label>
+            <input id="auth-signup-email2" type="email" required>
+          </div>
+          <div class="auth-field">
+            <label for="auth-signup-senha">Crie sua senha *</label>
+            <input id="auth-signup-senha" type="password" required>
+          </div>
+          <div class="auth-field">
+            <label for="auth-signup-senha2">Confirmação de senha *</label>
+            <input id="auth-signup-senha2" type="password" required>
+          </div>
+        </div>
+
+        <div class="auth-terms">
+          Ao clicar em Aceite e cadastre-se, você aceita os seguintes itens e termos:
+          <ul>
+            <li>Uso de cookies e outras tecnologias semelhantes para melhorar a sua experiência em nossos serviços.</li>
+            <li>Política de privacidade e proteção de dados da Arqplast.</li>
+          </ul>
+        </div>
+
+        <button type="submit" class="btn btn--leaf auth-submit">Aceite e cadastre-se</button>
+
+        <p class="auth-modal__switch auth-modal__switch--footer" style="margin-top:0.4rem;">Já tem uma conta? <button type="button" onclick="showAuthScreen('login')">Clique aqui e faça login</button></p>
+      </form>
+    </div>
+
+    <!-- Tela de sucesso -->
+    <div class="auth-screen" id="auth-screen-sucesso">
+      <h2>Tudo certo!</h2>
+      <p id="auth-sucesso-msg" class="auth-sucesso-msg"></p>
+      <button type="button" class="btn btn--leaf auth-submit" onclick="closeAuthModal()">Fechar</button>
+    </div>
+
+    <!-- Candidato já logado neste navegador: confirmação em um clique -->
+    <div class="auth-screen" id="auth-screen-confirmar">
+      <h2>Olá, <span id="auth-confirmar-nome">—</span>!</h2>
+      <p class="auth-sucesso-msg">Confirme sua candidatura para a vaga selecionada.</p>
+      <button type="button" class="btn btn--leaf auth-submit" id="btn-confirmar-candidatura">Confirmar candidatura</button>
+      <p class="auth-modal__switch auth-modal__switch--footer" style="margin-top:0.8rem;">Não é você? <button type="button" id="btn-trocar-candidato">Sair e usar outra conta</button></p>
+    </div>
+
+    <!-- Verificando sessão salva -->
+    <div class="auth-screen" id="auth-screen-carregando">
+      <p class="auth-sucesso-msg" style="margin-top:2rem;">Verificando sua sessão…</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var v = document.getElementById('hero-video');
+    var playBtn = document.getElementById('hero-play-btn');
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+
+    function showPlayButton() {
+      if (playBtn) playBtn.classList.add('is-visible');
+    }
+    function hidePlayButton() {
+      if (playBtn) playBtn.classList.remove('is-visible');
+    }
+
+    var attempted = false;
+    function tryPlay() {
+      if (attempted) return; // uma única tentativa automática — chamadas repetidas
+                              // de play() durante o carregamento fazem o navegador
+                              // abortar e reiniciar o download do vídeo (ERR_ABORTED).
+      attempted = true;
+      var p = v.play();
+      if (p && typeof p.then === 'function') {
+        p.then(hidePlayButton).catch(showPlayButton);
+      }
+    }
+
+    // canplay já garante que o navegador tem dados suficientes para tocar;
+    // não é preciso (nem seguro) tentar em vários eventos diferentes.
+    v.addEventListener('canplay', tryPlay, { once: true });
+
+    if (playBtn) {
+      playBtn.addEventListener('click', function () {
+        v.muted = true;
+        v.play().then(hidePlayButton).catch(function () {});
+      });
+    }
+
+    v.addEventListener('error', function () {
+      var code = v.error ? v.error.code : 'desconhecido';
+      var badge = document.createElement('div');
+      badge.textContent = 'Erro ao carregar o vídeo (code ' + code + ')';
+      badge.style.cssText = 'position:absolute;top:80px;left:20px;z-index:5;background:#c0392b;color:#fff;padding:6px 12px;border-radius:6px;font:600 12px/1.4 sans-serif;';
+      v.parentElement.appendChild(badge);
+    });
+  })();
+
+  // Scroll-reveal: elementos com a classe .reveal aparecem com fade/slide
+  // conforme entram na tela. Exposto em window.__observeReveal para que
+  // elementos inseridos depois (cards de vaga vindos da API) também entrem
+  // na animação.
+  (function () {
+    var observer = null;
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          // Alterna a classe conforme entra/sai da tela, então o efeito
+          // se repete toda vez que o elemento volta a aparecer ao rolar.
+          entry.target.classList.toggle('is-visible', entry.isIntersecting);
+        });
+      }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    }
+
+    window.__observeReveal = function (items) {
+      if (!items || !items.length) return;
+      if (!observer) {
+        items.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+      }
+      items.forEach(function (el) { observer.observe(el); });
+    };
+
+    window.__observeReveal(document.querySelectorAll('.reveal'));
+  })();
+
+  // API de vagas — busca, renderiza os cards e os filtros por área.
+  (function () {
+    var API_BASE = window.location.protocol + '//' + window.location.hostname + ':8001/api';
+
+    var AREA_STYLE = {
+      'Produção': { badge: 'badge--blue', stroke: '#1a7fc4', icon: '<path d="M4 20h16M6 20V10l6-6 6 6v10"/>' },
+      'Logística': { badge: 'badge--blue', stroke: '#1a7fc4', icon: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' },
+      'Manutenção': { badge: 'badge--blue', stroke: '#1a7fc4', icon: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94Z"/>' },
+      'Reciclagem': { badge: 'badge--leaf', stroke: '#6fb445', icon: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>' },
+      'Inclusão': { badge: 'badge--leaf', stroke: '#6fb445', icon: '<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z"/>' }
+    };
+    var DEFAULT_STYLE = { badge: 'badge--blue', stroke: '#1a7fc4', icon: '<circle cx="12" cy="12" r="9"/>' };
+
+    var jobList = document.getElementById('job-list');
+    var filtersEl = document.getElementById('jobs-filters');
+    var headingEl = document.getElementById('jobs-count-heading');
+    var statVagas = document.getElementById('stat-vagas');
+    var statUnidades = document.getElementById('stat-unidades');
+
+    var todasVagas = [];
+    var filtroAtivo = '';
+
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.textContent = str == null ? '' : str;
+      return div.innerHTML;
+    }
+
+    function renderFiltros() {
+      var porArea = {};
+      todasVagas.forEach(function (v) { porArea[v.area] = (porArea[v.area] || 0) + 1; });
+
+      var html = '<span class="filter-chip' + (filtroAtivo === '' ? ' filter-chip--active' : '') +
+        '" data-area="">Todas (' + todasVagas.length + ')</span>';
+      Object.keys(porArea).forEach(function (area) {
+        html += '<span class="filter-chip' + (filtroAtivo === area ? ' filter-chip--active' : '') +
+          '" data-area="' + escapeHtml(area) + '">' + escapeHtml(area) + ' (' + porArea[area] + ')</span>';
+      });
+      filtersEl.innerHTML = html;
+
+      filtersEl.querySelectorAll('.filter-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          filtroAtivo = chip.getAttribute('data-area') || '';
+          renderFiltros();
+          renderVagas();
+        });
+      });
+    }
+
+    function renderVagas() {
+      var visiveis = filtroAtivo
+        ? todasVagas.filter(function (v) { return v.area === filtroAtivo; })
+        : todasVagas;
+
+      jobList.innerHTML = visiveis.map(function (v, i) {
+        var style = AREA_STYLE[v.area] || DEFAULT_STYLE;
+        var loc = v.localizacao || 'Boituva - SP';
+        return '' +
+          '<article class="job-card reveal" style="transition-delay:' + ((i % 4) * 80) + 'ms;">' +
+          '  <div class="job-card__main">' +
+          '    <div class="job-card__mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + style.stroke + '" stroke-width="2">' + style.icon + '</svg></div>' +
+          '    <div class="job-card__body">' +
+          '      <div class="job-card__meta"><span class="badge ' + style.badge + '">' + escapeHtml(v.area) + '</span><span class="badge">' + escapeHtml(v.tipo_contrato) + '</span></div>' +
+          '      <h3>' + escapeHtml(v.titulo) + '</h3>' +
+          '      <p class="job-card__desc">' + escapeHtml(v.descricao) + '</p>' +
+          '    </div>' +
+          '  </div>' +
+          '  <button type="button" class="btn btn--leaf job-card__cta" data-job-id="' + v.id + '" data-job-title="' + escapeHtml(v.titulo) + '" data-job-loc="' + escapeHtml(loc) + '" onclick="openAuthModal(this)">Candidatar-se</button>' +
+          '</article>';
+      }).join('');
+
+      window.__observeReveal(jobList.querySelectorAll('.reveal'));
+
+      if (headingEl) {
+        var loc = visiveis.length && visiveis[0].localizacao ? visiveis[0].localizacao : 'Boituva - SP';
+        headingEl.textContent = visiveis.length + (visiveis.length === 1 ? ' oportunidade em ' : ' oportunidades em ') + loc;
+      }
+    }
+
+    function carregarVagas() {
+      fetch(API_BASE + '/vagas')
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (vagas) {
+          todasVagas = vagas;
+          if (statVagas) statVagas.textContent = vagas.length;
+          var localizacoes = {};
+          vagas.forEach(function (v) { localizacoes[v.localizacao] = true; });
+          if (statUnidades) statUnidades.textContent = Object.keys(localizacoes).length || 1;
+          renderFiltros();
+          renderVagas();
+        })
+        .catch(function (err) {
+          jobList.innerHTML = '<p class="job-card__desc">Não foi possível carregar as vagas agora (' + escapeHtml(err.message) + '). Verifique se a API está rodando em ' + escapeHtml(API_BASE) + '.</p>';
+        });
+    }
+
+    carregarVagas();
+  })();
+
+  // Modal de login / cadastro ao clicar em "Candidatar-se"
+  var authOverlay = document.getElementById('auth-overlay');
+  var authApiBase = window.location.protocol + '//' + window.location.hostname + ':8001/api';
+  var authVagaId = null;
+  var CANDIDATO_TOKEN_KEY = 'arq_rsia_candidato_token';
+
+  function openAuthModal(btn) {
+    var title = btn.getAttribute('data-job-title') || '—';
+    var loc = btn.getAttribute('data-job-loc') || '—';
+    authVagaId = btn.getAttribute('data-job-id') || null;
+    document.getElementById('auth-job-title').textContent = title;
+    document.getElementById('auth-job-loc').textContent = loc;
+    esconderAuthMsg();
+    authOverlay.classList.add('is-open');
+    authOverlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    var token = localStorage.getItem(CANDIDATO_TOKEN_KEY);
+    if (!token) {
+      showAuthScreen('login');
+      return;
+    }
+
+    // Já existe uma sessão salva neste navegador — confirma que ainda é
+    // válida antes de pular direto para a tela de confirmação de um clique.
+    showAuthScreen('carregando');
+    fetch(authApiBase + '/candidatos/me', { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('sessão expirada');
+        return res.json();
+      })
+      .then(function (candidato) {
+        document.getElementById('auth-confirmar-nome').textContent = candidato.nome;
+        showAuthScreen('confirmar');
+      })
+      .catch(function () {
+        localStorage.removeItem(CANDIDATO_TOKEN_KEY);
+        showAuthScreen('login');
+      });
+  }
+
+  function closeAuthModal() {
+    authOverlay.classList.remove('is-open');
+    authOverlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  function showAuthScreen(name) {
+    document.getElementById('auth-screen-login').classList.toggle('is-active', name === 'login');
+    document.getElementById('auth-screen-signup').classList.toggle('is-active', name === 'signup');
+    document.getElementById('auth-screen-sucesso').classList.toggle('is-active', name === 'sucesso');
+    document.getElementById('auth-screen-confirmar').classList.toggle('is-active', name === 'confirmar');
+    document.getElementById('auth-screen-carregando').classList.toggle('is-active', name === 'carregando');
+    document.getElementById('auth-job-pill').hidden = name === 'sucesso';
+    esconderAuthMsg();
+    var modal = authOverlay.querySelector('.auth-modal');
+    if (modal) modal.scrollTop = 0;
+  }
+
+  document.getElementById('btn-confirmar-candidatura').addEventListener('click', function () {
+    var job = document.getElementById('auth-job-title').textContent;
+    var token = localStorage.getItem(CANDIDATO_TOKEN_KEY);
+    fetch(authApiBase + '/candidaturas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ vaga_id: authVagaId ? Number(authVagaId) : null })
+    }).then(function (res) {
+      if (res.status === 409) {
+        document.getElementById('auth-sucesso-msg').textContent = 'Você já havia se candidatado para "' + job + '" anteriormente.';
+        showAuthScreen('sucesso');
+        return;
+      }
+      if (res.status === 401) {
+        localStorage.removeItem(CANDIDATO_TOKEN_KEY);
+        showAuthScreen('login');
+        mostrarAuthMsg('Sua sessão expirou — entre novamente para se candidatar.', 'erro');
+        return;
+      }
+      if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível registrar a candidatura.'); });
+      document.getElementById('auth-sucesso-msg').textContent = 'Sua candidatura para "' + job + '" foi registrada com sucesso.';
+      showAuthScreen('sucesso');
+    }).catch(function (err) {
+      mostrarAuthMsg(err.message, 'erro');
+    });
+  });
+
+  document.getElementById('btn-trocar-candidato').addEventListener('click', function () {
+    localStorage.removeItem(CANDIDATO_TOKEN_KEY);
+    showAuthScreen('login');
+  });
+
+  function togglePassword(inputId) {
+    var input = document.getElementById(inputId);
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+
+  function mostrarAuthMsg(texto, tipo) {
+    var el = document.getElementById('auth-msg');
+    el.textContent = texto;
+    el.className = 'auth-msg auth-msg--' + tipo;
+    el.hidden = false;
+  }
+
+  function esconderAuthMsg() {
+    var el = document.getElementById('auth-msg');
+    el.hidden = true;
+  }
+
+  function mensagemCandidatura(job, resp) {
+    if (!authVagaId) return 'Você já pode fechar esta janela.';
+    if (resp.candidatura_registrada) return 'Sua candidatura para "' + job + '" foi registrada com sucesso.';
+    if (resp.ja_candidatado) return 'Você já havia se candidatado para "' + job + '" anteriormente.';
+    return 'Você já pode fechar esta janela.';
+  }
+
+  function autenticarCandidato(url, payload, job) {
+    return fetch(authApiBase + url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error(data.detail || 'Não foi possível concluir. Tente novamente.');
+        return data;
+      });
+    }).then(function (data) {
+      localStorage.setItem(CANDIDATO_TOKEN_KEY, data.access_token);
+      document.getElementById('auth-sucesso-msg').textContent = mensagemCandidatura(job, data);
+      showAuthScreen('sucesso');
+    });
+  }
+
+  function submitAuthForm(evt, kind) {
+    evt.preventDefault();
+    esconderAuthMsg();
+    var job = document.getElementById('auth-job-title').textContent;
+    var vagaId = authVagaId ? Number(authVagaId) : null;
+
+    if (kind === 'login') {
+      var identificador = document.getElementById('auth-login-id').value.trim();
+      var senha = document.getElementById('auth-login-pass').value;
+      autenticarCandidato('/candidatos/login', { identificador: identificador, senha: senha, vaga_id: vagaId }, job)
+        .catch(function (err) { mostrarAuthMsg(err.message, 'erro'); });
+      return false;
+    }
+
+    var email = document.getElementById('auth-signup-email').value.trim();
+    var email2 = document.getElementById('auth-signup-email2').value.trim();
+    var senha1 = document.getElementById('auth-signup-senha').value;
+    var senha2 = document.getElementById('auth-signup-senha2').value;
+    if (email !== email2) { mostrarAuthMsg('Os e-mails informados não conferem.', 'erro'); return false; }
+    if (senha1 !== senha2) { mostrarAuthMsg('As senhas informadas não conferem.', 'erro'); return false; }
+
+    var payload = {
+      nome: document.getElementById('auth-signup-nome').value.trim(),
+      email: email,
+      cpf: document.getElementById('auth-signup-cpf').value.trim(),
+      senha: senha1,
+      genero: document.getElementById('auth-signup-genero').value,
+      pais: document.getElementById('auth-signup-pais').value,
+      nascimento: document.getElementById('auth-signup-nasc').value.trim(),
+      telefone: document.getElementById('auth-signup-tel').value.trim(),
+      cep: document.getElementById('auth-signup-cep').value.trim(),
+      estado: document.getElementById('auth-signup-estado').value,
+      cidade: document.getElementById('auth-signup-cidade').value,
+      vaga_id: vagaId
+    };
+    autenticarCandidato('/candidatos/cadastro', payload, job)
+      .catch(function (err) { mostrarAuthMsg(err.message, 'erro'); });
+    return false;
+  }
+
+  // Fecha somente pelo botão "X" — clique fora e tecla Esc não fecham o modal.
+</script>
+
+<script>
+  // Auto-reload em desenvolvimento: recarrega sozinho quando este arquivo é
+  // salvo no servidor, sem precisar apertar F5 manualmente.
+  (function () {
+    var ultimoLastModified = null;
+    setInterval(function () {
+      fetch(window.location.pathname, { method: 'HEAD', cache: 'no-store' })
+        .then(function (res) {
+          var lm = res.headers.get('Last-Modified');
+          if (!lm) return;
+          if (ultimoLastModified === null) { ultimoLastModified = lm; return; }
+          if (lm !== ultimoLastModified) { window.location.reload(); }
+        })
+        .catch(function () {});
+    }, 1500);
+  })();
+</script>
+
+</body>
+</html>

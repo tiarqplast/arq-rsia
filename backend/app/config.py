@@ -1,0 +1,20 @@
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./arq_rsia.db")
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGORITHM = "HS256"
+JWT_EXP_MINUTES = int(os.getenv("JWT_EXP_MINUTES", "480"))
+
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET não definido — configure backend/.env (ver .env.example)")
+
+# Active Directory (login corporativo) — mesmo domínio usado pelo projeto arq-finance.
+AD_SERVERS = os.getenv("AD_SERVERS")
+AD_DOMAIN = os.getenv("AD_DOMAIN")
+AD_BASE_DN = os.getenv("AD_BASE_DN")
+AD_USE_LDAPS = os.getenv("AD_USE_LDAPS") == "true"
+AD_CONNECT_TIMEOUT_MS = int(os.getenv("AD_CONNECT_TIMEOUT_MS", "5000"))

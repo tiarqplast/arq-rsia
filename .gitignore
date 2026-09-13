@@ -1,0 +1,17 @@
+# Segredos e credenciais
+backend/.env
+backend/SENHA_INICIAL_RECRUTADOR.txt
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node (caso algum teste local use)
+node_modules/
+
+# Sistema
+.DS_Store

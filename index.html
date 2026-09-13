@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Recrutamento e Seleção — Arqplast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Paleta e tokens extraídos 1:1 do projeto arq-finance (hub-finance/frontend/tailwind.config.js
+     + globals.css) — mesma identidade Arqplast, sem modo escuro (o app real não tem um). */
+  :root{
+    --ink-900:#0f172a; --ink-800:#1e293b; --ink-700:#374151; --ink-500:#6b7280;
+    --line:#d1d5db; --line-soft:#e2e8f0;
+    --brand-900:#073c6d; --brand-800:#094780; --brand-700:#0b5294; --brand-500:#3b82f6; --brand-300:#60a5fa;
+    --success:#10b981; --success-strong:#16a34a;
+    --warning:#f59e0b; --danger:#dc2626; --neutral:#9ca3af;
+    --nav-bg:rgb(33,42,62); --sidebar-bg:rgb(26,33,48);
+    --radius-card:0.75rem; --radius-btn:0.375rem; --radius-sm:0.375rem;
+    --shadow-glass:0 4px 20px rgba(11,82,148,.09), 0 1px 3px rgba(0,0,0,.05), inset 0 1px 0 rgba(255,255,255,.9);
+    --shadow-navbar:0 2px 8px rgba(0,0,0,.2);
+    --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  /* Cor de destaque das opções de <select> (hover/selecionada) — o navegador
+     costuma usar cinza-escuro por padrão; aqui usamos o azul da marca. Vale
+     para todo select da tela, não só os do formulário de vaga. Alguns
+     navegadores (principalmente Chrome/Edge no Windows) renderizam a lista
+     do <select> como um popup nativo do sistema operacional e ignoram esse
+     CSS — funciona de forma mais confiável no Firefox e no Chrome/Linux. */
+  select{color-scheme:light;}
+  select option:checked,select option:hover{background-color:var(--brand-700);color:#fff;}
+  /* Ícones da sprite <symbol> (usados via <use href="#i-...">) — sem isso o
+     SVG renderiza com o preenchimento preto padrão do navegador em vez do
+     traço fino que os símbolos foram desenhados para ter. */
+  .icon,svg:has(>use){display:inline-block;vertical-align:middle;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  body{
+    margin:0;color:var(--ink-700);font-family:var(--font-body);line-height:1.5;
+    background:linear-gradient(160deg,#edf2f7 0%,#f0f4f8 55%,#eaf0fd 100%);
+    background-attachment:fixed;
+  }
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-0.01em;color:var(--ink-800);}
+  p{margin:0;}
+  button,input,select,textarea{font-family:inherit;font-size:0.95rem;}
+  a{color:inherit;text-decoration:none;}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;padding:0.6rem 1.2rem;border-radius:var(--radius-btn);font-weight:600;font-size:0.88rem;border:1px solid transparent;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease;}
+  .btn--primary{background:var(--brand-700);color:#fff;}
+  .btn--primary:hover{background:var(--brand-800);}
+  .btn--ghost{background:transparent;color:var(--ink-500);border-color:var(--line);}
+  .btn--ghost:hover{background:#f3f4f6;border-color:var(--neutral);}
+  .btn--danger{background:transparent;color:var(--danger);border-color:var(--danger);padding:0.4rem 0.8rem;font-size:0.8rem;}
+  .btn--danger:hover{background:var(--danger);color:#fff;}
+  .btn--navbar{background:#fff;color:var(--ink-900);}
+  .btn--navbar:hover{background:rgba(255,255,255,0.88);}
+  .btn--small{padding:0.4rem 0.8rem;font-size:0.8rem;}
+  .btn:disabled{opacity:0.55;cursor:default;}
+
+  .card{
+    background:rgba(255,255,255,0.82);border:1px solid rgba(255,255,255,0.65);
+    border-radius:var(--radius-card);box-shadow:var(--shadow-glass);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+
+  /* ---- Login (visual espelhado do ArqFinance: fundo escuro em gradiente,
+     cartão em vidro fosco) — classes com prefixo lf- só existem aqui, para
+     não colidir com o tema claro do dashboard abaixo. ---- */
+  #login-screen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#232c40 0%,#161d2c 55%,#0f1420 100%);
+  }
+  #login-screen::before{
+    content:"";position:absolute;right:-160px;bottom:-160px;width:520px;height:520px;
+    border-radius:50%;background:rgba(59,130,246,0.14);filter:blur(90px);pointer-events:none;
+  }
+  .login-wrap{position:relative;width:100%;max-width:380px;}
+  .login-logo{display:flex;justify-content:center;margin-bottom:1.5rem;}
+  .login-logo img{height:96px;width:96px;object-fit:contain;}
+  .login-card{
+    width:100%;border-radius:16px;padding:1.75rem;
+    border:1px solid rgba(255,255,255,0.1);
+    background:rgba(255,255,255,0.06);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+  }
+  .login-card h1{font-size:1.15rem;font-weight:700;color:#fff;}
+  .login-sub{margin-top:0.3rem;font-size:0.85rem;color:rgba(255,255,255,0.55);margin-bottom:1.4rem;}
+  .lf-field{margin-bottom:1.1rem;}
+  .lf-field label{display:block;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:rgba(255,255,255,0.5);margin-bottom:0.4rem;}
+  .lf-input-wrap{position:relative;}
+  .lf-input-wrap > svg{position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);width:16px;height:16px;color:rgba(255,255,255,0.35);pointer-events:none;}
+  .lf-input-wrap input{
+    height:44px;width:100%;border-radius:8px;box-sizing:border-box;
+    border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.06);
+    color:#fff;padding:0 0.75rem 0 2.5rem;font-size:0.9rem;
+  }
+  .lf-input-wrap input::placeholder{color:rgba(255,255,255,0.3);}
+  .lf-input-wrap input:focus-visible{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,0.3);}
+  .lf-input-wrap.has-toggle input{padding-right:2.5rem;}
+  .lf-toggle-senha{position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.35);cursor:pointer;padding:0;display:flex;}
+  .lf-toggle-senha:hover{color:rgba(255,255,255,0.6);}
+  .lf-remember{display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:rgba(255,255,255,0.6);margin-bottom:1.1rem;cursor:pointer;}
+  .lf-remember input{width:14px;height:14px;accent-color:#3b82f6;}
+  .lf-error{font-size:0.85rem;color:#f87171;margin-bottom:0.9rem;}
+  .login-btn{
+    height:44px;width:100%;border-radius:8px;border:none;
+    background:#3b82f6;color:#fff;font-weight:600;font-size:0.95rem;
+    cursor:pointer;transition:background .15s ease;font-family:var(--font-body);
+  }
+  .login-btn:hover{background:#2f6fdb;}
+  .login-btn:disabled{opacity:0.6;cursor:default;}
+
+  .field{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:1rem;}
+  .field label{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);}
+  .field input,.field select,.field textarea{
+    border:1px solid var(--line);border-radius:var(--radius-sm);padding:0.65rem 0.8rem;
+    background:rgba(255,255,255,0.95);color:var(--ink-700);width:100%;transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{
+    outline:none;border-color:var(--brand-700);box-shadow:0 0 0 3px rgba(11,82,148,0.12);
+  }
+  .field textarea{resize:vertical;min-height:70px;}
+  .form-error{background:rgba(220,38,38,0.08);color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:0.6rem 0.8rem;font-size:0.85rem;margin-bottom:1rem;}
+  .form-ok{background:rgba(16,185,129,0.1);color:var(--success-strong);border:1px solid var(--success);border-radius:var(--radius-sm);padding:0.6rem 0.8rem;font-size:0.85rem;margin-bottom:1rem;}
+
+  /* ---- App shell: navbar + sidebar (estilo ArqFinance) ----
+     O painel inteiro ocupa exatamente a altura da janela (100vh) e nunca
+     rola como página — só as áreas internas (lista de vagas, conteúdo
+     principal em telas pequenas) têm sua própria barra de rolagem. */
+  #dashboard{height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+  .app-navbar{
+    flex:0 0 auto;display:flex;align-items:center;gap:1rem;
+    background:var(--nav-bg);color:#fff;padding:0.85rem 1.5rem;box-shadow:var(--shadow-navbar);
+  }
+  .app-navbar__brand{display:flex;align-items:center;gap:0.75rem;}
+  .app-navbar__brand img{height:32px;width:32px;object-fit:contain;flex-shrink:0;}
+  .app-navbar__brand strong{display:block;font-size:1rem;letter-spacing:-0.01em;}
+  .app-navbar__brand span{display:block;font-size:0.72rem;color:rgba(255,255,255,0.62);}
+  .app-navbar__user{margin-left:auto;display:flex;align-items:center;gap:0.9rem;}
+  .app-navbar__user span{font-size:0.88rem;color:rgba(255,255,255,0.9);}
+
+  .app-body{flex:1;min-height:0;display:flex;align-items:stretch;}
+  .app-sidebar{
+    flex:0 0 220px;width:220px;background:var(--sidebar-bg);
+    padding:1.1rem 0;display:flex;flex-direction:column;justify-content:space-between;
+    overflow-y:auto;
+  }
+  .app-nav{display:flex;flex-direction:column;gap:0.2rem;padding:0 0.6rem;}
+  .app-nav__item{
+    display:flex;align-items:center;gap:0.6rem;width:100%;text-align:left;
+    padding:0.6rem 0.75rem;border-radius:8px;border:none;background:none;
+    font-size:0.85rem;font-weight:500;color:rgba(255,255,255,0.7);cursor:pointer;
+  }
+  .app-nav__item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+  .app-nav__item--active{background:rgba(59,130,246,0.2);color:#fff;}
+  .app-sidebar__footer{padding:0.9rem 1.1rem 0;border-top:1px solid rgba(255,255,255,0.1);margin:0.4rem 0.6rem 0;}
+  .app-sidebar__footer p{font-size:0.72rem;color:rgba(255,255,255,0.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .app-sidebar__footer p:first-child{color:rgba(255,255,255,0.55);}
+
+  .app-main{flex:1;min-width:0;min-height:0;padding:2rem 2.2rem;overflow-y:auto;display:flex;flex-direction:column;}
+
+  @media (max-width:820px){
+    .app-body{flex-direction:column;}
+    .app-sidebar{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;padding:0.5rem 0.8rem;overflow-y:visible;}
+    .app-nav{flex-direction:row;overflow-x:auto;padding:0;flex:1;}
+    .app-nav__item{white-space:nowrap;}
+    .app-sidebar__footer{display:none;}
+    .app-main{padding:1.25rem;}
+  }
+
+  .page-head{flex:0 0 auto;margin-bottom:1.5rem;}
+  #view-vagas-cadastro .page-head{margin-bottom:0.8rem;}
+  .page-head h1{display:flex;align-items:center;gap:0.5rem;font-size:1.4rem;}
+  .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
+  .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
+
+  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
+
+  .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
+  @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
+
+  .form-card{padding:1.5rem;overflow-y:auto;min-height:0;flex:1;}
+  .form-card h2{font-size:1.05rem;margin-bottom:1rem;}
+  .form-row{display:flex;gap:0.8rem;}
+  .form-row .field{flex:1;}
+  .form-actions{display:flex;gap:0.6rem;margin-top:0.4rem;}
+
+  .list-card{padding:1.2rem 0;display:flex;flex-direction:column;min-height:0;flex:1;}
+  .list-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 1.4rem 1rem;border-bottom:1px solid var(--line-soft);}
+  #vagas-list,#recrutadores-list{flex:1;min-height:0;overflow-y:auto;}
+  /* #view-recrutadores ainda usa o grid lado a lado (form + lista); em telas
+     estreitas ele empilha em coluna única e a lista deixa de ganhar altura
+     total por stretch — por isso só ali mantemos um teto de segurança. */
+  #recrutadores-list{max-height:60vh;}
+  .list-head h2{font-size:1.05rem;}
+  .filter-select{border:1px solid var(--line);border-radius:var(--radius-sm);padding:0.4rem 0.6rem;background:rgba(255,255,255,0.95);color:var(--ink-700);font-size:0.85rem;}
+
+  /* ---- Dashboard: cards de indicadores ---- */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;}
+  .stat-tile{padding:1.25rem;display:flex;flex-direction:column;gap:0.35rem;}
+  .stat-tile__label{font-size:0.78rem;font-weight:600;color:var(--ink-500);}
+  .stat-tile__value{font-size:2rem;font-weight:700;color:var(--ink-900);line-height:1.15;}
+
+  .vaga-row{display:flex;align-items:flex-start;gap:0.9rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line-soft);}
+  .vaga-row:last-child{border-bottom:none;}
+  .vaga-row__body{flex:1;min-width:0;}
+  .vaga-row__meta{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.3rem;}
+  .badge{display:inline-block;padding:0.2rem 0.6rem;border-radius:999px;font-size:0.72rem;font-weight:700;background:var(--line-soft);color:var(--ink-700);}
+  .badge--status-aberta{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .badge--status-fechada{background:rgba(220,38,38,0.1);color:var(--danger);}
+  /* Workflow de status da vaga (especificacao_formulario_abertura_vaga.md). */
+  .badge--status-rascunho{background:var(--line-soft);color:var(--ink-500);}
+  .badge--status-aguardando_aprovacao{background:rgba(245,158,11,0.16);color:var(--warning);}
+  .badge--status-aprovada{background:rgba(59,130,246,0.15);color:var(--brand-700);}
+  .badge--status-publicada{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .badge--status-pausada{background:rgba(245,158,11,0.16);color:var(--warning);}
+  .badge--status-encerrada{background:var(--line-soft);color:var(--ink-500);}
+  .badge--status-cancelada{background:rgba(220,38,38,0.1);color:var(--danger);}
+  .badge--admin{background:rgba(59,130,246,0.15);color:var(--brand-700);}
+
+  .check-row{display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;color:var(--ink-500);margin-bottom:0.6rem;cursor:pointer;}
+  .check-row input{width:14px;height:14px;flex-shrink:0;}
+
+  /* ==== Cadastro de Vagas — layout dedicado (prefixo vf- = "vaga form"),
+     adaptado do modelo fornecido pelo usuário. Cores/sombras reaproveitam os
+     tokens do app (--brand-700 etc.); .vf-card usa a classe .card (glass já
+     existente) só de background/blur/sombra — aqui só o padding/miolo. ==== */
+  #vaga-form{flex:1;min-height:0;display:flex;flex-direction:column;}
+  .vf-workspace{
+    flex:1;min-height:0;display:grid;gap:12px;align-items:stretch;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(280px,.85fr);
+    grid-template-rows:1fr 1fr;
+    grid-template-areas:"identification conditions publication" "profile profile benefits";
+  }
+  @media (max-width:1150px){
+    .vf-workspace{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"identification conditions" "profile profile" "publication benefits";}
+  }
+  @media (max-width:700px){
+    .vf-workspace{grid-template-columns:1fr;grid-template-areas:"identification" "conditions" "profile" "publication" "benefits";}
+  }
+  .vf-identification{grid-area:identification;}
+  .vf-conditions{grid-area:conditions;}
+  .vf-publication{grid-area:publication;}
+  .vf-profile{grid-area:profile;}
+  .vf-benefits{grid-area:benefits;}
+
+  .vf-card{padding:13px 16px;min-width:0;display:flex;flex-direction:column;}
+  .vf-card-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:30px;flex:0 0 auto;}
+  .vf-step{height:28px;width:28px;border-radius:8px;background:rgba(11,82,148,.09);color:var(--brand-700);font-size:12px;font-weight:700;display:grid;place-items:center;flex-shrink:0;}
+  .vf-step svg{width:16px;height:16px;}
+  .vf-card-title{color:var(--ink-800);font-size:15px;line-height:1.3;font-weight:650;letter-spacing:-.1px;}
+  .vf-card-subtitle{color:var(--ink-500);font-size:12px;margin-top:2px;line-height:1.4;}
+  .vf-badge-tag{margin-left:auto;flex-shrink:0;}
+
+  .vf-fields{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:1;min-height:0;}
+  .vf-field--grow{flex:1;height:100%;display:flex;flex-direction:column;min-height:0;}
+  .vf-field--grow textarea.vf-control{flex:1;height:auto;}
+  .vf-row--grow{flex:1;min-height:0;}
+  .vf-field{min-width:0;position:relative;}
+  .vf-field-label{display:block;color:var(--ink-700);font-size:12px;font-weight:600;margin-bottom:6px;}
+  .vf-field-label-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;}
+  .vf-field-label-row .vf-field-label{margin-bottom:0;}
+  .vf-field-hint-inline{font-size:11px;color:var(--ink-500);font-weight:400;}
+  .vf-required{color:var(--brand-700);font-weight:700;margin-left:2px;}
+
+  .vf-control{
+    display:block;width:100%;height:38px;padding:8px 11px;color:var(--ink-800);
+    background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:7px;
+    font-size:13.5px;line-height:1.4;transition:border-color .15s,box-shadow .15s;flex:0 0 auto;
+  }
+  .vf-control::placeholder{color:#93a1b3;}
+  .vf-control:hover{border-color:#aab9cb;}
+  .vf-control:focus{border-color:var(--brand-700);outline:none;box-shadow:0 0 0 3px rgba(11,82,148,.1);}
+  textarea.vf-control{min-height:44px;height:auto;resize:vertical;}
+  select.vf-control{
+    appearance:none;padding-right:30px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23667990' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position:right 10px center;background-size:14px;background-repeat:no-repeat;
+  }
+  .vf-control[aria-invalid=true]{border-color:var(--danger);background-color:#fffdfd;}
+  .vf-field-hint{color:var(--ink-500);font-size:11px;margin-top:5px;line-height:1.5;}
+  .vf-field-error{color:var(--danger);font-size:11px;line-height:1.4;margin-top:4px;}
+
+  .vf-row{display:grid;gap:10px;}
+  .vf-row-contract{grid-template-columns:1.1fr .85fr 1fr;}
+  .vf-row-halves{grid-template-columns:repeat(2,minmax(0,1fr));}
+  @media (max-width:1150px){.vf-row-contract{grid-template-columns:1fr 1fr;}.vf-row-contract .vf-field:last-child{grid-column:1/-1;}}
+  @media (max-width:700px){.vf-row-halves{grid-template-columns:1fr;}}
+
+  .vf-divider{height:1px;background:var(--line-soft);margin:14px 0 12px;flex:0 0 auto;}
+  .vf-subsection-title{color:var(--ink-800);font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:10px;flex:0 0 auto;}
+  .vf-optional{background:var(--line-soft);color:var(--ink-500);font-size:10px;font-weight:500;padding:2px 6px;border-radius:4px;}
+
+  .vf-money{position:relative;}
+  .vf-money-prefix{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#8591a2;font-size:12px;pointer-events:none;}
+  .vf-money .vf-control{padding-left:32px;}
+  .vf-row-salary{grid-template-columns:1fr 1fr auto;align-items:end;gap:8px 10px;}
+  @media (max-width:1150px){.vf-row-salary{grid-template-columns:1fr 1fr;}.vf-row-salary .vf-switch-label{grid-column:1/-1;}}
+
+  .vf-switch-label{display:flex;align-items:center;gap:8px;cursor:pointer;min-width:0;}
+  .vf-switch{position:relative;flex:0 0 28px;width:28px;height:17px;margin-top:1px;}
+  .vf-switch input{position:absolute;width:100%;height:100%;opacity:0;margin:0;z-index:1;}
+  .vf-switch-track{position:absolute;inset:0;background:#b7c1ce;border-radius:20px;transition:background .18s;}
+  .vf-switch-track::after{content:"";width:11px;height:11px;top:3px;left:3px;position:absolute;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s;}
+  .vf-switch input:checked+.vf-switch-track{background:var(--brand-700);}
+  .vf-switch input:checked+.vf-switch-track::after{transform:translateX(11px);}
+  .vf-switch input:focus-visible+.vf-switch-track{outline:3px solid rgba(11,82,148,.35);outline-offset:2px;}
+  .vf-switch-title{color:var(--ink-700);font-size:12px;font-weight:500;line-height:1.5;display:block;}
+  .vf-switch-description{color:var(--ink-500);font-size:10.5px;display:block;margin-top:1px;line-height:1.4;}
+
+  .vf-count-badge{margin-left:auto;background:var(--line-soft);color:var(--ink-500);border-radius:5px;padding:3px 7px;font-size:11px;white-space:nowrap;}
+  .vf-benefits .vf-field{display:flex;flex-direction:column;flex:1;}
+  .vf-benefits textarea.vf-control{min-height:96px;flex:1;line-height:1.6;}
+
+  .vf-workspace-note{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:6px 2px 62px;color:var(--ink-500);font-size:11px;flex:0 0 auto;}
+  .vf-demo-link{color:var(--brand-700);background:none;border:0;padding:4px 0;font-size:11px;cursor:pointer;}
+  .vf-demo-link:hover{text-decoration:underline;}
+
+  /* Barra de ações fixa — só aparece com a tela de Cadastro de Vagas ativa. */
+  .vf-action-bar{position:fixed;z-index:20;left:220px;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line-soft);box-shadow:0 -5px 20px rgba(25,42,61,.06);backdrop-filter:blur(10px);}
+  @media (max-width:820px){.vf-action-bar{left:0;}}
+  .vf-action-inner{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 2.2rem;}
+  @media (max-width:1250px){.vf-action-inner{padding:0 1.25rem;}}
+  .vf-save-indicator{display:flex;align-items:center;gap:10px;min-width:0;}
+  .vf-save-icon{display:grid;place-items:center;height:30px;width:30px;color:var(--ink-500);background:var(--line-soft);border-radius:50%;flex:0 0 auto;}
+  .vf-save-icon svg{width:15px;height:15px;}
+  .vf-save-title{font-size:12px;font-weight:500;color:var(--ink-700);line-height:1.4;}
+  .vf-save-subtitle{font-size:11px;color:var(--ink-500);margin-top:1px;}
+  .vf-action-buttons{display:flex;align-items:center;gap:10px;}
+  @media (max-width:760px){
+    .vf-action-inner{flex-direction:column;gap:9px;padding:11px 1rem 13px;align-items:stretch;}
+    .vf-save-indicator{justify-content:center;}
+    .vf-save-subtitle{display:none;}
+    .vf-action-buttons{justify-content:center;}
+    .vf-action-buttons .btn{flex:1;}
+  }
+
+  .vf-toast{
+    position:fixed;z-index:100;bottom:96px;left:calc(220px + (100% - 220px)/2);transform:translate(-50%,14px);
+    max-width:min(560px,calc(100vw - 260px));display:flex;gap:10px;align-items:center;
+    background:var(--ink-900);color:#fff;box-shadow:0 8px 30px rgba(15,23,42,.25);padding:12px 17px;border-radius:10px;
+    opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;font-size:13px;
+  }
+  .vf-toast.is-visible{opacity:1;transform:translate(-50%,0);visibility:visible;}
+  .vf-toast[data-type=error]{background:#793534;}
+  @media (max-width:820px){.vf-toast{left:50%;max-width:calc(100vw - 32px);}}
+
+  dialog.vf-dialog{padding:0;border:1px solid var(--line);border-radius:16px;color:var(--ink-700);box-shadow:0 24px 90px rgba(15,23,42,.2);background:#fff;width:min(720px,calc(100% - 32px));max-height:calc(100dvh - 48px);}
+  dialog.vf-dialog::backdrop{background:rgba(15,23,42,.42);backdrop-filter:blur(3px);}
+  .vf-modal-header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 22px;border-bottom:1px solid var(--line-soft);background:#fafbfd;}
+  .vf-modal-label{font-size:13px;color:var(--ink-700);font-weight:600;}
+  .vf-modal-subtitle{font-size:11px;color:var(--ink-500);margin-top:2px;}
+  .vf-icon-button{display:grid;place-items:center;width:30px;height:30px;background:none;border:0;border-radius:7px;color:var(--ink-500);flex-shrink:0;cursor:pointer;}
+  .vf-icon-button:hover{color:var(--ink-800);background:var(--line-soft);}
+  .vf-icon-button svg{width:18px;height:18px;}
+  .vf-preview-content{padding:26px;}
+  .vf-preview-company{color:var(--brand-700);font-size:12px;font-weight:700;letter-spacing:1.1px;margin-bottom:10px;}
+  .vf-preview-title{font-size:24px;color:var(--ink-900);line-height:1.3;letter-spacing:-.4px;overflow-wrap:anywhere;}
+  .vf-preview-meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px;}
+  .vf-meta-pill{border:1px solid var(--line);background:var(--line-soft);color:var(--ink-500);padding:5px 9px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:5px;}
+  .vf-meta-pill svg{width:13px;height:13px;}
+  .vf-preview-section{margin-top:20px;}
+  .vf-preview-section h3{font-size:13px;color:var(--ink-800);margin-bottom:8px;}
+  .vf-preview-section p{color:var(--ink-500);font-size:13px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere;}
+  .vf-preview-section ul{margin:0;padding-left:18px;color:var(--ink-500);font-size:13px;line-height:1.85;overflow-wrap:anywhere;}
+  .vf-preview-salary{background:rgba(16,185,129,.1);color:var(--success-strong);border:1px solid rgba(16,185,129,.25);border-radius:8px;padding:10px 13px;font-size:13px;}
+  .vf-preview-empty{font-style:italic;color:#95a1b0!important;}
+  .vf-preview-benefits{display:flex;flex-wrap:wrap;gap:7px;}
+  .vf-benefit-pill{color:var(--ink-500);border:1px solid var(--line);background:var(--line-soft);padding:5px 9px;font-size:12px;border-radius:6px;overflow-wrap:anywhere;}
+  .vf-modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:15px 22px;border-top:1px solid var(--line-soft);background:#fafbfd;}
+  .vf-compact-modal{width:min(460px,calc(100% - 32px));}
+  .vf-compact-content{padding:26px;}
+  .vf-compact-content h2{color:var(--ink-800);font-size:19px;margin-bottom:9px;}
+  .vf-compact-content p{color:var(--ink-500);font-size:13px;line-height:1.7;}
+  .vf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+  .vaga-row h3{font-size:0.96rem;margin-bottom:0.2rem;color:var(--ink-800);}
+  .vaga-row p{font-size:0.85rem;color:var(--ink-500);}
+  .vaga-row__actions{display:flex;flex-direction:column;gap:0.4rem;flex:0 0 auto;}
+
+  .empty-state{padding:2rem 1.4rem;text-align:center;color:var(--ink-500);font-size:0.9rem;}
+
+  .toggle-link{background:none;border:none;color:var(--brand-700);font-size:0.8rem;cursor:pointer;padding:0;text-decoration:underline;}
+
+  [hidden]{display:none!important;}
+
+  /* Barra de rolagem fina — mesmo padrão visual do ArqFinance. */
+  #vagas-list,#recrutadores-list,.app-main,.app-sidebar{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
+  #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar{width:6px;}
+  #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track{background:transparent;}
+  #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
+  #vagas-list::-webkit-scrollbar-thumb:hover,#recrutadores-list::-webkit-scrollbar-thumb:hover,.app-main::-webkit-scrollbar-thumb:hover,.app-sidebar::-webkit-scrollbar-thumb:hover{background:rgba(11,82,148,0.45);}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12a23 23 0 0 0 18 0"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M4 10v5h4l10 4V5L8 10H4ZM8 15l2 6h3l-2-5M21 9v6"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3l1 3ZM12 8h4a3 3 0 1 0-3-3l-1 3Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v3"/></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><path d="M5 21V3h14v18M3 21h18M9 21v-4h6v4M9 7h1M14 7h1M9 11h1M14 11h1"/></symbol>
+</defs></svg>
+
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-logo"><img src="logo-icone.png" alt="Arqplast"></div>
+    <div class="login-card">
+      <h1>Painel do Recrutador</h1>
+      <p class="login-sub">Sistema de Recrutamento e Seleção — acesso restrito à equipe de RH.</p>
+      <div id="login-error" class="lf-error" hidden></div>
+      <form id="login-form">
+        <div class="lf-field">
+          <label for="login-email">Login</label>
+          <div class="lf-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+            <input id="login-email" type="text" placeholder="usuario.rede ou e-mail" required autocomplete="username">
+          </div>
+        </div>
+        <div class="lf-field">
+          <label for="login-senha">Senha</label>
+          <div class="lf-input-wrap has-toggle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input id="login-senha" type="password" required autocomplete="current-password">
+            <button type="button" class="lf-toggle-senha" id="btn-toggle-senha" aria-label="Mostrar senha">
+              <svg id="icon-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <label class="lf-remember">
+          <input type="checkbox" id="login-lembrar">
+          Lembrar meu acesso neste dispositivo
+        </label>
+        <button type="submit" class="login-btn" id="btn-login-submit">Entrar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="dashboard" hidden>
+  <header class="app-navbar">
+    <div class="app-navbar__brand">
+      <img src="logo-icone.png" alt="Arqplast">
+      <div>
+        <strong>Sistema de Recrutamento e Seleção</strong>
+        <span>Arqplast</span>
+      </div>
+    </div>
+    <div class="app-navbar__user">
+      <span id="user-nome"></span>
+      <button type="button" class="btn btn--navbar btn--small" id="btn-sair">Sair</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <aside class="app-sidebar">
+      <nav class="app-nav">
+        <button type="button" class="app-nav__item app-nav__item--active" data-nav="dashboard">Dashboard</button>
+        <button type="button" class="app-nav__item" data-nav="vagas-cadastro">Cadastro de Vagas</button>
+        <button type="button" class="app-nav__item" data-nav="vagas-lista">Vagas Cadastradas</button>
+        <button type="button" class="app-nav__item" data-nav="recrutadores" id="nav-item-recrutadores" hidden>Gerenciar usuários</button>
+        <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">Site de vagas ↗</a>
+      </nav>
+      <div class="app-sidebar__footer">
+        <p id="user-email-side"></p>
+        <p id="user-perfil-side"></p>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div id="view-dashboard">
+        <div class="page-head">
+          <h1>Dashboard<span class="dot"></span></h1>
+          <p>Visão geral das vagas e candidaturas de contratação.</p>
+        </div>
+        <div class="stat-grid">
+          <div class="card stat-tile">
+            <span class="stat-tile__label">Vagas em aberto</span>
+            <strong class="stat-tile__value" id="stat-vagas-abertas">—</strong>
+          </div>
+          <div class="card stat-tile">
+            <span class="stat-tile__label">Vagas criadas</span>
+            <strong class="stat-tile__value" id="stat-vagas-criadas">—</strong>
+          </div>
+          <div class="card stat-tile">
+            <span class="stat-tile__label">Total de candidaturas</span>
+            <strong class="stat-tile__value" id="stat-total-candidaturas">—</strong>
+          </div>
+          <div class="card stat-tile">
+            <span class="stat-tile__label">Candidaturas ativas</span>
+            <strong class="stat-tile__value" id="stat-candidaturas-ativas">—</strong>
+          </div>
+          <div class="card stat-tile">
+            <span class="stat-tile__label">Candidaturas por vaga</span>
+            <strong class="stat-tile__value" id="stat-taxa-candidaturas">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-vagas-cadastro" hidden>
+        <div class="page-head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.8rem;">
+          <div>
+            <h1>Cadastro de Vagas<span class="dot"></span> <span id="form-title" class="vf-count-badge" style="margin-left:0.5rem;vertical-align:middle;" hidden></span></h1>
+            <p>Criação e edição das vagas publicadas no site de carreiras.</p>
+          </div>
+          <button type="button" class="btn btn--ghost" id="btn-preview-vaga">
+            <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-eye"/></svg>
+            Visualizar anúncio
+          </button>
+        </div>
+
+        <div id="vaga-error" class="form-error" hidden></div>
+
+        <form id="vaga-form" novalidate>
+          <input type="hidden" id="vaga-id">
+
+          <div class="vf-workspace">
+            <section class="card vf-card vf-identification">
+              <div class="vf-card-header">
+                <span class="vf-step" aria-hidden="true">01</span>
+                <div>
+                  <h2 class="vf-card-title">Identificação da vaga</h2>
+                  <p class="vf-card-subtitle" id="vaga-codigo-line" hidden>Código <strong id="vaga-codigo"></strong></p>
+                  <p class="vf-card-subtitle" id="vaga-codigo-line-default">Informações essenciais sobre a posição.</p>
+                </div>
+              </div>
+              <div class="vf-fields">
+                <div class="vf-field">
+                  <label class="vf-field-label" for="vaga-titulo">Título<span class="vf-required" aria-hidden="true">*</span></label>
+                  <input class="vf-control" id="vaga-titulo" placeholder="Ex.: Analista de Recursos Humanos" required>
+                </div>
+                <div class="vf-row vf-row-contract">
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-area">Área<span class="vf-required" aria-hidden="true">*</span></label>
+                    <select class="vf-control" id="vaga-area" required>
+                      <option value="">Selecione</option>
+                      <option>Administração</option>
+                      <option>Comercial</option>
+                      <option>Financeiro</option>
+                      <option>Inclusão</option>
+                      <option>Logística</option>
+                      <option>Manutenção</option>
+                      <option>Produção</option>
+                      <option>Qualidade</option>
+                      <option>Reciclagem</option>
+                      <option>Recursos Humanos</option>
+                      <option>Tecnologia da Informação</option>
+                      <option>Outra</option>
+                    </select>
+                  </div>
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-quantidade">Quantidade<span class="vf-required" aria-hidden="true">*</span></label>
+                    <input class="vf-control" id="vaga-quantidade" type="number" min="1" max="9999" step="1" value="1" required inputmode="numeric">
+                  </div>
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-motivo">Motivo<span class="vf-required" aria-hidden="true">*</span></label>
+                    <select class="vf-control" id="vaga-motivo" required>
+                      <option>Substituição</option>
+                      <option selected>Aumento de quadro</option>
+                      <option>Nova posição</option>
+                      <option>Temporário</option>
+                      <option>Banco de talentos</option>
+                      <option>Outro</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="vf-field vf-field--grow">
+                  <div class="vf-field-label-row">
+                    <label class="vf-field-label" for="vaga-justificativa">Justificativa</label>
+                    <span class="vf-field-hint-inline">Uso interno</span>
+                  </div>
+                  <textarea class="vf-control" id="vaga-justificativa" placeholder="Descreva brevemente a necessidade da contratação."></textarea>
+                </div>
+              </div>
+            </section>
+
+            <section class="card vf-card vf-conditions">
+              <div class="vf-card-header">
+                <span class="vf-step" aria-hidden="true">02</span>
+                <div>
+                  <h2 class="vf-card-title">Condições de trabalho</h2>
+                  <p class="vf-card-subtitle">Formato de contratação, local e jornada.</p>
+                </div>
+              </div>
+              <div class="vf-fields">
+                <div class="vf-row vf-row-contract">
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-tipo">Tipo de contrato</label>
+                    <input class="vf-control" id="vaga-tipo" value="CLT · Efetivo">
+                  </div>
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-regime">Regime<span class="vf-required" aria-hidden="true">*</span></label>
+                    <select class="vf-control" id="vaga-regime" required>
+                      <option selected>CLT</option>
+                      <option>Estágio</option>
+                      <option>Jovem Aprendiz</option>
+                      <option>Temporário</option>
+                      <option>Prestador de Serviço</option>
+                      <option>PJ</option>
+                      <option>Outro</option>
+                    </select>
+                  </div>
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-ambiente">Ambiente<span class="vf-required" aria-hidden="true">*</span></label>
+                    <select class="vf-control" id="vaga-ambiente" required>
+                      <option selected>Presencial</option>
+                      <option>Híbrido</option>
+                      <option>Remoto</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="vf-row vf-row-halves">
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-local">Localização</label>
+                    <input class="vf-control" id="vaga-local" value="Boituva - SP" placeholder="Cidade - UF">
+                  </div>
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-horario">Horário de trabalho<span class="vf-required" aria-hidden="true">*</span></label>
+                    <input class="vf-control" id="vaga-horario" placeholder="Ex.: seg. a sex., das 08h às 18h" required>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card vf-card vf-publication">
+              <div class="vf-card-header">
+                <span class="vf-step" aria-hidden="true"><svg width="16" height="16"><use href="#i-megaphone"/></svg></span>
+                <div>
+                  <h2 class="vf-card-title">Publicação</h2>
+                  <p class="vf-card-subtitle">Status e remuneração.</p>
+                </div>
+                <span class="badge vf-badge-tag" id="vaga-status-tag">Rascunho</span>
+              </div>
+              <div class="vf-field">
+                <label class="vf-field-label" for="vaga-status">Status da vaga<span class="vf-required" aria-hidden="true">*</span></label>
+                <select class="vf-control" id="vaga-status" required>
+                  <option value="rascunho" selected>Rascunho</option>
+                  <option value="aguardando_aprovacao">Aguardando aprovação</option>
+                  <option value="aprovada">Aprovada</option>
+                  <option value="publicada">Publicada</option>
+                  <option value="pausada">Pausada</option>
+                  <option value="encerrada">Encerrada</option>
+                  <option value="cancelada">Cancelada</option>
+                </select>
+              </div>
+
+              <div class="vf-divider"></div>
+              <h3 class="vf-subsection-title">Remuneração <span class="vf-optional">Opcional</span></h3>
+              <div class="vf-row vf-row-salary">
+                <div class="vf-field">
+                  <label class="vf-field-label" for="vaga-salario-min">Mínimo</label>
+                  <div class="vf-money"><span class="vf-money-prefix" aria-hidden="true">R$</span>
+                    <input class="vf-control" id="vaga-salario-min" inputmode="decimal" placeholder="0,00">
+                  </div>
+                </div>
+                <div class="vf-field">
+                  <label class="vf-field-label" for="vaga-salario-max">Máximo</label>
+                  <div class="vf-money"><span class="vf-money-prefix" aria-hidden="true">R$</span>
+                    <input class="vf-control" id="vaga-salario-max" inputmode="decimal" placeholder="0,00">
+                  </div>
+                </div>
+                <label class="vf-switch-label" for="vaga-exibir-salario" title="Exibir salário no anúncio">
+                  <span class="vf-switch"><input type="checkbox" id="vaga-exibir-salario" checked role="switch"><span class="vf-switch-track" aria-hidden="true"></span></span>
+                  <span class="vf-switch-title">Exibir no anúncio</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="card vf-card vf-profile">
+              <div class="vf-card-header">
+                <span class="vf-step" aria-hidden="true">03</span>
+                <div>
+                  <h2 class="vf-card-title">Perfil da vaga</h2>
+                  <p class="vf-card-subtitle">Apresente as atividades e o que você espera do profissional.</p>
+                </div>
+              </div>
+              <div class="vf-fields">
+                <div class="vf-field vf-field--grow">
+                  <div class="vf-field-label-row">
+                    <label class="vf-field-label" for="vaga-desc">Descrição<span class="vf-required" aria-hidden="true">*</span></label>
+                    <span class="vf-field-hint-inline" id="vaga-desc-count">0 caracteres</span>
+                  </div>
+                  <textarea class="vf-control" id="vaga-desc" required placeholder="Conte sobre a oportunidade e descreva as principais responsabilidades do dia a dia."></textarea>
+                </div>
+                <div class="vf-row vf-row-halves vf-row--grow">
+                  <div class="vf-field vf-field--grow">
+                    <div class="vf-field-label-row">
+                      <label class="vf-field-label" for="vaga-requisitos-indispensaveis">Requisitos indispensáveis<span class="vf-required" aria-hidden="true">*</span></label>
+                      <span class="vf-field-hint-inline">Um por linha</span>
+                    </div>
+                    <textarea class="vf-control" id="vaga-requisitos-indispensaveis" required placeholder="Ex.: experiência na função&#10;Formação ou conhecimento necessário"></textarea>
+                  </div>
+                  <div class="vf-field vf-field--grow">
+                    <div class="vf-field-label-row">
+                      <label class="vf-field-label" for="vaga-requisitos-desejaveis">Requisitos desejáveis</label>
+                      <span class="vf-field-hint-inline">Diferenciais</span>
+                    </div>
+                    <textarea class="vf-control" id="vaga-requisitos-desejaveis" placeholder="Ex.: vivência no segmento industrial&#10;Cursos ou conhecimentos complementares"></textarea>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card vf-card vf-benefits">
+              <div class="vf-card-header">
+                <span class="vf-step" aria-hidden="true"><svg width="16" height="16"><use href="#i-gift"/></svg></span>
+                <div>
+                  <h2 class="vf-card-title">Benefícios</h2>
+                  <p class="vf-card-subtitle">O que oferecemos ao time.</p>
+                </div>
+                <span class="vf-count-badge" id="vaga-beneficios-count">5 itens</span>
+              </div>
+              <div class="vf-field">
+                <label class="vf-field-label" for="vaga-beneficios">Benefícios oferecidos</label>
+                <textarea class="vf-control" id="vaga-beneficios">Vale Alimentação
+Convênio Médico
+Convênio Odontológico
+Convênio Farmácia
+Vale Transporte para Boituva</textarea>
+                <p class="vf-field-hint">Adicione um benefício por linha.</p>
+              </div>
+            </section>
+          </div>
+        </form>
+
+        <div class="vf-workspace-note">
+          <button type="button" class="vf-demo-link" id="btn-fill-example">Preencher com um exemplo</button>
+        </div>
+
+        <div class="vf-action-bar">
+          <div class="vf-action-inner">
+            <div class="vf-save-indicator" role="status" aria-live="polite">
+              <span class="vf-save-icon"><svg id="vaga-save-icon-use-svg" width="15" height="15" aria-hidden="true"><use id="vaga-save-icon-use" href="#i-clock"/></svg></span>
+              <div>
+                <p class="vf-save-title" id="vaga-save-title">Nova vaga</p>
+                <p class="vf-save-subtitle">Salva no sistema — visível para toda a equipe de RH.</p>
+              </div>
+            </div>
+            <div class="vf-action-buttons">
+              <button type="button" class="btn btn--ghost" id="btn-cancelar-edicao" hidden>Cancelar edição</button>
+              <button type="button" class="btn btn--ghost" id="btn-limpar-vaga">Limpar</button>
+              <button type="button" class="btn btn--ghost" id="btn-salvar-rascunho">
+                <svg width="15" height="15" aria-hidden="true"><use href="#i-save"/></svg>
+                Salvar rascunho
+              </button>
+              <button type="submit" form="vaga-form" class="btn btn--primary" id="btn-salvar-vaga">
+                <svg width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg>
+                Criar vaga
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vf-toast" id="vaga-toast" role="status" aria-live="polite" aria-atomic="true">
+        <svg width="16" height="16" aria-hidden="true"><use href="#i-info"/></svg>
+        <span id="vaga-toast-text"></span>
+      </div>
+
+      <dialog class="vf-dialog" id="vaga-preview-dialog" aria-labelledby="vagaPreviewTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="vagaPreviewTitle">Prévia do anúncio</h2><p class="vf-modal-subtitle">Assim a vaga aparece no site de carreiras.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-preview" aria-label="Fechar prévia"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-preview-content">
+          <p class="vf-preview-company">ARQPLAST · CARREIRAS</p>
+          <h2 class="vf-preview-title" id="vaga-preview-title"></h2>
+          <div class="vf-preview-meta" id="vaga-preview-meta"></div>
+          <div class="vf-preview-salary" id="vaga-preview-salary" hidden></div>
+          <section class="vf-preview-section"><h3>Sobre a oportunidade</h3><p id="vaga-preview-descricao"></p></section>
+          <section class="vf-preview-section"><h3>O que buscamos</h3><div id="vaga-preview-requisitos"></div></section>
+          <section class="vf-preview-section" id="vaga-preview-desejaveis-section"><h3>Será um diferencial</h3><div id="vaga-preview-desejaveis"></div></section>
+          <section class="vf-preview-section" id="vaga-preview-horario-section"><h3>Jornada de trabalho</h3><p id="vaga-preview-horario"></p></section>
+          <section class="vf-preview-section" id="vaga-preview-beneficios-section"><h3>Benefícios</h3><div class="vf-preview-benefits" id="vaga-preview-beneficios"></div></section>
+        </div>
+        <div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-fechar-preview-2">Voltar ao cadastro</button></div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="vaga-reset-dialog" aria-labelledby="vagaResetTitle">
+        <div class="vf-compact-content">
+          <h2 id="vagaResetTitle">Limpar o formulário?</h2>
+          <p>Os campos voltarão ao estado inicial. Isso não afeta nenhuma vaga já salva no sistema.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-limpar">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-limpar">Limpar formulário</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="vaga-example-dialog" aria-labelledby="vagaExampleTitle">
+        <div class="vf-compact-content">
+          <h2 id="vagaExampleTitle">Carregar o exemplo?</h2>
+          <p>O conteúdo atual dos campos será substituído por uma vaga fictícia, só para você ver o formulário preenchido. Nada é salvo até você clicar em "Criar vaga".</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-exemplo">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-exemplo">Carregar exemplo</button>
+        </div>
+      </dialog>
+
+      <div id="view-vagas-lista" hidden>
+        <div class="page-head">
+          <h1>Vagas Cadastradas<span class="dot"></span></h1>
+          <p>Todas as vagas já criadas, com filtro por status.</p>
+        </div>
+        <div class="card list-card">
+          <div class="list-head">
+            <h2>Vagas cadastradas</h2>
+            <select class="filter-select" id="filtro-status">
+              <option value="all">Todos os status</option>
+              <option value="rascunho">Rascunho</option>
+              <option value="aguardando_aprovacao">Aguardando aprovação</option>
+              <option value="aprovada">Aprovada</option>
+              <option value="publicada" selected>Publicada</option>
+              <option value="pausada">Pausada</option>
+              <option value="encerrada">Encerrada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+          </div>
+          <div id="vagas-list"></div>
+        </div>
+      </div>
+
+      <div id="view-recrutadores" hidden>
+        <div class="page-head">
+          <h1>Gerenciar usuários<span class="dot"></span></h1>
+          <p>Contas com acesso ao sistema — perfis e senhas (somente admin).</p>
+        </div>
+        <div class="dash-grid">
+          <div class="card form-card">
+            <h2 id="recrutador-form-title">Novo usuário</h2>
+            <div id="recrutador-error" class="form-error" hidden></div>
+            <form id="recrutador-form">
+              <input type="hidden" id="recrutador-id">
+              <div class="field">
+                <label for="recrutador-nome">Nome *</label>
+                <input id="recrutador-nome" required>
+              </div>
+              <div class="field">
+                <label for="recrutador-email">E-mail *</label>
+                <input id="recrutador-email" type="email" required>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="recrutador-login">Login AD (opcional)</label>
+                  <input id="recrutador-login" placeholder="usuario.rede">
+                </div>
+                <div class="field">
+                  <label for="recrutador-perfil">Perfil</label>
+                  <select id="recrutador-perfil">
+                    <option value="recrutador">Recrutador</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="recrutador-senha">Senha local (opcional se usar login AD)</label>
+                <input id="recrutador-senha" type="password" autocomplete="new-password" placeholder="deixe em branco para usar login do AD">
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="recrutador-ativo" checked>
+                Conta ativa
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn btn--primary" id="btn-salvar-recrutador">Criar usuário</button>
+                <button type="button" class="btn btn--ghost" id="btn-cancelar-edicao-recrutador" hidden>Cancelar edição</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card list-card">
+            <div class="list-head">
+              <h2>Usuários cadastrados</h2>
+            </div>
+            <div id="recrutadores-list"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API_BASE = window.location.protocol + '//' + window.location.hostname + ':8001/api';
+  var TOKEN_KEY = 'arq_rsia_recrutador_token';
+
+  var loginScreen = document.getElementById('login-screen');
+  var dashboard = document.getElementById('dashboard');
+  var loginForm = document.getElementById('login-form');
+  var loginError = document.getElementById('login-error');
+  var userNomeEl = document.getElementById('user-nome');
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY); }
+  function setToken(t, lembrar) {
+    if (lembrar) { localStorage.setItem(TOKEN_KEY, t); sessionStorage.removeItem(TOKEN_KEY); }
+    else { sessionStorage.setItem(TOKEN_KEY, t); localStorage.removeItem(TOKEN_KEY); }
+  }
+  function clearToken() { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); }
+
+  function apiFetch(path, options) {
+    options = options || {};
+    options.headers = Object.assign({}, options.headers, {
+      'Authorization': 'Bearer ' + getToken()
+    });
+    if (options.body && !(options.headers['Content-Type'])) {
+      options.headers['Content-Type'] = 'application/json';
+    }
+    return fetch(API_BASE + path, options).then(function (res) {
+      if (res.status === 401) {
+        clearToken();
+        showLogin('Sessão expirada — faça login novamente.');
+        return Promise.reject(new Error('não autenticado'));
+      }
+      return res;
+    });
+  }
+
+  function showLogin(msg) {
+    dashboard.hidden = true;
+    loginScreen.hidden = false;
+    if (msg) {
+      loginError.textContent = msg;
+      loginError.hidden = false;
+    }
+  }
+
+  var perfilAtual = null;
+  var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
+
+  function mostrarView(nome) {
+    document.getElementById('view-dashboard').hidden = nome !== 'dashboard';
+    document.getElementById('view-vagas-cadastro').hidden = nome !== 'vagas-cadastro';
+    document.getElementById('view-vagas-lista').hidden = nome !== 'vagas-lista';
+    document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
+    document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
+      item.classList.toggle('app-nav__item--active', item.getAttribute('data-nav') === nome);
+    });
+    if (nome === 'dashboard') carregarDashboard();
+  }
+
+  document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
+    item.addEventListener('click', function () {
+      mostrarView(item.getAttribute('data-nav'));
+    });
+  });
+
+  function carregarDashboard() {
+    apiFetch('/vagas?status=all')
+      .then(function (res) { return res.json(); })
+      .then(function (vagas) {
+        var abertas = vagas.filter(function (v) { return v.status === 'publicada'; }).length;
+        document.getElementById('stat-vagas-abertas').textContent = abertas;
+        document.getElementById('stat-vagas-criadas').textContent = vagas.length;
+      })
+      .catch(function () {
+        document.getElementById('stat-vagas-abertas').textContent = '—';
+        document.getElementById('stat-vagas-criadas').textContent = '—';
+      });
+
+    apiFetch('/candidaturas/stats')
+      .then(function (res) { return res.json(); })
+      .then(function (stats) {
+        document.getElementById('stat-total-candidaturas').textContent = stats.total;
+        document.getElementById('stat-candidaturas-ativas').textContent = stats.ativas;
+        document.getElementById('stat-taxa-candidaturas').textContent = stats.taxa_por_vaga;
+      })
+      .catch(function () {
+        document.getElementById('stat-total-candidaturas').textContent = '—';
+        document.getElementById('stat-candidaturas-ativas').textContent = '—';
+        document.getElementById('stat-taxa-candidaturas').textContent = '—';
+      });
+  }
+
+  function showDashboard(nome, perfil, email) {
+    loginScreen.hidden = true;
+    dashboard.hidden = false;
+    userNomeEl.textContent = nome || '';
+    perfilAtual = perfil || null;
+    document.getElementById('user-email-side').textContent = email || '';
+    document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
+    navItemRecrutadores.hidden = perfilAtual !== 'admin';
+    mostrarView('dashboard');
+    carregarVagas();
+    if (perfilAtual === 'admin') carregarRecrutadores();
+  }
+
+  loginForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    loginError.hidden = true;
+    var email = document.getElementById('login-email').value.trim();
+    var senha = document.getElementById('login-senha').value;
+    fetch(API_BASE + '/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, senha: senha })
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.status === 401 ? 'E-mail ou senha inválidos.' : 'Erro ao entrar (' + res.status + ').');
+      return res.json();
+    }).then(function (data) {
+      setToken(data.access_token, document.getElementById('login-lembrar').checked);
+      showDashboard(data.nome, data.perfil, data.email);
+    }).catch(function (err) {
+      loginError.textContent = err.message;
+      loginError.hidden = false;
+    });
+  });
+
+  document.getElementById('btn-toggle-senha').addEventListener('click', function () {
+    var input = document.getElementById('login-senha');
+    var mostrando = input.type === 'text';
+    input.type = mostrando ? 'password' : 'text';
+    document.getElementById('icon-eye').innerHTML = mostrando
+      ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'
+      : '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>';
+  });
+
+  document.getElementById('btn-sair').addEventListener('click', function () {
+    clearToken();
+    showLogin();
+  });
+
+  // ---- Formulário de vaga (criar/editar) ----
+  var STATUS_VAGA_LABEL = {
+    rascunho: 'Rascunho',
+    aguardando_aprovacao: 'Aguardando aprovação',
+    aprovada: 'Aprovada',
+    publicada: 'Publicada',
+    pausada: 'Pausada',
+    encerrada: 'Encerrada',
+    cancelada: 'Cancelada'
+  };
+  var STATUS_VAGA_HINT = {
+    rascunho: 'Ainda não disponível no site de carreiras.',
+    aguardando_aprovacao: 'A requisição foi enviada para aprovação.',
+    aprovada: 'Autorizada, mas ainda não publicada no site de carreiras.',
+    publicada: 'Visível no site de carreiras — candidatos já podem se candidatar.',
+    pausada: 'Temporariamente indisponível para novas candidaturas.',
+    encerrada: 'Processo finalizado. Sem novas candidaturas.',
+    cancelada: 'Vaga cancelada antes da conclusão.'
+  };
+
+  var vagaForm = document.getElementById('vaga-form');
+  var vagaError = document.getElementById('vaga-error');
+  var formTitle = document.getElementById('form-title');
+  var btnSalvar = document.getElementById('btn-salvar-vaga');
+  var btnCancelarEdicao = document.getElementById('btn-cancelar-edicao');
+  var vagaFields = ['vaga-titulo','vaga-area','vaga-quantidade','vaga-motivo','vaga-justificativa','vaga-tipo','vaga-regime','vaga-ambiente','vaga-local','vaga-horario','vaga-status','vaga-salario-min','vaga-salario-max','vaga-exibir-salario','vaga-desc','vaga-requisitos-indispensaveis','vaga-requisitos-desejaveis','vaga-beneficios']
+    .map(function (id) { return document.getElementById(id); });
+  var vagaMoneyFields = [document.getElementById('vaga-salario-min'), document.getElementById('vaga-salario-max')];
+  var vagaRequiredFields = [
+    document.getElementById('vaga-titulo'), document.getElementById('vaga-area'), document.getElementById('vaga-quantidade'),
+    document.getElementById('vaga-motivo'), document.getElementById('vaga-regime'), document.getElementById('vaga-ambiente'),
+    document.getElementById('vaga-horario'), document.getElementById('vaga-status'), document.getElementById('vaga-desc'),
+    document.getElementById('vaga-requisitos-indispensaveis')
+  ];
+  var vagaNumberFormatter = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var vagaCurrencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  var vagaDirty = false;
+  var vagaToastTimer;
+
+  function vagaLines(value) {
+    return String(value || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+  }
+
+  function parseMoneyBR(value) {
+    var clean = String(value || '').trim().replace(/R\$/g, '').replace(/\s/g, '');
+    if (!clean) return null;
+    if (!/^\d[\d.,]*$/.test(clean)) return NaN;
+    if (clean.indexOf(',') !== -1) {
+      if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(clean)) return NaN;
+      clean = clean.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(?:\.\d{3})+$/.test(clean)) {
+      clean = clean.replace(/\./g, '');
+    } else if (!/^\d+(?:\.\d{1,2})?$/.test(clean)) return NaN;
+    var amount = Number(clean);
+    return Number.isFinite(amount) && amount >= 0 && amount <= 999999999.99 ? amount : NaN;
+  }
+
+  function mostrarVagaToast(message, type) {
+    clearTimeout(vagaToastTimer);
+    var toast = document.getElementById('vaga-toast');
+    document.getElementById('vaga-toast-text').textContent = message;
+    toast.dataset.type = type || 'info';
+    toast.classList.add('is-visible');
+    vagaToastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 5000);
+  }
+
+  function marcarVagaSuja() {
+    vagaDirty = true;
+  }
+
+  function atualizarStatusTagEContadores() {
+    var statusValue = document.getElementById('vaga-status').value;
+    var tag = document.getElementById('vaga-status-tag');
+    tag.textContent = STATUS_VAGA_LABEL[statusValue] || statusValue;
+    tag.className = 'badge vf-badge-tag badge--status-' + statusValue;
+    var descLen = document.getElementById('vaga-desc').value.length;
+    document.getElementById('vaga-desc-count').textContent = descLen.toLocaleString('pt-BR') + ' caracteres';
+    var beneficiosCount = vagaLines(document.getElementById('vaga-beneficios').value).length;
+    document.getElementById('vaga-beneficios-count').textContent = beneficiosCount + (beneficiosCount === 1 ? ' item' : ' itens');
+  }
+
+  function vagaFieldWrap(field) {
+    return field.closest('.vf-field') || field.parentElement;
+  }
+
+  function setVagaFieldError(field, message) {
+    var wrap = vagaFieldWrap(field);
+    var errorId = field.id + '-error';
+    var error = document.getElementById(errorId);
+    if (message) {
+      if (!error) {
+        error = document.createElement('p');
+        error.id = errorId;
+        error.className = 'vf-field-error';
+        wrap.appendChild(error);
+      }
+      error.textContent = message;
+      field.setAttribute('aria-invalid', 'true');
+    } else {
+      if (error) error.remove();
+      field.removeAttribute('aria-invalid');
+    }
+  }
+
+  function getVagaFieldError(field) {
+    if (vagaRequiredFields.indexOf(field) !== -1 && !field.value.trim()) {
+      return field.tagName === 'SELECT' ? 'Selecione uma opção.' : 'Preencha este campo.';
+    }
+    if (field.id === 'vaga-quantidade') {
+      var q = Number(field.value);
+      if (!Number.isInteger(q) || q < 1 || q > 9999) return 'Informe um número inteiro entre 1 e 9.999.';
+    }
+    if (vagaMoneyFields.indexOf(field) !== -1) {
+      var amount = parseMoneyBR(field.value);
+      if (Number.isNaN(amount)) return 'Informe um valor válido em reais.';
+      var min = parseMoneyBR(document.getElementById('vaga-salario-min').value);
+      var max = parseMoneyBR(document.getElementById('vaga-salario-max').value);
+      if (field.id === 'vaga-salario-max' && min !== null && max !== null && Number.isFinite(min) && Number.isFinite(max) && max < min) {
+        return 'O máximo deve ser maior ou igual ao mínimo.';
+      }
+    }
+    return '';
+  }
+
+  function limparErrosVaga() {
+    vagaFields.forEach(function (field) { setVagaFieldError(field, ''); });
+  }
+
+  function validarFormularioVaga() {
+    var checar = vagaRequiredFields.concat(vagaMoneyFields).filter(function (f, i, arr) { return arr.indexOf(f) === i; });
+    var invalidos = [];
+    checar.forEach(function (field) {
+      var msg = getVagaFieldError(field);
+      setVagaFieldError(field, msg);
+      if (msg) invalidos.push(field);
+    });
+    if (invalidos.length) {
+      invalidos[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      invalidos[0].focus({ preventScroll: true });
+      mostrarVagaToast('Revise ' + (invalidos.length === 1 ? 'o campo destacado' : 'os ' + invalidos.length + ' campos destacados') + ' para continuar.', 'error');
+      return false;
+    }
+    return true;
+  }
+
+  function limparFormulario() {
+    vagaForm.reset();
+    document.getElementById('vaga-id').value = '';
+    document.getElementById('vaga-tipo').value = 'CLT · Efetivo';
+    document.getElementById('vaga-local').value = 'Boituva - SP';
+    document.getElementById('vaga-codigo-line').hidden = true;
+    document.getElementById('vaga-codigo-line-default').hidden = false;
+    formTitle.textContent = '';
+    formTitle.hidden = true;
+    document.getElementById('vaga-save-title').textContent = 'Nova vaga';
+    btnSalvar.textContent = 'Criar vaga';
+    btnCancelarEdicao.hidden = true;
+    vagaError.hidden = true;
+    limparErrosVaga();
+    atualizarStatusTagEContadores();
+    vagaDirty = false;
+  }
+
+  function preencherParaEdicao(vaga) {
+    document.getElementById('vaga-id').value = vaga.id;
+    document.getElementById('vaga-titulo').value = vaga.titulo;
+    document.getElementById('vaga-area').value = vaga.area;
+    document.getElementById('vaga-quantidade').value = vaga.quantidade;
+    document.getElementById('vaga-motivo').value = vaga.motivo_contratacao;
+    document.getElementById('vaga-justificativa').value = vaga.justificativa || '';
+    document.getElementById('vaga-tipo').value = vaga.tipo_contrato;
+    document.getElementById('vaga-regime').value = vaga.regime_trabalho;
+    document.getElementById('vaga-ambiente').value = vaga.ambiente_trabalho;
+    document.getElementById('vaga-local').value = vaga.localizacao;
+    document.getElementById('vaga-horario').value = vaga.horario_trabalho;
+    document.getElementById('vaga-salario-min').value = vaga.salario_minimo != null ? vagaNumberFormatter.format(vaga.salario_minimo) : '';
+    document.getElementById('vaga-salario-max').value = vaga.salario_maximo != null ? vagaNumberFormatter.format(vaga.salario_maximo) : '';
+    document.getElementById('vaga-exibir-salario').checked = !!vaga.exibir_salario;
+    document.getElementById('vaga-desc').value = vaga.descricao;
+    document.getElementById('vaga-requisitos-indispensaveis').value = vaga.requisitos_indispensaveis || '';
+    document.getElementById('vaga-requisitos-desejaveis').value = vaga.requisitos_desejaveis || '';
+    document.getElementById('vaga-beneficios').value = vaga.beneficios || '';
+    document.getElementById('vaga-status').value = vaga.status;
+    document.getElementById('vaga-codigo').textContent = vaga.codigo || '—';
+    document.getElementById('vaga-codigo-line').hidden = false;
+    document.getElementById('vaga-codigo-line-default').hidden = true;
+    formTitle.textContent = 'Editando #' + vaga.id;
+    formTitle.hidden = false;
+    document.getElementById('vaga-save-title').textContent = 'Editando vaga #' + vaga.id;
+    btnSalvar.textContent = 'Salvar alterações';
+    btnCancelarEdicao.hidden = false;
+    limparErrosVaga();
+    atualizarStatusTagEContadores();
+    vagaDirty = false;
+    mostrarView('vagas-cadastro');
+  }
+
+  btnCancelarEdicao.addEventListener('click', limparFormulario);
+
+  function montarPayloadVaga() {
+    var salarioMin = parseMoneyBR(document.getElementById('vaga-salario-min').value);
+    var salarioMax = parseMoneyBR(document.getElementById('vaga-salario-max').value);
+    return {
+      titulo: document.getElementById('vaga-titulo').value.trim(),
+      area: document.getElementById('vaga-area').value.trim(),
+      quantidade: Number(document.getElementById('vaga-quantidade').value) || 1,
+      motivo_contratacao: document.getElementById('vaga-motivo').value,
+      justificativa: document.getElementById('vaga-justificativa').value.trim() || null,
+      tipo_contrato: document.getElementById('vaga-tipo').value.trim() || 'CLT · Efetivo',
+      regime_trabalho: document.getElementById('vaga-regime').value,
+      ambiente_trabalho: document.getElementById('vaga-ambiente').value,
+      localizacao: document.getElementById('vaga-local').value.trim() || 'Boituva - SP',
+      horario_trabalho: document.getElementById('vaga-horario').value.trim(),
+      salario_minimo: (salarioMin !== null && Number.isFinite(salarioMin)) ? salarioMin : null,
+      salario_maximo: (salarioMax !== null && Number.isFinite(salarioMax)) ? salarioMax : null,
+      exibir_salario: document.getElementById('vaga-exibir-salario').checked,
+      descricao: document.getElementById('vaga-desc').value.trim(),
+      requisitos_indispensaveis: document.getElementById('vaga-requisitos-indispensaveis').value.trim(),
+      requisitos_desejaveis: document.getElementById('vaga-requisitos-desejaveis').value.trim() || null,
+      beneficios: document.getElementById('vaga-beneficios').value.trim() || null,
+      status: document.getElementById('vaga-status').value
+    };
+  }
+
+  function salvarVaga(payload) {
+    var id = document.getElementById('vaga-id').value;
+    var url = id ? '/vagas/' + id : '/vagas';
+    var method = id ? 'PUT' : 'POST';
+    vagaError.hidden = true;
+    return apiFetch(url, { method: method, body: JSON.stringify(payload) })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao salvar vaga'); });
+        return res.json();
+      })
+      .then(function (vaga) {
+        var criada = !id;
+        var agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        limparFormulario();
+        carregarVagas();
+        mostrarVagaToast(criada ? 'Vaga "' + vaga.titulo + '" criada com sucesso às ' + agora + '.' : 'Vaga "' + vaga.titulo + '" atualizada às ' + agora + '.');
+        return vaga;
+      })
+      .catch(function (err) {
+        vagaError.textContent = err.message;
+        vagaError.hidden = false;
+        mostrarVagaToast(err.message, 'error');
+        throw err;
+      });
+  }
+
+  vagaForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    if (!validarFormularioVaga()) return;
+    salvarVaga(montarPayloadVaga()).catch(function () {});
+  });
+
+  document.getElementById('btn-salvar-rascunho').addEventListener('click', function () {
+    document.getElementById('vaga-status').value = 'rascunho';
+    atualizarStatusTagEContadores();
+    salvarVaga(montarPayloadVaga()).catch(function () {});
+  });
+
+  vagaForm.addEventListener('input', function (evt) {
+    marcarVagaSuja();
+    atualizarStatusTagEContadores();
+    var field = evt.target;
+    if (field.getAttribute('aria-invalid') === 'true') setVagaFieldError(field, getVagaFieldError(field));
+    if (vagaMoneyFields.indexOf(field) !== -1 && document.getElementById('vaga-salario-max').getAttribute('aria-invalid') === 'true') {
+      setVagaFieldError(document.getElementById('vaga-salario-max'), getVagaFieldError(document.getElementById('vaga-salario-max')));
+    }
+  });
+  vagaForm.addEventListener('change', function () { marcarVagaSuja(); atualizarStatusTagEContadores(); });
+  vagaMoneyFields.forEach(function (field) {
+    field.addEventListener('blur', function () {
+      var amount = parseMoneyBR(field.value);
+      if (amount !== null && Number.isFinite(amount)) field.value = vagaNumberFormatter.format(amount);
+      setVagaFieldError(field, getVagaFieldError(field));
+      var max = document.getElementById('vaga-salario-max');
+      if (max.getAttribute('aria-invalid') === 'true') setVagaFieldError(max, getVagaFieldError(max));
+    });
+  });
+
+  // ---- Limpar formulário (com confirmação) ----
+  document.getElementById('btn-limpar-vaga').addEventListener('click', function () {
+    document.getElementById('vaga-reset-dialog').showModal();
+  });
+  document.getElementById('btn-cancelar-limpar').addEventListener('click', function () {
+    document.getElementById('vaga-reset-dialog').close();
+  });
+  document.getElementById('btn-confirmar-limpar').addEventListener('click', function () {
+    limparFormulario();
+    document.getElementById('vaga-reset-dialog').close();
+    mostrarVagaToast('Formulário limpo.');
+    document.getElementById('vaga-titulo').focus();
+  });
+
+  // ---- Preencher com um exemplo ----
+  var VAGA_EXEMPLO = {
+    titulo: 'Analista de Recursos Humanos', area: 'Recursos Humanos', quantidade: '1', motivo: 'Aumento de quadro',
+    justificativa: 'Ampliação do time para apoiar os processos de recrutamento e desenvolvimento de pessoas. Exemplo demonstrativo.',
+    tipo: 'CLT · Efetivo', regime: 'CLT', ambiente: 'Presencial', local: 'Boituva - SP',
+    horario: 'Segunda a sexta-feira, das 08h às 17h, com 1h de intervalo',
+    salarioMin: '3.500,00', salarioMax: '4.500,00', exibirSalario: true, status: 'rascunho',
+    desc: 'Buscamos um profissional para apoiar o desenvolvimento do nosso time e contribuir com a experiência das pessoas na empresa.\nAtuará nos processos de recrutamento e seleção, integração de novos colaboradores, treinamento e acompanhamento dos indicadores da área.',
+    requisitosIndispensaveis: 'Formação em Recursos Humanos, Psicologia ou áreas correlatas\nExperiência com recrutamento e seleção\nBoa comunicação, organização e trabalho em equipe',
+    requisitosDesejaveis: 'Vivência no segmento industrial\nConhecimento em indicadores de RH\nFamiliaridade com sistemas de gestão de pessoas',
+    beneficios: 'Vale Alimentação\nConvênio Médico\nConvênio Odontológico\nConvênio Farmácia\nVale Transporte para Boituva'
+  };
+  function preencherExemplo() {
+    document.getElementById('vaga-titulo').value = VAGA_EXEMPLO.titulo;
+    document.getElementById('vaga-area').value = VAGA_EXEMPLO.area;
+    document.getElementById('vaga-quantidade').value = VAGA_EXEMPLO.quantidade;
+    document.getElementById('vaga-motivo').value = VAGA_EXEMPLO.motivo;
+    document.getElementById('vaga-justificativa').value = VAGA_EXEMPLO.justificativa;
+    document.getElementById('vaga-tipo').value = VAGA_EXEMPLO.tipo;
+    document.getElementById('vaga-regime').value = VAGA_EXEMPLO.regime;
+    document.getElementById('vaga-ambiente').value = VAGA_EXEMPLO.ambiente;
+    document.getElementById('vaga-local').value = VAGA_EXEMPLO.local;
+    document.getElementById('vaga-horario').value = VAGA_EXEMPLO.horario;
+    document.getElementById('vaga-salario-min').value = VAGA_EXEMPLO.salarioMin;
+    document.getElementById('vaga-salario-max').value = VAGA_EXEMPLO.salarioMax;
+    document.getElementById('vaga-exibir-salario').checked = VAGA_EXEMPLO.exibirSalario;
+    document.getElementById('vaga-status').value = VAGA_EXEMPLO.status;
+    document.getElementById('vaga-desc').value = VAGA_EXEMPLO.desc;
+    document.getElementById('vaga-requisitos-indispensaveis').value = VAGA_EXEMPLO.requisitosIndispensaveis;
+    document.getElementById('vaga-requisitos-desejaveis').value = VAGA_EXEMPLO.requisitosDesejaveis;
+    document.getElementById('vaga-beneficios').value = VAGA_EXEMPLO.beneficios;
+    limparErrosVaga();
+    atualizarStatusTagEContadores();
+    marcarVagaSuja();
+    mostrarVagaToast('Exemplo preenchido. Use "Visualizar anúncio" para conferir, ou ajuste e salve.');
+  }
+  document.getElementById('btn-fill-example').addEventListener('click', function () {
+    if (vagaDirty || document.getElementById('vaga-id').value) document.getElementById('vaga-example-dialog').showModal();
+    else preencherExemplo();
+  });
+  document.getElementById('btn-cancelar-exemplo').addEventListener('click', function () {
+    document.getElementById('vaga-example-dialog').close();
+  });
+  document.getElementById('btn-confirmar-exemplo').addEventListener('click', function () {
+    document.getElementById('vaga-example-dialog').close();
+    preencherExemplo();
+  });
+
+  // ---- Prévia do anúncio ----
+  function vagaMakeIcon(symbol) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#' + symbol);
+    svg.appendChild(use);
+    return svg;
+  }
+  function vagaAddMeta(value, icon) {
+    if (!value) return;
+    var pill = document.createElement('span');
+    pill.className = 'vf-meta-pill';
+    pill.appendChild(vagaMakeIcon(icon));
+    pill.appendChild(document.createTextNode(value));
+    document.getElementById('vaga-preview-meta').appendChild(pill);
+  }
+  function vagaRenderList(targetId, value, emptyText) {
+    var target = document.getElementById(targetId);
+    target.replaceChildren();
+    var items = vagaLines(value);
+    if (!items.length) {
+      var empty = document.createElement('p');
+      empty.className = 'vf-preview-empty';
+      empty.textContent = emptyText;
+      target.appendChild(empty);
+      return;
+    }
+    var list = document.createElement('ul');
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.textContent = item;
+      list.appendChild(li);
+    });
+    target.appendChild(list);
+  }
+  function abrirPreviewVaga() {
+    var titulo = document.getElementById('vaga-titulo').value.trim();
+    var area = document.getElementById('vaga-area').value.trim();
+    var quantidade = Number(document.getElementById('vaga-quantidade').value);
+    document.getElementById('vaga-preview-title').textContent = titulo || 'Título da sua vaga';
+    document.getElementById('vaga-preview-meta').replaceChildren();
+    vagaAddMeta(document.getElementById('vaga-local').value.trim(), 'i-pin');
+    vagaAddMeta(document.getElementById('vaga-ambiente').value, 'i-building');
+    vagaAddMeta(document.getElementById('vaga-tipo').value.trim(), 'i-briefcase');
+    if (area) vagaAddMeta(area, 'i-users');
+    if (Number.isInteger(quantidade) && quantidade > 0) vagaAddMeta(quantidade + (quantidade === 1 ? ' vaga' : ' vagas'), 'i-users');
+    var descEl = document.getElementById('vaga-preview-descricao');
+    var descValue = document.getElementById('vaga-desc').value.trim();
+    descEl.textContent = descValue || 'A descrição da oportunidade aparecerá aqui quando o campo for preenchido.';
+    descEl.classList.toggle('vf-preview-empty', !descValue);
+    vagaRenderList('vaga-preview-requisitos', document.getElementById('vaga-requisitos-indispensaveis').value, 'Os requisitos indispensáveis aparecerão aqui.');
+    var desejaveis = document.getElementById('vaga-requisitos-desejaveis').value;
+    document.getElementById('vaga-preview-desejaveis-section').hidden = !desejaveis.trim();
+    vagaRenderList('vaga-preview-desejaveis', desejaveis, '');
+    var horario = document.getElementById('vaga-horario').value.trim();
+    document.getElementById('vaga-preview-horario-section').hidden = !horario;
+    document.getElementById('vaga-preview-horario').textContent = horario;
+    var beneficiosContainer = document.getElementById('vaga-preview-beneficios');
+    beneficiosContainer.replaceChildren();
+    var beneficios = vagaLines(document.getElementById('vaga-beneficios').value);
+    document.getElementById('vaga-preview-beneficios-section').hidden = !beneficios.length;
+    beneficios.forEach(function (b) {
+      var pill = document.createElement('span');
+      pill.className = 'vf-benefit-pill';
+      pill.textContent = b;
+      beneficiosContainer.appendChild(pill);
+    });
+    var min = parseMoneyBR(document.getElementById('vaga-salario-min').value);
+    var max = parseMoneyBR(document.getElementById('vaga-salario-max').value);
+    var minValid = min !== null && Number.isFinite(min);
+    var maxValid = max !== null && Number.isFinite(max);
+    var exibirSalario = document.getElementById('vaga-exibir-salario').checked;
+    var salarioEl = document.getElementById('vaga-preview-salary');
+    salarioEl.hidden = !exibirSalario || (!minValid && !maxValid) || (minValid && maxValid && max < min);
+    if (!salarioEl.hidden) {
+      if (minValid && maxValid && min === max) salarioEl.textContent = 'Remuneração: ' + vagaCurrencyFormatter.format(min);
+      else if (minValid && maxValid) salarioEl.textContent = 'Faixa salarial: ' + vagaCurrencyFormatter.format(min) + ' a ' + vagaCurrencyFormatter.format(max);
+      else if (minValid) salarioEl.textContent = 'Remuneração a partir de ' + vagaCurrencyFormatter.format(min);
+      else salarioEl.textContent = 'Remuneração de até ' + vagaCurrencyFormatter.format(max);
+    }
+    document.getElementById('vaga-preview-dialog').showModal();
+  }
+  document.getElementById('btn-preview-vaga').addEventListener('click', abrirPreviewVaga);
+  document.getElementById('btn-fechar-preview').addEventListener('click', function () { document.getElementById('vaga-preview-dialog').close(); });
+  document.getElementById('btn-fechar-preview-2').addEventListener('click', function () { document.getElementById('vaga-preview-dialog').close(); });
+
+  ['vaga-preview-dialog', 'vaga-reset-dialog', 'vaga-example-dialog'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function (evt) {
+      if (evt.target !== this) return;
+      var rect = this.getBoundingClientRect();
+      if (evt.clientX < rect.left || evt.clientX > rect.right || evt.clientY < rect.top || evt.clientY > rect.bottom) this.close();
+    });
+  });
+
+  document.addEventListener('keydown', function (evt) {
+    if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 's' && !document.querySelector('dialog[open]') && !document.getElementById('view-vagas-cadastro').hidden) {
+      evt.preventDefault();
+      document.getElementById('btn-salvar-rascunho').click();
+    }
+  });
+
+  atualizarStatusTagEContadores();
+
+  // ---- Lista de vagas ----
+  var vagasList = document.getElementById('vagas-list');
+  var filtroStatus = document.getElementById('filtro-status');
+  filtroStatus.addEventListener('change', carregarVagas);
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str == null ? '' : str;
+    return div.innerHTML;
+  }
+
+  function carregarVagas() {
+    apiFetch('/vagas?status=' + encodeURIComponent(filtroStatus.value))
+      .then(function (res) { return res.json(); })
+      .then(function (vagas) {
+        if (!vagas.length) {
+          vagasList.innerHTML = '<div class="empty-state">Nenhuma vaga encontrada para este filtro.</div>';
+          return;
+        }
+        vagasList.innerHTML = vagas.map(function (v) {
+          return '' +
+            '<div class="vaga-row">' +
+            '  <div class="vaga-row__body">' +
+            '    <div class="vaga-row__meta">' +
+            '      <span class="badge">' + escapeHtml(v.area) + '</span>' +
+            '      <span class="badge badge--status-' + v.status + '">' + (STATUS_VAGA_LABEL[v.status] || v.status) + '</span>' +
+            '    </div>' +
+            '    <h3>' + (v.codigo ? '<span style="color:var(--ink-500);font-weight:400;">' + escapeHtml(v.codigo) + ' · </span>' : '') + escapeHtml(v.titulo) + '</h3>' +
+            '    <p>' + escapeHtml(v.descricao) + '</p>' +
+            '  </div>' +
+            '  <div class="vaga-row__actions">' +
+            '    <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' +
+            '    <button type="button" class="btn btn--danger" data-excluir="' + v.id + '">Excluir</button>' +
+            '  </div>' +
+            '</div>';
+        }).join('');
+
+        vagasList.querySelectorAll('[data-editar]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var vaga = vagas.find(function (v) { return String(v.id) === btn.getAttribute('data-editar'); });
+            if (vaga) preencherParaEdicao(vaga);
+          });
+        });
+        vagasList.querySelectorAll('[data-excluir]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-excluir');
+            if (!confirm('Excluir esta vaga? Essa ação não pode ser desfeita.')) return;
+            apiFetch('/vagas/' + id, { method: 'DELETE' }).then(function (res) {
+              if (!res.ok && res.status !== 204) throw new Error('Erro ao excluir vaga');
+              carregarVagas();
+            }).catch(function (err) { alert(err.message); });
+          });
+        });
+      });
+  }
+
+  // ---- Gestão de recrutadores (somente admin) ----
+  var recrutadorForm = document.getElementById('recrutador-form');
+  var recrutadorError = document.getElementById('recrutador-error');
+  var recrutadorFormTitle = document.getElementById('recrutador-form-title');
+  var btnSalvarRecrutador = document.getElementById('btn-salvar-recrutador');
+  var btnCancelarEdicaoRecrutador = document.getElementById('btn-cancelar-edicao-recrutador');
+  var recrutadoresList = document.getElementById('recrutadores-list');
+
+  function limparFormularioRecrutador() {
+    recrutadorForm.reset();
+    document.getElementById('recrutador-id').value = '';
+    document.getElementById('recrutador-ativo').checked = true;
+    recrutadorFormTitle.textContent = 'Novo usuário';
+    btnSalvarRecrutador.textContent = 'Criar usuário';
+    btnCancelarEdicaoRecrutador.hidden = true;
+    recrutadorError.hidden = true;
+  }
+
+  function preencherRecrutadorParaEdicao(r) {
+    document.getElementById('recrutador-id').value = r.id;
+    document.getElementById('recrutador-nome').value = r.nome;
+    document.getElementById('recrutador-email').value = r.email;
+    document.getElementById('recrutador-login').value = r.login || '';
+    document.getElementById('recrutador-perfil').value = r.perfil;
+    document.getElementById('recrutador-ativo').checked = r.ativo;
+    document.getElementById('recrutador-senha').value = '';
+    recrutadorFormTitle.textContent = 'Editar usuário #' + r.id;
+    btnSalvarRecrutador.textContent = 'Salvar alterações';
+    btnCancelarEdicaoRecrutador.hidden = false;
+    recrutadorForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  btnCancelarEdicaoRecrutador.addEventListener('click', limparFormularioRecrutador);
+
+  recrutadorForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    recrutadorError.hidden = true;
+    var id = document.getElementById('recrutador-id').value;
+    var login = document.getElementById('recrutador-login').value.trim();
+    var senha = document.getElementById('recrutador-senha').value;
+    var payload = {
+      nome: document.getElementById('recrutador-nome').value.trim(),
+      email: document.getElementById('recrutador-email').value.trim(),
+      login: login || null,
+      perfil: document.getElementById('recrutador-perfil').value
+    };
+    if (senha) payload.senha = senha;
+    if (id) payload.ativo = document.getElementById('recrutador-ativo').checked;
+
+    var url = id ? '/recrutadores/' + id : '/recrutadores';
+    var method = id ? 'PUT' : 'POST';
+    apiFetch(url, { method: method, body: JSON.stringify(payload) })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao salvar usuário'); });
+        return res.json();
+      })
+      .then(function () {
+        limparFormularioRecrutador();
+        carregarRecrutadores();
+      })
+      .catch(function (err) {
+        recrutadorError.textContent = err.message;
+        recrutadorError.hidden = false;
+      });
+  });
+
+  function carregarRecrutadores() {
+    apiFetch('/recrutadores')
+      .then(function (res) { return res.json(); })
+      .then(function (recrutadores) {
+        if (!recrutadores.length) {
+          recrutadoresList.innerHTML = '<div class="empty-state">Nenhum usuário cadastrado.</div>';
+          return;
+        }
+        recrutadoresList.innerHTML = recrutadores.map(function (r) {
+          return '' +
+            '<div class="vaga-row">' +
+            '  <div class="vaga-row__body">' +
+            '    <div class="vaga-row__meta">' +
+            '      <span class="badge">' + (r.login ? 'AD: ' + escapeHtml(r.login) : 'Login local') + '</span>' +
+            '      <span class="badge ' + (r.perfil === 'admin' ? 'badge--admin' : '') + '">' + (r.perfil === 'admin' ? 'Admin' : 'Recrutador') + '</span>' +
+            '      <span class="badge badge--status-' + (r.ativo ? 'aberta' : 'fechada') + '">' + (r.ativo ? 'Ativo' : 'Inativo') + '</span>' +
+            '    </div>' +
+            '    <h3>' + escapeHtml(r.nome) + '</h3>' +
+            '    <p>' + escapeHtml(r.email) + '</p>' +
+            '  </div>' +
+            '  <div class="vaga-row__actions">' +
+            '    <button type="button" class="btn btn--ghost btn--small" data-editar-recrutador="' + r.id + '">Editar</button>' +
+            '    <button type="button" class="btn btn--danger" data-excluir-recrutador="' + r.id + '">Excluir</button>' +
+            '  </div>' +
+            '</div>';
+        }).join('');
+
+        recrutadoresList.querySelectorAll('[data-editar-recrutador]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = recrutadores.find(function (x) { return String(x.id) === btn.getAttribute('data-editar-recrutador'); });
+            if (r) preencherRecrutadorParaEdicao(r);
+          });
+        });
+        recrutadoresList.querySelectorAll('[data-excluir-recrutador]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-excluir-recrutador');
+            if (!confirm('Excluir este usuário? Essa ação não pode ser desfeita.')) return;
+            apiFetch('/recrutadores/' + id, { method: 'DELETE' }).then(function (res) {
+              if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir usuário'); });
+              carregarRecrutadores();
+            }).catch(function (err) { alert(err.message); });
+          });
+        });
+      });
+  }
+
+  // ---- Sessão existente ----
+  if (getToken()) {
+    apiFetch('/auth/me').then(function (res) {
+      if (!res.ok) throw new Error();
+      return res.json();
+    }).then(function (data) {
+      showDashboard(data.nome, data.perfil, data.email);
+    }).catch(function () {
+      showLogin();
+    });
+  }
+})();
+</script>
+
+<script>
+  // Auto-reload em desenvolvimento: recarrega sozinho quando este arquivo é
+  // salvo no servidor, sem precisar apertar F5 manualmente.
+  (function () {
+    var ultimoLastModified = null;
+    setInterval(function () {
+      fetch(window.location.pathname, { method: 'HEAD', cache: 'no-store' })
+        .then(function (res) {
+          var lm = res.headers.get('Last-Modified');
+          if (!lm) return;
+          if (ultimoLastModified === null) { ultimoLastModified = lm; return; }
+          if (lm !== ultimoLastModified) { window.location.reload(); }
+        })
+        .catch(function () {});
+    }, 1500);
+  })();
+</script>
+</body>
+</html>

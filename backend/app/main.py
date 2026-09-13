@@ -1,0 +1,34 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .database import Base, SessionLocal, engine
+from .routers import auth, candidaturas, candidatos, recrutadores, vagas
+from .seed import seed_admin_ldap, seed_recrutador_if_empty, seed_vagas_if_empty
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="API de Vagas — Arqplast")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(vagas.router)
+app.include_router(auth.router)
+app.include_router(recrutadores.router)
+app.include_router(candidatos.router)
+app.include_router(candidaturas.router)
+
+
+@app.on_event("startup")
+def on_startup():
+    db = SessionLocal()
+    try:
+        seed_vagas_if_empty(db)
+        seed_recrutador_if_empty(db)
+        seed_admin_ldap(db)
+    finally:
+        db.close()
