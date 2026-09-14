@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -56,6 +57,8 @@ def criar_vaga(
     dados = payload.dict()
     _validar_vaga(dados)
     vaga = Vaga(**dados)
+    if vaga.status == STATUS_PUBLICO_PADRAO:
+        vaga.publicado_em = datetime.utcnow()
     db.add(vaga)
     db.commit()
     db.refresh(vaga)
@@ -84,6 +87,8 @@ def atualizar_vaga(
 
     for field, value in dados.items():
         setattr(vaga, field, value)
+    if vaga.status == STATUS_PUBLICO_PADRAO and vaga.publicado_em is None:
+        vaga.publicado_em = datetime.utcnow()
     db.commit()
     db.refresh(vaga)
     return vaga

@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sistema de Recrutamento e Seleção — Arqplast</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -145,40 +151,63 @@
 
   .app-body{flex:1;min-height:0;display:flex;align-items:stretch;}
   .app-sidebar{
-    flex:0 0 220px;width:220px;background:var(--sidebar-bg);
+    flex:0 0 230px;width:230px;background:var(--sidebar-bg);
     padding:1.1rem 0;display:flex;flex-direction:column;justify-content:space-between;
-    overflow-y:auto;
+    overflow-y:auto;overflow-x:hidden;transition:width .15s ease,flex-basis .15s ease;
   }
+  .app-sidebar--collapsed{flex-basis:64px;width:64px;}
+  .app-nav-toggle{
+    display:flex;align-items:center;gap:0.6rem;width:100%;text-align:left;
+    padding:0.5rem 1.15rem;margin-bottom:0.5rem;border:none;background:none;
+    font-size:0.8rem;font-weight:500;color:rgba(255,255,255,0.5);cursor:pointer;
+  }
+  .app-nav-toggle:hover{color:rgba(255,255,255,0.8);}
+  .app-nav-toggle svg{flex-shrink:0;}
+  .app-sidebar--collapsed .app-nav-toggle{justify-content:center;padding-left:0;padding-right:0;}
   .app-nav{display:flex;flex-direction:column;gap:0.2rem;padding:0 0.6rem;}
   .app-nav__item{
-    display:flex;align-items:center;gap:0.6rem;width:100%;text-align:left;
+    display:flex;align-items:center;gap:0.65rem;width:100%;text-align:left;
     padding:0.6rem 0.75rem;border-radius:8px;border:none;background:none;
     font-size:0.85rem;font-weight:500;color:rgba(255,255,255,0.7);cursor:pointer;
   }
+  .app-nav__item svg{flex-shrink:0;}
   .app-nav__item:hover{background:rgba(255,255,255,0.06);color:#fff;}
   .app-nav__item--active{background:rgba(59,130,246,0.2);color:#fff;}
+  .app-nav__item--active svg{color:var(--brand-300);}
+  .app-nav__subitem{padding-left:2rem;font-size:0.8rem;position:relative;}
+  .app-nav__subitem::before{content:"";position:absolute;left:1.15rem;top:50%;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0.55;transform:translateY(-50%);}
+  .app-sidebar--collapsed .app-nav__item{justify-content:center;padding-left:0;padding-right:0;}
+  .app-sidebar--collapsed .app-nav__subitem{padding-left:0;}
+  .app-sidebar--collapsed .app-nav__subitem::before{display:none;}
+  .app-sidebar--collapsed .app-nav__label,.app-sidebar--collapsed .app-nav-toggle__label{display:none;}
   .app-sidebar__footer{padding:0.9rem 1.1rem 0;border-top:1px solid rgba(255,255,255,0.1);margin:0.4rem 0.6rem 0;}
   .app-sidebar__footer p{font-size:0.72rem;color:rgba(255,255,255,0.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .app-sidebar__footer p:first-child{color:rgba(255,255,255,0.55);}
+  .app-sidebar--collapsed .app-sidebar__footer{display:none;}
 
   .app-main{flex:1;min-width:0;min-height:0;padding:2rem 2.2rem;overflow-y:auto;display:flex;flex-direction:column;}
 
   @media (max-width:820px){
     .app-body{flex-direction:column;}
-    .app-sidebar{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;padding:0.5rem 0.8rem;overflow-y:visible;}
+    .app-sidebar,.app-sidebar--collapsed{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;padding:0.5rem 0.8rem;overflow-y:visible;}
+    .app-nav-toggle{display:none;}
     .app-nav{flex-direction:row;overflow-x:auto;padding:0;flex:1;}
     .app-nav__item{white-space:nowrap;}
+    .app-nav__label{display:inline!important;}
+    .app-nav__subitem{padding-left:0.75rem;}
+    .app-nav__subitem::before{display:none;}
     .app-sidebar__footer{display:none;}
     .app-main{padding:1.25rem;}
   }
 
   .page-head{flex:0 0 auto;margin-bottom:1.5rem;}
   #view-vagas-cadastro .page-head{margin-bottom:0.8rem;}
+  #subview-vaga-form,#subview-perfis-vaga{flex:1;min-height:0;display:flex;flex-direction:column;}
   .page-head h1{display:flex;align-items:center;gap:0.5rem;font-size:1.4rem;}
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
 
-  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
 
   .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
   @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
@@ -191,7 +220,7 @@
 
   .list-card{padding:1.2rem 0;display:flex;flex-direction:column;min-height:0;flex:1;}
   .list-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 1.4rem 1rem;border-bottom:1px solid var(--line-soft);}
-  #vagas-list,#recrutadores-list{flex:1;min-height:0;overflow-y:auto;}
+  #vagas-list,#recrutadores-list,#perfis-vaga-list{flex:1;min-height:0;overflow-y:auto;}
   /* #view-recrutadores ainda usa o grid lado a lado (form + lista); em telas
      estreitas ele empilha em coluna única e a lista deixa de ganhar altura
      total por stretch — por isso só ali mantemos um teto de segurança. */
@@ -380,6 +409,42 @@
 
   .vaga-row h3{font-size:0.96rem;margin-bottom:0.2rem;color:var(--ink-800);}
   .vaga-row p{font-size:0.85rem;color:var(--ink-500);}
+  .vaga-row__publicado{font-size:0.76rem;color:var(--ink-500);margin-top:0.35rem;}
+
+  /* ---- Pipeline de Contratações (Kanban) ---- */
+  .pipeline-toolbar{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;flex:0 0 auto;}
+  .pipeline-toolbar__field{display:flex;flex-direction:column;gap:0.3rem;}
+  .pipeline-toolbar__field label{font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-500);}
+  .pipeline-toolbar__field select{min-width:300px;}
+  .pipeline-toolbar__stats{display:flex;gap:0.75rem;}
+  .pipeline-stat{
+    background:rgba(255,255,255,0.82);border:1px solid rgba(255,255,255,0.65);
+    border-radius:var(--radius-card);box-shadow:var(--shadow-glass);backdrop-filter:blur(16px);
+    padding:0.55rem 1.15rem;text-align:center;min-width:96px;
+  }
+  .pipeline-stat__value{display:block;font-size:1.3rem;font-weight:700;color:var(--ink-800);line-height:1.25;}
+  .pipeline-stat__label{font-size:0.7rem;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;}
+
+  .kanban-board{flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;}
+  .kanban-column{
+    flex:0 0 250px;display:flex;flex-direction:column;min-height:0;
+    background:rgba(255,255,255,0.55);border:1px solid var(--line-soft);border-radius:var(--radius-card);
+  }
+  .kanban-column__header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.7rem 0.85rem;border-bottom:1px solid var(--line-soft);border-radius:var(--radius-card) var(--radius-card) 0 0;}
+  .kanban-column__title{font-size:0.8rem;font-weight:700;color:var(--ink-700);}
+  .kanban-column__count{flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--ink-500);background:var(--line-soft);border-radius:999px;padding:0.1rem 0.55rem;}
+  .kanban-column--reprovado .kanban-column__header{background:rgba(220,38,38,0.08);}
+  .kanban-column--integracao .kanban-column__header{background:rgba(16,185,129,0.1);}
+  .kanban-column__list{flex:1;min-height:70px;overflow-y:auto;padding:0.6rem;display:flex;flex-direction:column;gap:0.5rem;transition:background-color .1s ease;}
+  .kanban-column__list.is-dragover{background:rgba(59,130,246,0.09);}
+  .kanban-card{background:#fff;border:1px solid var(--line-soft);border-radius:8px;padding:0.6rem 0.7rem;cursor:grab;box-shadow:0 1px 2px rgba(15,42,61,0.07);}
+  .kanban-card:active{cursor:grabbing;}
+  .kanban-card.is-dragging{opacity:0.35;}
+  .kanban-card__nome{font-size:0.83rem;font-weight:600;color:var(--ink-800);margin-bottom:0.15rem;}
+  .kanban-card__meta{font-size:0.71rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
+  .kanban-column__empty{font-size:0.74rem;color:var(--ink-500);text-align:center;padding:0.9rem 0.4rem;}
+  @media (max-width:700px){.pipeline-toolbar__field select{min-width:0;width:100%;}}
   .vaga-row__actions{display:flex;flex-direction:column;gap:0.4rem;flex:0 0 auto;}
 
   .empty-state{padding:2rem 1.4rem;text-align:center;color:var(--ink-500);font-size:0.9rem;}
@@ -389,10 +454,10 @@
   [hidden]{display:none!important;}
 
   /* Barra de rolagem fina — mesmo padrão visual do ArqFinance. */
-  #vagas-list,#recrutadores-list,.app-main,.app-sidebar{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
-  #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar{width:6px;}
-  #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track{background:transparent;}
-  #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
+  #vagas-list,#recrutadores-list,#perfis-vaga-list,.kanban-board,.kanban-column__list,.app-main,.app-sidebar{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
+  #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,#perfis-vaga-list::-webkit-scrollbar,.kanban-board::-webkit-scrollbar,.kanban-column__list::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar{width:6px;height:6px;}
+  #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,#perfis-vaga-list::-webkit-scrollbar-track,.kanban-board::-webkit-scrollbar-track,.kanban-column__list::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track{background:transparent;}
+  #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,#perfis-vaga-list::-webkit-scrollbar-thumb,.kanban-board::-webkit-scrollbar-thumb,.kanban-column__list::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
   #vagas-list::-webkit-scrollbar-thumb:hover,#recrutadores-list::-webkit-scrollbar-thumb:hover,.app-main::-webkit-scrollbar-thumb:hover,.app-sidebar::-webkit-scrollbar-thumb:hover{background:rgba(11,82,148,0.45);}
 </style>
 </head>
@@ -413,6 +478,11 @@
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v3"/></symbol>
 <symbol id="i-building" viewBox="0 0 24 24"><path d="M5 21V3h14v18M3 21h18M9 21v-4h6v4M9 7h1M14 7h1M9 11h1M14 11h1"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h4M12 18h8"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="16" y="4" width="5" height="16" rx="1.5"/></symbol>
 </defs></svg>
 
 <div id="login-screen">
@@ -466,14 +536,43 @@
   </header>
 
   <div class="app-body">
-    <aside class="app-sidebar">
-      <nav class="app-nav">
-        <button type="button" class="app-nav__item app-nav__item--active" data-nav="dashboard">Dashboard</button>
-        <button type="button" class="app-nav__item" data-nav="vagas-cadastro">Cadastro de Vagas</button>
-        <button type="button" class="app-nav__item" data-nav="vagas-lista">Vagas Cadastradas</button>
-        <button type="button" class="app-nav__item" data-nav="recrutadores" id="nav-item-recrutadores" hidden>Gerenciar usuários</button>
-        <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">Site de vagas ↗</a>
-      </nav>
+    <aside class="app-sidebar" id="app-sidebar">
+      <div>
+        <button type="button" class="app-nav-toggle" id="btn-toggle-sidebar">
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-menu"/></svg>
+          <span class="app-nav-toggle__label">Recolher menu</span>
+        </button>
+        <nav class="app-nav">
+          <button type="button" class="app-nav__item app-nav__item--active" data-nav="dashboard">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-grid"/></svg>
+            <span class="app-nav__label">Dashboard</span>
+          </button>
+          <button type="button" class="app-nav__item" data-nav="vagas-cadastro" data-subview-cadastro="form">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-briefcase"/></svg>
+            <span class="app-nav__label">Cadastro de Vagas</span>
+          </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="vagas-cadastro" data-subview-cadastro="perfis">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <span class="app-nav__label">Perfis de vaga</span>
+          </button>
+          <button type="button" class="app-nav__item" data-nav="vagas-lista">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-list"/></svg>
+            <span class="app-nav__label">Vagas Cadastradas</span>
+          </button>
+          <button type="button" class="app-nav__item" data-nav="pipeline">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-columns"/></svg>
+            <span class="app-nav__label">Pipeline de Contratações</span>
+          </button>
+          <button type="button" class="app-nav__item" data-nav="recrutadores" id="nav-item-recrutadores" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-users"/></svg>
+            <span class="app-nav__label">Gerenciar usuários</span>
+          </button>
+          <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-eye"/></svg>
+            <span class="app-nav__label">Site de vagas ↗</span>
+          </a>
+        </nav>
+      </div>
       <div class="app-sidebar__footer">
         <p id="user-email-side"></p>
         <p id="user-perfil-side"></p>
@@ -511,6 +610,7 @@
       </div>
 
       <div id="view-vagas-cadastro" hidden>
+        <div id="subview-vaga-form">
         <div class="page-head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.8rem;">
           <div>
             <h1>Cadastro de Vagas<span class="dot"></span> <span id="form-title" class="vf-count-badge" style="margin-left:0.5rem;vertical-align:middle;" hidden></span></h1>
@@ -538,9 +638,17 @@
                 </div>
               </div>
               <div class="vf-fields">
-                <div class="vf-field">
-                  <label class="vf-field-label" for="vaga-titulo">Título<span class="vf-required" aria-hidden="true">*</span></label>
-                  <input class="vf-control" id="vaga-titulo" placeholder="Ex.: Analista de Recursos Humanos" required>
+                <div class="vf-row vf-row-halves">
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-titulo">Título<span class="vf-required" aria-hidden="true">*</span></label>
+                    <input class="vf-control" id="vaga-titulo" placeholder="Ex.: Analista de Recursos Humanos" required>
+                  </div>
+                  <div class="vf-field">
+                    <label class="vf-field-label" for="vaga-perfil-select">Perfil cadastrado</label>
+                    <select class="vf-control" id="vaga-perfil-select">
+                      <option value="">Preencher a partir de um perfil</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="vf-row vf-row-contract">
                   <div class="vf-field">
@@ -650,7 +758,7 @@
                   <option value="rascunho" selected>Rascunho</option>
                   <option value="aguardando_aprovacao">Aguardando aprovação</option>
                   <option value="aprovada">Aprovada</option>
-                  <option value="publicada">Publicada</option>
+                  <option value="publicada">Aberta</option>
                   <option value="pausada">Pausada</option>
                   <option value="encerrada">Encerrada</option>
                   <option value="cancelada">Cancelada</option>
@@ -763,6 +871,50 @@ Vale Transporte para Boituva</textarea>
             </div>
           </div>
         </div>
+        </div>
+
+        <div id="subview-perfis-vaga" hidden>
+          <div class="page-head">
+            <h1>Perfis de Vaga<span class="dot"></span></h1>
+            <p>Cadastros reaproveitáveis de cargo — título, descrição e requisitos padrão para agilizar o preenchimento de uma nova vaga.</p>
+          </div>
+          <div class="dash-grid">
+            <div class="card form-card">
+              <h2 id="perfil-form-title">Novo perfil</h2>
+              <div id="perfil-error" class="form-error" hidden></div>
+              <form id="perfil-form">
+                <input type="hidden" id="perfil-id">
+                <div class="field">
+                  <label for="perfil-titulo">Título do cargo *</label>
+                  <input id="perfil-titulo" required placeholder="Ex.: Auxiliar de Logística">
+                </div>
+                <div class="field">
+                  <label for="perfil-descricao">Descrição *</label>
+                  <textarea id="perfil-descricao" required placeholder="Conte sobre a oportunidade e descreva as principais responsabilidades do dia a dia."></textarea>
+                </div>
+                <div class="field">
+                  <label for="perfil-requisitos-indispensaveis">Requisitos indispensáveis</label>
+                  <textarea id="perfil-requisitos-indispensaveis" placeholder="Um requisito por linha"></textarea>
+                </div>
+                <div class="field">
+                  <label for="perfil-requisitos-desejaveis">Requisitos desejáveis</label>
+                  <textarea id="perfil-requisitos-desejaveis" placeholder="Um requisito por linha"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn--primary" id="btn-salvar-perfil">Criar perfil</button>
+                  <button type="button" class="btn btn--ghost" id="btn-cancelar-edicao-perfil" hidden>Cancelar edição</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card list-card">
+              <div class="list-head">
+                <h2>Perfis cadastrados</h2>
+              </div>
+              <div id="perfis-vaga-list"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="vf-toast" id="vaga-toast" role="status" aria-live="polite" aria-atomic="true">
@@ -824,7 +976,7 @@ Vale Transporte para Boituva</textarea>
               <option value="rascunho">Rascunho</option>
               <option value="aguardando_aprovacao">Aguardando aprovação</option>
               <option value="aprovada">Aprovada</option>
-              <option value="publicada" selected>Publicada</option>
+              <option value="publicada" selected>Aberta</option>
               <option value="pausada">Pausada</option>
               <option value="encerrada">Encerrada</option>
               <option value="cancelada">Cancelada</option>
@@ -832,6 +984,35 @@ Vale Transporte para Boituva</textarea>
           </div>
           <div id="vagas-list"></div>
         </div>
+      </div>
+
+      <div id="view-pipeline" hidden>
+        <div class="page-head">
+          <h1>Pipeline de Contratações<span class="dot"></span></h1>
+          <p>Acompanhe os candidatos de cada vaga pelas etapas do processo seletivo.</p>
+        </div>
+
+        <div class="pipeline-toolbar">
+          <div class="pipeline-toolbar__field">
+            <label for="pipeline-vaga-select">Vaga</label>
+            <select class="filter-select" id="pipeline-vaga-select">
+              <option value="">Selecione uma vaga</option>
+            </select>
+          </div>
+          <div class="pipeline-toolbar__stats" id="pipeline-stats" hidden>
+            <div class="pipeline-stat">
+              <span class="pipeline-stat__value" id="pipeline-stat-total">0</span>
+              <span class="pipeline-stat__label">Candidatos</span>
+            </div>
+            <div class="pipeline-stat">
+              <span class="pipeline-stat__value" id="pipeline-stat-analisados-pct">0%</span>
+              <span class="pipeline-stat__label">Analisados</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="pipeline-empty" class="empty-state">Selecione uma vaga acima para ver o pipeline de candidatos.</div>
+        <div id="pipeline-board" class="kanban-board" hidden></div>
       </div>
 
       <div id="view-recrutadores" hidden>
@@ -941,20 +1122,52 @@ Vale Transporte para Boituva</textarea>
   var perfilAtual = null;
   var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
 
-  function mostrarView(nome) {
+  // ---- Sidebar recolhível (mesmo modelo/comportamento do ArqFinance) ----
+  var SIDEBAR_COLLAPSED_KEY = 'arq_rsia_sidebar_collapsed';
+  var appSidebar = document.getElementById('app-sidebar');
+  var btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+
+  function aplicarSidebarColapsado(colapsado) {
+    appSidebar.classList.toggle('app-sidebar--collapsed', colapsado);
+    document.querySelectorAll('.app-nav__item').forEach(function (item) {
+      var label = item.querySelector('.app-nav__label');
+      if (colapsado && label) item.setAttribute('title', label.textContent.trim());
+      else item.removeAttribute('title');
+    });
+  }
+
+  aplicarSidebarColapsado(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1');
+
+  btnToggleSidebar.addEventListener('click', function () {
+    var novoEstado = !appSidebar.classList.contains('app-sidebar--collapsed');
+    aplicarSidebarColapsado(novoEstado);
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, novoEstado ? '1' : '0');
+  });
+
+  function mostrarView(nome, subview) {
+    subview = subview || 'form';
     document.getElementById('view-dashboard').hidden = nome !== 'dashboard';
     document.getElementById('view-vagas-cadastro').hidden = nome !== 'vagas-cadastro';
     document.getElementById('view-vagas-lista').hidden = nome !== 'vagas-lista';
+    document.getElementById('view-pipeline').hidden = nome !== 'pipeline';
     document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
+    if (nome === 'vagas-cadastro') {
+      document.getElementById('subview-vaga-form').hidden = subview !== 'form';
+      document.getElementById('subview-perfis-vaga').hidden = subview !== 'perfis';
+      if (subview === 'perfis') carregarPerfisVaga();
+    }
+    if (nome === 'pipeline') carregarPipelineVagas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
-      item.classList.toggle('app-nav__item--active', item.getAttribute('data-nav') === nome);
+      var itemSubview = item.getAttribute('data-subview-cadastro');
+      var ativo = item.getAttribute('data-nav') === nome && (itemSubview === null || itemSubview === subview);
+      item.classList.toggle('app-nav__item--active', ativo);
     });
     if (nome === 'dashboard') carregarDashboard();
   }
 
   document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
     item.addEventListener('click', function () {
-      mostrarView(item.getAttribute('data-nav'));
+      mostrarView(item.getAttribute('data-nav'), item.getAttribute('data-subview-cadastro'));
     });
   });
 
@@ -995,6 +1208,7 @@ Vale Transporte para Boituva</textarea>
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     mostrarView('dashboard');
     carregarVagas();
+    carregarPerfisVaga();
     if (perfilAtual === 'admin') carregarRecrutadores();
   }
 
@@ -1038,7 +1252,7 @@ Vale Transporte para Boituva</textarea>
     rascunho: 'Rascunho',
     aguardando_aprovacao: 'Aguardando aprovação',
     aprovada: 'Aprovada',
-    publicada: 'Publicada',
+    publicada: 'Aberta',
     pausada: 'Pausada',
     encerrada: 'Encerrada',
     cancelada: 'Cancelada'
@@ -1487,6 +1701,13 @@ Vale Transporte para Boituva</textarea>
   var filtroStatus = document.getElementById('filtro-status');
   filtroStatus.addEventListener('change', carregarVagas);
 
+  function formatarDataBR(isoString) {
+    if (!isoString) return '';
+    var d = new Date(isoString.endsWith('Z') ? isoString : isoString + 'Z');
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
   function escapeHtml(str) {
     var div = document.createElement('div');
     div.textContent = str == null ? '' : str;
@@ -1511,6 +1732,7 @@ Vale Transporte para Boituva</textarea>
             '    </div>' +
             '    <h3>' + (v.codigo ? '<span style="color:var(--ink-500);font-weight:400;">' + escapeHtml(v.codigo) + ' · </span>' : '') + escapeHtml(v.titulo) + '</h3>' +
             '    <p>' + escapeHtml(v.descricao) + '</p>' +
+            (v.publicado_em ? '    <p class="vaga-row__publicado">Publicada em ' + formatarDataBR(v.publicado_em) + '</p>' : '') +
             '  </div>' +
             '  <div class="vaga-row__actions">' +
             '    <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' +
@@ -1535,6 +1757,275 @@ Vale Transporte para Boituva</textarea>
             }).catch(function (err) { alert(err.message); });
           });
         });
+      });
+  }
+
+  // ---- Perfis de vaga (cadastro reaproveitável de cargo) ----
+  var vagaPerfilSelect = document.getElementById('vaga-perfil-select');
+  var perfisVagaCache = [];
+  var perfilForm = document.getElementById('perfil-form');
+  var perfilError = document.getElementById('perfil-error');
+  var perfilFormTitle = document.getElementById('perfil-form-title');
+  var btnSalvarPerfil = document.getElementById('btn-salvar-perfil');
+  var btnCancelarEdicaoPerfil = document.getElementById('btn-cancelar-edicao-perfil');
+  var perfisVagaList = document.getElementById('perfis-vaga-list');
+
+  function popularSeletorPerfisVaga() {
+    var selecaoAtual = vagaPerfilSelect.value;
+    vagaPerfilSelect.innerHTML = '<option value="">Preencher a partir de um perfil</option>' +
+      perfisVagaCache.map(function (p) { return '<option value="' + p.id + '">' + escapeHtml(p.titulo) + '</option>'; }).join('');
+    vagaPerfilSelect.value = selecaoAtual;
+  }
+
+  vagaPerfilSelect.addEventListener('change', function () {
+    var id = vagaPerfilSelect.value;
+    if (!id) return;
+    var perfil = perfisVagaCache.find(function (p) { return String(p.id) === id; });
+    if (perfil) {
+      document.getElementById('vaga-titulo').value = perfil.titulo;
+      document.getElementById('vaga-desc').value = perfil.descricao;
+      document.getElementById('vaga-requisitos-indispensaveis').value = perfil.requisitos_indispensaveis || '';
+      document.getElementById('vaga-requisitos-desejaveis').value = perfil.requisitos_desejaveis || '';
+      mostrarVagaToast('Perfil "' + perfil.titulo + '" aplicado — revise e edite os campos se necessário.');
+    }
+    vagaPerfilSelect.value = '';
+  });
+
+  function limparFormularioPerfil() {
+    perfilForm.reset();
+    document.getElementById('perfil-id').value = '';
+    perfilFormTitle.textContent = 'Novo perfil';
+    btnSalvarPerfil.textContent = 'Criar perfil';
+    btnCancelarEdicaoPerfil.hidden = true;
+    perfilError.hidden = true;
+  }
+
+  function preencherPerfilParaEdicao(p) {
+    document.getElementById('perfil-id').value = p.id;
+    document.getElementById('perfil-titulo').value = p.titulo;
+    document.getElementById('perfil-descricao').value = p.descricao;
+    document.getElementById('perfil-requisitos-indispensaveis').value = p.requisitos_indispensaveis || '';
+    document.getElementById('perfil-requisitos-desejaveis').value = p.requisitos_desejaveis || '';
+    perfilFormTitle.textContent = 'Editar perfil #' + p.id;
+    btnSalvarPerfil.textContent = 'Salvar alterações';
+    btnCancelarEdicaoPerfil.hidden = false;
+    perfilForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  btnCancelarEdicaoPerfil.addEventListener('click', limparFormularioPerfil);
+
+  perfilForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    perfilError.hidden = true;
+    var id = document.getElementById('perfil-id').value;
+    var payload = {
+      titulo: document.getElementById('perfil-titulo').value.trim(),
+      descricao: document.getElementById('perfil-descricao').value.trim(),
+      requisitos_indispensaveis: document.getElementById('perfil-requisitos-indispensaveis').value.trim(),
+      requisitos_desejaveis: document.getElementById('perfil-requisitos-desejaveis').value.trim() || null
+    };
+    var url = id ? '/perfis-vaga/' + id : '/perfis-vaga';
+    var method = id ? 'PUT' : 'POST';
+    apiFetch(url, { method: method, body: JSON.stringify(payload) })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao salvar perfil'); });
+        return res.json();
+      })
+      .then(function () {
+        limparFormularioPerfil();
+        carregarPerfisVaga();
+      })
+      .catch(function (err) {
+        perfilError.textContent = err.message;
+        perfilError.hidden = false;
+      });
+  });
+
+  function carregarPerfisVaga() {
+    return apiFetch('/perfis-vaga')
+      .then(function (res) { return res.json(); })
+      .then(function (perfis) {
+        perfisVagaCache = perfis;
+        popularSeletorPerfisVaga();
+        if (!perfis.length) {
+          perfisVagaList.innerHTML = '<div class="empty-state">Nenhum perfil cadastrado.</div>';
+          return;
+        }
+        perfisVagaList.innerHTML = perfis.map(function (p) {
+          return '' +
+            '<div class="vaga-row">' +
+            '  <div class="vaga-row__body">' +
+            '    <h3>' + escapeHtml(p.titulo) + '</h3>' +
+            '    <p>' + escapeHtml(p.descricao) + '</p>' +
+            '  </div>' +
+            '  <div class="vaga-row__actions">' +
+            '    <button type="button" class="btn btn--ghost btn--small" data-editar-perfil="' + p.id + '">Editar</button>' +
+            '    <button type="button" class="btn btn--danger" data-excluir-perfil="' + p.id + '">Excluir</button>' +
+            '  </div>' +
+            '</div>';
+        }).join('');
+
+        perfisVagaList.querySelectorAll('[data-editar-perfil]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var p = perfis.find(function (x) { return String(x.id) === btn.getAttribute('data-editar-perfil'); });
+            if (p) preencherPerfilParaEdicao(p);
+          });
+        });
+        perfisVagaList.querySelectorAll('[data-excluir-perfil]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-excluir-perfil');
+            if (!confirm('Excluir este perfil de vaga? Essa ação não pode ser desfeita.')) return;
+            apiFetch('/perfis-vaga/' + id, { method: 'DELETE' }).then(function (res) {
+              if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir perfil'); });
+              carregarPerfisVaga();
+            }).catch(function (err) { alert(err.message); });
+          });
+        });
+      });
+  }
+
+  // ---- Pipeline de Contratações (Kanban por vaga) ----
+  var PIPELINE_ETAPAS = [
+    { status: 'inscritos', label: 'Inscritos' },
+    { status: 'analisados', label: 'Analisados' },
+    { status: 'entrevista', label: 'Entrevista' },
+    { status: 'proposta', label: 'Proposta' },
+    { status: 'aprovado', label: 'Aprovado' },
+    { status: 'em_admissao', label: 'Em admissão' },
+    { status: 'integracao', label: 'Integração' },
+    { status: 'reprovado', label: 'Reprovado' }
+  ];
+  var pipelineVagaSelect = document.getElementById('pipeline-vaga-select');
+  var pipelineEmpty = document.getElementById('pipeline-empty');
+  var pipelineBoard = document.getElementById('pipeline-board');
+  var pipelineStats = document.getElementById('pipeline-stats');
+  var pipelineVagaAtual = '';
+  var pipelineCandidaturasCache = [];
+
+  function carregarPipelineVagas() {
+    return apiFetch('/vagas?status=all')
+      .then(function (res) { return res.json(); })
+      .then(function (vagas) {
+        var selecaoAtual = pipelineVagaSelect.value || pipelineVagaAtual;
+        pipelineVagaSelect.innerHTML = '<option value="">Selecione uma vaga</option>' +
+          vagas.map(function (v) {
+            return '<option value="' + v.id + '">' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + '</option>';
+          }).join('');
+        var aindaExiste = selecaoAtual && vagas.some(function (v) { return String(v.id) === String(selecaoAtual); });
+        if (aindaExiste) {
+          pipelineVagaSelect.value = selecaoAtual;
+          pipelineVagaAtual = selecaoAtual;
+          carregarPipeline(selecaoAtual);
+        } else {
+          pipelineVagaAtual = '';
+          mostrarPipelineVazio();
+        }
+      });
+  }
+
+  function mostrarPipelineVazio() {
+    pipelineEmpty.hidden = false;
+    pipelineBoard.hidden = true;
+    pipelineStats.hidden = true;
+  }
+
+  pipelineVagaSelect.addEventListener('change', function () {
+    pipelineVagaAtual = pipelineVagaSelect.value;
+    if (pipelineVagaAtual) carregarPipeline(pipelineVagaAtual);
+    else mostrarPipelineVazio();
+  });
+
+  function carregarPipeline(vagaId) {
+    return apiFetch('/candidaturas?vaga_id=' + encodeURIComponent(vagaId))
+      .then(function (res) { return res.json(); })
+      .then(function (candidaturas) {
+        pipelineCandidaturasCache = candidaturas;
+        renderizarPipelineStats(candidaturas);
+        renderizarPipelineBoard(candidaturas);
+        pipelineEmpty.hidden = true;
+        pipelineBoard.hidden = false;
+        pipelineStats.hidden = false;
+      });
+  }
+
+  function renderizarPipelineStats(candidaturas) {
+    var total = candidaturas.length;
+    var analisadosOuMais = candidaturas.filter(function (c) { return c.status !== 'inscritos'; }).length;
+    var pct = total ? Math.round((analisadosOuMais / total) * 100) : 0;
+    document.getElementById('pipeline-stat-total').textContent = total;
+    document.getElementById('pipeline-stat-analisados-pct').textContent = pct + '%';
+  }
+
+  function renderizarPipelineBoard(candidaturas) {
+    pipelineBoard.innerHTML = PIPELINE_ETAPAS.map(function (etapa) {
+      var itens = candidaturas.filter(function (c) { return c.status === etapa.status; });
+      var cardsHtml = itens.length
+        ? itens.map(function (c) {
+            return '' +
+              '<div class="kanban-card" draggable="true" data-candidatura-id="' + c.id + '">' +
+              '  <div class="kanban-card__nome">' + escapeHtml(c.candidato_nome || 'Candidato #' + c.candidato_id) + '</div>' +
+              '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
+              '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
+              '</div>';
+          }).join('')
+        : '<div class="kanban-column__empty">Nenhum candidato</div>';
+      return '' +
+        '<div class="kanban-column kanban-column--' + etapa.status + '">' +
+        '  <div class="kanban-column__header">' +
+        '    <span class="kanban-column__title">' + etapa.label + '</span>' +
+        '    <span class="kanban-column__count">' + itens.length + '</span>' +
+        '  </div>' +
+        '  <div class="kanban-column__list" data-status="' + etapa.status + '">' + cardsHtml + '</div>' +
+        '</div>';
+    }).join('');
+
+    pipelineBoard.querySelectorAll('.kanban-card').forEach(function (card) {
+      card.addEventListener('dragstart', function (evt) {
+        evt.dataTransfer.setData('text/plain', card.getAttribute('data-candidatura-id'));
+        evt.dataTransfer.effectAllowed = 'move';
+        card.classList.add('is-dragging');
+      });
+      card.addEventListener('dragend', function () {
+        card.classList.remove('is-dragging');
+      });
+    });
+
+    pipelineBoard.querySelectorAll('.kanban-column__list').forEach(function (list) {
+      list.addEventListener('dragover', function (evt) {
+        evt.preventDefault();
+        evt.dataTransfer.dropEffect = 'move';
+        list.classList.add('is-dragover');
+      });
+      list.addEventListener('dragleave', function () {
+        list.classList.remove('is-dragover');
+      });
+      list.addEventListener('drop', function (evt) {
+        evt.preventDefault();
+        list.classList.remove('is-dragover');
+        var candidaturaId = evt.dataTransfer.getData('text/plain');
+        var novoStatus = list.getAttribute('data-status');
+        moverCandidaturaPipeline(candidaturaId, novoStatus);
+      });
+    });
+  }
+
+  function moverCandidaturaPipeline(candidaturaId, novoStatus) {
+    var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
+    if (!candidatura || candidatura.status === novoStatus) return;
+    var statusAnterior = candidatura.status;
+    candidatura.status = novoStatus;
+    renderizarPipelineStats(pipelineCandidaturasCache);
+    renderizarPipelineBoard(pipelineCandidaturasCache);
+
+    apiFetch('/candidaturas/' + candidaturaId, { method: 'PUT', body: JSON.stringify({ status: novoStatus }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao mover candidato'); });
+      })
+      .catch(function (err) {
+        candidatura.status = statusAnterior;
+        renderizarPipelineStats(pipelineCandidaturasCache);
+        renderizarPipelineBoard(pipelineCandidaturasCache);
+        alert(err.message);
       });
   }
 

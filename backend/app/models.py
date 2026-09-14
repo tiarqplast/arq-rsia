@@ -47,11 +47,29 @@ class Vaga(Base):
 
     status = Column(String, nullable=False, default="rascunho", index=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
+    # Preenchido automaticamente na primeira vez que o status vira "publicada"
+    # (ver routers/vagas.py) — não é reescrito em publicações seguintes.
+    publicado_em = Column(DateTime, nullable=True)
 
 
 def gerar_codigo_vaga(vaga: Vaga) -> str:
     ano = (vaga.criado_em or datetime.utcnow()).year
     return f"VAG-{ano}-{vaga.id:06d}"
+
+
+class PerfilVaga(Base):
+    """Cadastro reaproveitável de cargo (título + descrição + requisitos
+    padrão) para agilizar o preenchimento do formulário de abertura de vaga —
+    ver seletor de perfil em `#vaga-titulo` no painel do recrutador."""
+
+    __tablename__ = "perfis_vaga"
+
+    id = Column(Integer, primary_key=True, index=True)
+    titulo = Column(String, nullable=False, unique=True, index=True)
+    descricao = Column(String, nullable=False)
+    requisitos_indispensaveis = Column(String, nullable=True, default="")
+    requisitos_desejaveis = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
 
 
 class Recrutador(Base):
@@ -77,7 +95,9 @@ class Candidato(Base):
     nome = Column(String, nullable=False)
     email = Column(String, nullable=False, unique=True, index=True)
     cpf = Column(String, nullable=False, unique=True, index=True)
-    senha_hash = Column(String, nullable=False)
+    # Nula — a candidatura pelo site público não usa mais login/senha, apenas
+    # o formulário de cadastro (identificação por e-mail/CPF).
+    senha_hash = Column(String, nullable=True)
     genero = Column(String, nullable=True)
     pais = Column(String, nullable=True)
     nascimento = Column(String, nullable=True)
@@ -85,7 +105,28 @@ class Candidato(Base):
     cep = Column(String, nullable=True)
     estado = Column(String, nullable=True)
     cidade = Column(String, nullable=True)
+    # Currículo anexado no formulário de candidatura (opcional). `curriculo_arquivo`
+    # é o nome do arquivo salvo em disco (backend/storage/curriculos/), já
+    # renomeado para evitar colisão; `curriculo_nome_original` é o nome exibido
+    # ao recrutador.
+    curriculo_arquivo = Column(String, nullable=True)
+    curriculo_nome_original = Column(String, nullable=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
+
+
+# Etapas do pipeline de contratação (tela "Pipeline de Contratações", Kanban
+# por vaga). Ordem representa o fluxo esperado; "reprovado" é terminal e pode
+# ser alcançado a partir de qualquer etapa.
+STATUS_CANDIDATURA_VALIDOS = [
+    "inscritos",
+    "analisados",
+    "entrevista",
+    "proposta",
+    "aprovado",
+    "em_admissao",
+    "integracao",
+    "reprovado",
+]
 
 
 class Candidatura(Base):
@@ -95,5 +136,5 @@ class Candidatura(Base):
     id = Column(Integer, primary_key=True, index=True)
     candidato_id = Column(Integer, ForeignKey("candidatos.id"), nullable=False, index=True)
     vaga_id = Column(Integer, ForeignKey("vagas.id"), nullable=False, index=True)
-    status = Column(String, nullable=False, default="ativa")  # ativa | aprovada | reprovada | cancelada
+    status = Column(String, nullable=False, default="inscritos")
     criado_em = Column(DateTime, default=datetime.utcnow)

@@ -3,8 +3,34 @@ import secrets
 
 from sqlalchemy.orm import Session
 
-from .models import Recrutador, Vaga
+from .models import PerfilVaga, Recrutador, Vaga
 from .security import hash_senha
+
+# Perfis de cargo reaproveitáveis — pré-cadastrados a partir das vagas já
+# existentes no sistema, para servir de ponto de partida no seletor de
+# "Perfil de vaga" do formulário de Cadastro de Vagas.
+SEED_PERFIS_VAGA = [
+    dict(titulo="Auxiliar de Logística",
+         descricao="Apoio no recebimento, separação e expedição de materiais no centro de distribuição de Boituva."),
+    dict(titulo="Auxiliar de Produção",
+         descricao="Operação de linha de produção, controle de qualidade básico e apoio às equipes de fabricação."),
+    dict(titulo="Ferramenteiro",
+         descricao="Fabricação, ajuste e manutenção de moldes e ferramentas utilizadas na injeção plástica."),
+    dict(titulo="Assistente de Mecânico de Manutenção",
+         descricao="Apoio nas rotinas de manutenção preventiva e corretiva de máquinas e equipamentos industriais."),
+    dict(titulo="Mecânico de Manutenção de Veículos",
+         descricao="Manutenção da frota interna: caminhões, empilhadeiras e veículos de apoio operacional."),
+    dict(titulo="Mecânico de Manutenção",
+         descricao="Diagnóstico e reparo de máquinas injetoras e equipamentos da linha de produção."),
+    dict(titulo="Auxiliar de Produção — Usina de Reciclagem",
+         descricao="Atuação direta no processo de reciclagem de plástico, da separação à transformação em matéria-prima."),
+    dict(titulo="Oportunidade para Profissionais PCD",
+         descricao="Vaga afirmativa com processo seletivo acessível — indique a área de seu interesse na candidatura."),
+    dict(titulo="Analista de Recursos Humanos",
+         descricao="Buscamos um profissional para apoiar o desenvolvimento do nosso time e contribuir com a experiência das pessoas na empresa.\nAtuará nos processos de recrutamento e seleção, integração de novos colaboradores, treinamento e acompanhamento dos indicadores da área.",
+         requisitos_indispensaveis="Formação em Recursos Humanos, Psicologia ou áreas correlatas\nExperiência com recrutamento e seleção\nBoa comunicação, organização e trabalho em equipe",
+         requisitos_desejaveis="Vivência no segmento industrial\nConhecimento em indicadores de RH\nFamiliaridade com sistemas de gestão de pessoas"),
+]
 
 SEED_VAGAS = [
     dict(titulo="Auxiliar de Logística", area="Logística",
@@ -39,6 +65,14 @@ def seed_vagas_if_empty(db: Session):
         return
     for data in SEED_VAGAS:
         db.add(Vaga(**data))
+    db.commit()
+
+
+def seed_perfis_vaga_if_empty(db: Session):
+    if db.query(PerfilVaga).count() > 0:
+        return
+    for data in SEED_PERFIS_VAGA:
+        db.add(PerfilVaga(**data))
     db.commit()
 
 

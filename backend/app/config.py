@@ -5,6 +5,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./arq_rsia.db")
+
+# Currículos anexados na candidatura — nunca servidos como arquivo estático
+# (ver servidor_site.py, que bloqueia toda a pasta backend/); só acessíveis
+# via GET /api/candidatos/{id}/curriculo, autenticado como recrutador.
+CURRICULOS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "storage", "curriculos")
+os.makedirs(CURRICULOS_DIR, exist_ok=True)
+CURRICULO_TAMANHO_MAXIMO = 5 * 1024 * 1024  # 5 MB
+CURRICULO_EXTENSOES_PERMITIDAS = {".pdf", ".doc", ".docx"}
 JWT_SECRET = os.getenv("JWT_SECRET")
 JWT_ALGORITHM = "HS256"
 JWT_EXP_MINUTES = int(os.getenv("JWT_EXP_MINUTES", "480"))

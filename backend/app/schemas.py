@@ -59,6 +59,33 @@ class VagaOut(VagaBase):
     id: int
     codigo: Optional[str] = None
     criado_em: datetime
+    publicado_em: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class PerfilVagaBase(BaseModel):
+    titulo: str
+    descricao: str
+    requisitos_indispensaveis: Optional[str] = ""
+    requisitos_desejaveis: Optional[str] = None
+
+
+class PerfilVagaCreate(PerfilVagaBase):
+    pass
+
+
+class PerfilVagaUpdate(BaseModel):
+    titulo: Optional[str] = None
+    descricao: Optional[str] = None
+    requisitos_indispensaveis: Optional[str] = None
+    requisitos_desejaveis: Optional[str] = None
+
+
+class PerfilVagaOut(PerfilVagaBase):
+    id: int
+    criado_em: datetime
 
     class Config:
         from_attributes = True
@@ -108,25 +135,9 @@ class RecrutadorUpdate(BaseModel):
     senha: Optional[str] = None
 
 
-class CandidatoCadastro(BaseModel):
-    nome: str
-    email: str
-    cpf: str
-    senha: str
-    genero: Optional[str] = None
-    pais: Optional[str] = None
-    nascimento: Optional[str] = None
-    telefone: Optional[str] = None
-    cep: Optional[str] = None
-    estado: Optional[str] = None
-    cidade: Optional[str] = None
-    # Se veio de um botão "Candidatar-se" numa vaga específica, a candidatura
-    # já é registrada no mesmo request do cadastro.
-    vaga_id: Optional[int] = None
-
-
 class CandidatoLogin(BaseModel):
-    # Aceita e-mail ou CPF.
+    # Aceita e-mail ou CPF. Mantido apenas por compatibilidade — o formulário
+    # público de candidatura não usa mais login/senha (ver routers/candidatos.py).
     identificador: str
     senha: str
     vaga_id: Optional[int] = None
@@ -137,6 +148,7 @@ class CandidatoOut(BaseModel):
     nome: str
     email: str
     cpf: str
+    curriculo_nome_original: Optional[str] = None
     criado_em: datetime
 
     class Config:
@@ -144,7 +156,9 @@ class CandidatoOut(BaseModel):
 
 
 class CandidatoAuthResponse(BaseModel):
-    access_token: str
+    # access_token só é emitido pelo /candidatos/login legado — o cadastro
+    # público (sem senha) não usa mais autenticação de candidato.
+    access_token: Optional[str] = None
     token_type: str = "bearer"
     nome: str
     candidatura_registrada: bool = False
@@ -155,11 +169,21 @@ class CandidaturaCreate(BaseModel):
     vaga_id: int
 
 
+class CandidaturaUpdate(BaseModel):
+    status: str
+
+
 class CandidaturaOut(BaseModel):
     id: int
     vaga_id: int
     status: str
     criado_em: datetime
+    # Preenchidos apenas nas rotas de recrutador (listagem/atualização do
+    # pipeline) — ausentes nas rotas do próprio candidato (POST, /minhas).
+    candidato_id: Optional[int] = None
+    candidato_nome: Optional[str] = None
+    candidato_email: Optional[str] = None
+    candidato_telefone: Optional[str] = None
 
     class Config:
         from_attributes = True

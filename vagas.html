@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Carreiras Arqplast</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
@@ -293,9 +299,17 @@
     width:100%;
     max-width:900px;
     max-height:calc(100vh - 3rem);
-    padding:1.5rem 1.75rem 1.4rem;
+    padding:1rem 1.5rem 0.9rem;
     position:relative;
     overflow-y:auto;
+    /* Sem scrollbar-gutter aqui de propósito: o formulário foi compactado
+       para caber sem rolagem em qualquer altura de tela razoável, então
+       reservar espaço fixo para uma barra de rolagem que quase nunca
+       aparece só criava um respiro permanente do lado direito (mais visível
+       no botão "Enviar candidatura", de largura total). Se a rolagem
+       vertical voltar a ser necessária no futuro (formulário maior, telas
+       muito baixas), reavaliar reintroduzir isso — mas o ideal é continuar
+       compactando antes de aceitar rolagem de novo. */
   }
   .auth-modal__close{
     position:absolute;
@@ -317,29 +331,35 @@
   }
   .auth-modal__close:hover{background:var(--border);}
   .auth-modal h2{font-size:1.15rem;text-align:center;margin-bottom:0.25rem;}
-  .auth-modal__switch{text-align:center;font-size:0.85rem;color:var(--text-muted);margin-bottom:0.9rem;}
   .auth-msg{border-radius:var(--radius-sm);padding:0.65rem 0.85rem;font-size:0.85rem;margin-bottom:0.9rem;}
   .auth-msg--erro{background:rgba(192,57,43,0.1);color:#c0392b;border:1px solid rgba(192,57,43,0.35);}
   .auth-msg--sucesso{background:rgba(111,180,69,0.14);color:var(--leaf-dark);border:1px solid rgba(111,180,69,0.4);}
   #auth-screen-sucesso{text-align:center;padding:1rem 0 0.5rem;}
   .auth-sucesso-msg{color:var(--text-muted);font-size:0.92rem;margin:0.9rem 0 1.4rem;line-height:1.5;}
-  .auth-modal__switch button{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--brand-2);cursor:pointer;}
-  .job-pill{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.55rem 0.8rem;margin-bottom:0.9rem;}
+  .job-pill{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.35rem 0.8rem;margin-bottom:0.5rem;}
   .job-pill__label{display:block;font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.15rem;}
   .job-pill__title{font-weight:700;font-size:0.92rem;}
   .job-pill__loc{display:flex;align-items:center;gap:0.3rem;font-size:0.8rem;color:var(--text-muted);margin-top:0.1rem;}
-  .auth-field{margin-bottom:0.65rem;}
-  .auth-field label{display:block;font-size:0.8rem;font-weight:600;margin-bottom:0.25rem;}
-  .auth-field input,.auth-field select{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.5rem 0.7rem;font-size:0.9rem;color:var(--text);background:var(--surface);}
-  .auth-field small{display:block;margin-top:0.25rem;font-size:0.74rem;color:var(--text-muted);}
+  .auth-field{margin-bottom:0.5rem;}
+  .auth-field label{display:block;font-size:0.8rem;font-weight:600;margin-bottom:0.2rem;}
+  .auth-field input,.auth-field select{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.42rem 0.65rem;font-size:0.9rem;color:var(--text);background:var(--surface);}
+  .auth-field small{display:block;margin-top:0.1rem;font-size:0.72rem;color:var(--text-muted);}
+  .file-upload{display:flex;align-items:center;gap:0.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.3rem;background:var(--surface);}
+  /* Seletor com 2 classes de propósito — precisa vencer a especificidade de
+     ".auth-field input" (classe+tag), senão esse input "escondido" herda
+     width:100% dali e estoura a largura do modal (rolagem horizontal). */
+  .file-upload .file-upload__input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+  .file-upload__btn{display:inline-flex;align-items:center;gap:0.4rem;flex-shrink:0;padding:0.4rem 0.85rem;border-radius:calc(var(--radius-sm) - 2px);background:var(--surface-2);color:var(--brand);font-weight:700;font-size:0.8rem;cursor:pointer;border:1px solid var(--border);transition:background .15s ease,border-color .15s ease,color .15s ease;}
+  .file-upload__btn:hover{border-color:var(--brand-2);color:var(--brand-2);}
+  .file-upload:has(.file-upload__input:focus-visible){outline:2px solid var(--brand-2);outline-offset:1px;}
+  .file-upload__name{font-size:0.8rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
+  .file-upload.has-file .file-upload__name{color:var(--text);font-weight:600;}
+  .file-upload.has-file{border-color:var(--leaf);}
   .auth-row{display:flex;gap:0.8rem;}
   .auth-row .auth-field{flex:1;min-width:0;}
-  .auth-password-wrap{position:relative;}
-  .auth-password-wrap button{position:absolute;top:50%;right:0.7rem;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);padding:0.2rem;}
-  .auth-forgot{text-align:right;font-size:0.82rem;color:var(--text-muted);margin-bottom:0.9rem;}
-  .auth-forgot a{color:var(--brand-2);font-weight:600;}
-  .auth-submit{width:100%;justify-content:center;font-size:0.96rem;padding:0.75rem;}
-  .auth-terms{font-size:0.75rem;color:var(--text-muted);margin:0.7rem 0 0.9rem;}
+  .auth-submit{width:100%;justify-content:center;font-size:0.96rem;padding:0.6rem;}
+  .auth-submit:disabled{opacity:0.65;cursor:not-allowed;}
+  .auth-terms{font-size:0.75rem;color:var(--text-muted);margin:0.45rem 0 0.55rem;}
   .auth-terms ul{list-style:disc;padding-left:1.1rem;margin-top:0.3rem;}
   .auth-terms li{margin-bottom:0.15rem;}
   .auth-screen{display:none;}
@@ -349,8 +369,7 @@
   .auth-signup-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem;align-items:start;}
   .auth-signup-grid .job-pill,
   .auth-signup-grid .auth-terms,
-  .auth-signup-grid .auth-submit,
-  .auth-signup-grid .auth-modal__switch--footer{grid-column:1 / -1;}
+  .auth-signup-grid .auth-submit{grid-column:1 / -1;}
   @media (max-width:640px){
     .auth-signup-grid{grid-template-columns:1fr;}
   }
@@ -523,35 +542,11 @@
 
     <div id="auth-msg" class="auth-msg" hidden></div>
 
-    <!-- Tela de login -->
-    <div class="auth-screen is-active" id="auth-screen-login">
-      <h2 id="auth-modal-title">Preencha os campos com seus dados já cadastrados</h2>
-      <p class="auth-modal__switch">Criar uma conta? <button type="button" onclick="showAuthScreen('signup')">Clique Aqui!</button></p>
+    <!-- Tela de candidatura (sem login) -->
+    <div class="auth-screen is-active" id="auth-screen-signup">
+      <h2 id="auth-modal-title">Preencha seus dados para se candidatar</h2>
 
-      <form onsubmit="return submitAuthForm(event, 'login')">
-        <div class="auth-field">
-          <label for="auth-login-id">E-mail ou CPF</label>
-          <input id="auth-login-id" type="text" autocomplete="username" required>
-        </div>
-        <div class="auth-field">
-          <label for="auth-login-pass">Senha</label>
-          <div class="auth-password-wrap">
-            <input id="auth-login-pass" type="password" autocomplete="current-password" required>
-            <button type="button" aria-label="Mostrar senha" onclick="togglePassword('auth-login-pass')">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-        </div>
-        <div class="auth-forgot"><a href="#">Esqueceu a senha?</a></div>
-        <button type="submit" class="btn btn--leaf auth-submit">Entrar →</button>
-      </form>
-    </div>
-
-    <!-- Tela de cadastro -->
-    <div class="auth-screen" id="auth-screen-signup">
-      <h2>Cadastre-se para enviar seu currículo</h2>
-
-      <form onsubmit="return submitAuthForm(event, 'signup')" class="auth-signup-grid">
+      <form id="auth-signup-form" onsubmit="return submitAuthForm(event)" class="auth-signup-grid">
         <div>
           <div class="auth-field">
             <label for="auth-signup-nome">Nome Completo *</label>
@@ -585,14 +580,16 @@
               <input id="auth-signup-nasc" type="text" placeholder="dd/mm/aaaa" required>
             </div>
           </div>
-          <div class="auth-field">
-            <label for="auth-signup-tel">Telefone Celular *</label>
-            <input id="auth-signup-tel" type="text" placeholder="(00) 00000-0000" required>
-          </div>
-          <div class="auth-field">
-            <label for="auth-signup-cep">CEP</label>
-            <input id="auth-signup-cep" type="text" placeholder="00000-000">
-            <small>Não sabe seu CEP? <a href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Consultar no site dos Correios.</a></small>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-tel">Telefone Celular *</label>
+              <input id="auth-signup-tel" type="text" placeholder="(00) 00000-0000" required>
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-cep">CEP</label>
+              <input id="auth-signup-cep" type="text" placeholder="00000-000">
+              <small>Não sabe? <a href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Consultar nos Correios.</a></small>
+            </div>
           </div>
           <div class="auth-row">
             <div class="auth-field">
@@ -622,26 +619,28 @@
             <input id="auth-signup-email2" type="email" required>
           </div>
           <div class="auth-field">
-            <label for="auth-signup-senha">Crie sua senha *</label>
-            <input id="auth-signup-senha" type="password" required>
-          </div>
-          <div class="auth-field">
-            <label for="auth-signup-senha2">Confirmação de senha *</label>
-            <input id="auth-signup-senha2" type="password" required>
+            <label for="auth-signup-curriculo">Anexar currículo</label>
+            <div class="file-upload" id="file-upload-curriculo">
+              <label class="file-upload__btn" for="auth-signup-curriculo">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                Escolher arquivo
+              </label>
+              <span class="file-upload__name" id="auth-signup-curriculo-nome">Nenhum arquivo selecionado</span>
+              <input id="auth-signup-curriculo" class="file-upload__input" type="file" accept=".pdf,.doc,.docx">
+            </div>
+            <small>Formatos aceitos: PDF, DOC ou DOCX — até 5 MB.</small>
           </div>
         </div>
 
         <div class="auth-terms">
-          Ao clicar em Aceite e cadastre-se, você aceita os seguintes itens e termos:
+          Ao clicar em Enviar candidatura, você aceita os seguintes itens e termos:
           <ul>
             <li>Uso de cookies e outras tecnologias semelhantes para melhorar a sua experiência em nossos serviços.</li>
             <li>Política de privacidade e proteção de dados da Arqplast.</li>
           </ul>
         </div>
 
-        <button type="submit" class="btn btn--leaf auth-submit">Aceite e cadastre-se</button>
-
-        <p class="auth-modal__switch auth-modal__switch--footer" style="margin-top:0.4rem;">Já tem uma conta? <button type="button" onclick="showAuthScreen('login')">Clique aqui e faça login</button></p>
+        <button type="submit" class="btn btn--leaf auth-submit">Enviar candidatura</button>
       </form>
     </div>
 
@@ -650,19 +649,6 @@
       <h2>Tudo certo!</h2>
       <p id="auth-sucesso-msg" class="auth-sucesso-msg"></p>
       <button type="button" class="btn btn--leaf auth-submit" onclick="closeAuthModal()">Fechar</button>
-    </div>
-
-    <!-- Candidato já logado neste navegador: confirmação em um clique -->
-    <div class="auth-screen" id="auth-screen-confirmar">
-      <h2>Olá, <span id="auth-confirmar-nome">—</span>!</h2>
-      <p class="auth-sucesso-msg">Confirme sua candidatura para a vaga selecionada.</p>
-      <button type="button" class="btn btn--leaf auth-submit" id="btn-confirmar-candidatura">Confirmar candidatura</button>
-      <p class="auth-modal__switch auth-modal__switch--footer" style="margin-top:0.8rem;">Não é você? <button type="button" id="btn-trocar-candidato">Sair e usar outra conta</button></p>
-    </div>
-
-    <!-- Verificando sessão salva -->
-    <div class="auth-screen" id="auth-screen-carregando">
-      <p class="auth-sucesso-msg" style="margin-top:2rem;">Verificando sua sessão…</p>
     </div>
   </div>
 </div>
@@ -804,7 +790,7 @@
           '  <div class="job-card__main">' +
           '    <div class="job-card__mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + style.stroke + '" stroke-width="2">' + style.icon + '</svg></div>' +
           '    <div class="job-card__body">' +
-          '      <div class="job-card__meta"><span class="badge ' + style.badge + '">' + escapeHtml(v.area) + '</span><span class="badge">' + escapeHtml(v.tipo_contrato) + '</span></div>' +
+          '      <div class="job-card__meta"><span class="badge ' + style.badge + '">' + escapeHtml(v.area) + '</span><span class="badge">' + escapeHtml(v.tipo_contrato) + '</span><span class="badge">' + (v.quantidade || 1) + (v.quantidade === 1 ? ' vaga' : ' vagas') + '</span></div>' +
           '      <h3>' + escapeHtml(v.titulo) + '</h3>' +
           '      <p class="job-card__desc">' + escapeHtml(v.descricao) + '</p>' +
           '    </div>' +
@@ -848,8 +834,15 @@
   var authOverlay = document.getElementById('auth-overlay');
   var authApiBase = window.location.protocol + '//' + window.location.hostname + ':8001/api';
   var authVagaId = null;
-  var CANDIDATO_TOKEN_KEY = 'arq_rsia_candidato_token';
 
+  var inputCurriculo = document.getElementById('auth-signup-curriculo');
+  var fileUploadCurriculo = document.getElementById('file-upload-curriculo');
+  var nomeCurriculo = document.getElementById('auth-signup-curriculo-nome');
+  inputCurriculo.addEventListener('change', function () {
+    var arquivo = inputCurriculo.files[0];
+    nomeCurriculo.textContent = arquivo ? arquivo.name : 'Nenhum arquivo selecionado';
+    fileUploadCurriculo.classList.toggle('has-file', !!arquivo);
+  });
   function openAuthModal(btn) {
     var title = btn.getAttribute('data-job-title') || '—';
     var loc = btn.getAttribute('data-job-loc') || '—';
@@ -860,29 +853,7 @@
     authOverlay.classList.add('is-open');
     authOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
-
-    var token = localStorage.getItem(CANDIDATO_TOKEN_KEY);
-    if (!token) {
-      showAuthScreen('login');
-      return;
-    }
-
-    // Já existe uma sessão salva neste navegador — confirma que ainda é
-    // válida antes de pular direto para a tela de confirmação de um clique.
-    showAuthScreen('carregando');
-    fetch(authApiBase + '/candidatos/me', { headers: { 'Authorization': 'Bearer ' + token } })
-      .then(function (res) {
-        if (!res.ok) throw new Error('sessão expirada');
-        return res.json();
-      })
-      .then(function (candidato) {
-        document.getElementById('auth-confirmar-nome').textContent = candidato.nome;
-        showAuthScreen('confirmar');
-      })
-      .catch(function () {
-        localStorage.removeItem(CANDIDATO_TOKEN_KEY);
-        showAuthScreen('login');
-      });
+    showAuthScreen('signup');
   }
 
   function closeAuthModal() {
@@ -892,52 +863,12 @@
   }
 
   function showAuthScreen(name) {
-    document.getElementById('auth-screen-login').classList.toggle('is-active', name === 'login');
     document.getElementById('auth-screen-signup').classList.toggle('is-active', name === 'signup');
     document.getElementById('auth-screen-sucesso').classList.toggle('is-active', name === 'sucesso');
-    document.getElementById('auth-screen-confirmar').classList.toggle('is-active', name === 'confirmar');
-    document.getElementById('auth-screen-carregando').classList.toggle('is-active', name === 'carregando');
     document.getElementById('auth-job-pill').hidden = name === 'sucesso';
     esconderAuthMsg();
     var modal = authOverlay.querySelector('.auth-modal');
     if (modal) modal.scrollTop = 0;
-  }
-
-  document.getElementById('btn-confirmar-candidatura').addEventListener('click', function () {
-    var job = document.getElementById('auth-job-title').textContent;
-    var token = localStorage.getItem(CANDIDATO_TOKEN_KEY);
-    fetch(authApiBase + '/candidaturas', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ vaga_id: authVagaId ? Number(authVagaId) : null })
-    }).then(function (res) {
-      if (res.status === 409) {
-        document.getElementById('auth-sucesso-msg').textContent = 'Você já havia se candidatado para "' + job + '" anteriormente.';
-        showAuthScreen('sucesso');
-        return;
-      }
-      if (res.status === 401) {
-        localStorage.removeItem(CANDIDATO_TOKEN_KEY);
-        showAuthScreen('login');
-        mostrarAuthMsg('Sua sessão expirou — entre novamente para se candidatar.', 'erro');
-        return;
-      }
-      if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível registrar a candidatura.'); });
-      document.getElementById('auth-sucesso-msg').textContent = 'Sua candidatura para "' + job + '" foi registrada com sucesso.';
-      showAuthScreen('sucesso');
-    }).catch(function (err) {
-      mostrarAuthMsg(err.message, 'erro');
-    });
-  });
-
-  document.getElementById('btn-trocar-candidato').addEventListener('click', function () {
-    localStorage.removeItem(CANDIDATO_TOKEN_KEY);
-    showAuthScreen('login');
-  });
-
-  function togglePassword(inputId) {
-    var input = document.getElementById(inputId);
-    input.type = input.type === 'password' ? 'text' : 'password';
   }
 
   function mostrarAuthMsg(texto, tipo) {
@@ -953,66 +884,60 @@
   }
 
   function mensagemCandidatura(job, resp) {
-    if (!authVagaId) return 'Você já pode fechar esta janela.';
+    if (!authVagaId) return 'Cadastro concluído — você já pode fechar esta janela.';
     if (resp.candidatura_registrada) return 'Sua candidatura para "' + job + '" foi registrada com sucesso.';
     if (resp.ja_candidatado) return 'Você já havia se candidatado para "' + job + '" anteriormente.';
-    return 'Você já pode fechar esta janela.';
+    return 'Cadastro concluído — você já pode fechar esta janela.';
   }
 
-  function autenticarCandidato(url, payload, job) {
-    return fetch(authApiBase + url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (res) {
-      return res.json().then(function (data) {
-        if (!res.ok) throw new Error(data.detail || 'Não foi possível concluir. Tente novamente.');
-        return data;
-      });
-    }).then(function (data) {
-      localStorage.setItem(CANDIDATO_TOKEN_KEY, data.access_token);
-      document.getElementById('auth-sucesso-msg').textContent = mensagemCandidatura(job, data);
-      showAuthScreen('sucesso');
-    });
-  }
-
-  function submitAuthForm(evt, kind) {
+  function submitAuthForm(evt) {
     evt.preventDefault();
     esconderAuthMsg();
     var job = document.getElementById('auth-job-title').textContent;
     var vagaId = authVagaId ? Number(authVagaId) : null;
 
-    if (kind === 'login') {
-      var identificador = document.getElementById('auth-login-id').value.trim();
-      var senha = document.getElementById('auth-login-pass').value;
-      autenticarCandidato('/candidatos/login', { identificador: identificador, senha: senha, vaga_id: vagaId }, job)
-        .catch(function (err) { mostrarAuthMsg(err.message, 'erro'); });
-      return false;
-    }
-
     var email = document.getElementById('auth-signup-email').value.trim();
     var email2 = document.getElementById('auth-signup-email2').value.trim();
-    var senha1 = document.getElementById('auth-signup-senha').value;
-    var senha2 = document.getElementById('auth-signup-senha2').value;
     if (email !== email2) { mostrarAuthMsg('Os e-mails informados não conferem.', 'erro'); return false; }
-    if (senha1 !== senha2) { mostrarAuthMsg('As senhas informadas não conferem.', 'erro'); return false; }
 
-    var payload = {
-      nome: document.getElementById('auth-signup-nome').value.trim(),
-      email: email,
-      cpf: document.getElementById('auth-signup-cpf').value.trim(),
-      senha: senha1,
-      genero: document.getElementById('auth-signup-genero').value,
-      pais: document.getElementById('auth-signup-pais').value,
-      nascimento: document.getElementById('auth-signup-nasc').value.trim(),
-      telefone: document.getElementById('auth-signup-tel').value.trim(),
-      cep: document.getElementById('auth-signup-cep').value.trim(),
-      estado: document.getElementById('auth-signup-estado').value,
-      cidade: document.getElementById('auth-signup-cidade').value,
-      vaga_id: vagaId
-    };
-    autenticarCandidato('/candidatos/cadastro', payload, job)
-      .catch(function (err) { mostrarAuthMsg(err.message, 'erro'); });
+    var fd = new FormData();
+    fd.append('nome', document.getElementById('auth-signup-nome').value.trim());
+    fd.append('email', email);
+    fd.append('cpf', document.getElementById('auth-signup-cpf').value.trim());
+    fd.append('genero', document.getElementById('auth-signup-genero').value);
+    fd.append('pais', document.getElementById('auth-signup-pais').value);
+    fd.append('nascimento', document.getElementById('auth-signup-nasc').value.trim());
+    fd.append('telefone', document.getElementById('auth-signup-tel').value.trim());
+    fd.append('cep', document.getElementById('auth-signup-cep').value.trim());
+    fd.append('estado', document.getElementById('auth-signup-estado').value);
+    fd.append('cidade', document.getElementById('auth-signup-cidade').value);
+    if (vagaId) fd.append('vaga_id', vagaId);
+    var arquivo = document.getElementById('auth-signup-curriculo').files[0];
+    if (arquivo) fd.append('curriculo', arquivo);
+
+    var form = document.getElementById('auth-signup-form');
+    var btnEnviar = form.querySelector('.auth-submit');
+    if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.textContent = 'Enviando…'; }
+
+    fetch(authApiBase + '/candidatos/cadastro', { method: 'POST', body: fd })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.detail || 'Não foi possível concluir. Tente novamente.');
+          return data;
+        });
+      })
+      .then(function (data) {
+        document.getElementById('auth-sucesso-msg').textContent = mensagemCandidatura(job, data);
+        showAuthScreen('sucesso');
+        form.reset();
+        nomeCurriculo.textContent = 'Nenhum arquivo selecionado';
+        fileUploadCurriculo.classList.remove('has-file');
+      })
+      .catch(function (err) { mostrarAuthMsg(err.message, 'erro'); })
+      .finally(function () {
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.textContent = 'Enviar candidatura'; }
+      });
+
     return false;
   }
 

@@ -8,3 +8,8 @@ python-dotenv
 bcrypt
 PyJWT
 ldap3
+# Necessário para o upload de currículo (multipart/form-data) em
+# /api/candidatos/cadastro. Fixado explicitamente (antes vinha implícito)
+# numa versão recente — 0.0.9 já estava instalada no servidor, atualizada
+# para 0.0.32 por precaução ao investigar o parsing de formulário.
+python-multipart>=0.0.10
