@@ -21,6 +21,11 @@ router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
 # alcançável a partir de qualquer etapa, não faz parte da progressão linear).
 _SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s != "reprovado"]
 
+# Etapas em que o candidato ainda ocupa uma posição da vaga (contam para
+# `Vaga.quantidade_preenchida`) — usado para liberar a posição automaticamente
+# se o candidato for reprovado depois de já ter sido aprovado.
+_ESTADOS_QUE_OCUPAM_POSICAO = {"aprovado", "em_admissao", "integracao"}
+
 
 def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap_automatico: bool = False) -> None:
     """Garante que a mudança de etapa no Pipeline segue o funil na ordem —
@@ -149,26 +154,41 @@ def atualizar_status_candidatura(
             status_code=400,
             detail="Status inválido — valores aceitos: " + ", ".join(STATUS_CANDIDATURA_VALIDOS),
         )
-    _validar_transicao_status(candidatura.status, payload.status)
-    status_mudou = candidatura.status != payload.status
+    status_anterior = candidatura.status
+    _validar_transicao_status(status_anterior, payload.status)
+    status_mudou = status_anterior != payload.status
 
     if status_mudou and payload.status == "aprovado":
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
         if not vaga:
             raise HTTPException(status_code=404, detail="Vaga não encontrada")
-        if vaga.quantidade < 1 or vaga.status == "encerrada":
+        if vaga.quantidade_disponivel < 1 or vaga.status == "encerrada":
             raise HTTPException(
                 status_code=400,
                 detail="Esta vaga já foi preenchida e encerrada — não há mais posições disponíveis para aprovação.",
             )
 
-        # `quantidade` representa as posições ainda disponíveis. Cada
-        # aprovação consome uma posição; ao chegar a zero, a publicação é
-        # encerrada e deixa de aparecer automaticamente no site público.
-        vaga.quantidade -= 1
+        # Cada aprovação consome uma posição; ao chegar a zero disponíveis, a
+        # publicação é encerrada e deixa de aparecer automaticamente no site
+        # público.
+        vaga.quantidade_preenchida += 1
         vaga.atualizado_em = datetime.utcnow()
-        if vaga.quantidade == 0:
+        if vaga.quantidade_disponivel <= 0:
             vaga.status = "encerrada"
+
+    elif status_mudou and payload.status == "reprovado" and status_anterior in _ESTADOS_QUE_OCUPAM_POSICAO:
+        # O candidato já ocupava uma posição (aprovado/em admissão/integração)
+        # e foi reprovado depois — a posição volta a ficar disponível. Se a
+        # vaga estava encerrada só por falta de posições, ela é republicada
+        # automaticamente.
+        vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
+        if vaga:
+            vaga.quantidade_preenchida = max(vaga.quantidade_preenchida - 1, 0)
+            vaga.atualizado_em = datetime.utcnow()
+            if vaga.status == "encerrada" and vaga.quantidade_disponivel > 0:
+                vaga.status = STATUS_PUBLICO_PADRAO
+                if vaga.publicado_em is None:
+                    vaga.publicado_em = datetime.utcnow()
 
     candidatura.status = payload.status
     db.commit()
@@ -305,10 +325,18 @@ def vagas_com_candidatos(
     encerradas saem deste seletor; seus candidatos permanecem disponíveis no
     Banco de Talentos para futuras oportunidades."""
     linhas = (
-        db.query(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.status, func.count(Candidatura.id))
+        db.query(
+            Vaga.id,
+            Vaga.codigo,
+            Vaga.titulo,
+            Vaga.quantidade,
+            Vaga.quantidade_preenchida,
+            Vaga.status,
+            func.count(Candidatura.id),
+        )
         .join(Candidatura, Candidatura.vaga_id == Vaga.id)
         .filter(Vaga.status != "encerrada")
-        .group_by(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.status)
+        .group_by(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.quantidade_preenchida, Vaga.status)
         .order_by(Vaga.id)
         .all()
     )
@@ -317,11 +345,11 @@ def vagas_com_candidatos(
             "vaga_id": vaga_id,
             "codigo": codigo,
             "titulo": titulo,
-            "quantidade_disponivel": quantidade,
+            "quantidade_disponivel": max(quantidade - preenchida, 0),
             "status": status,
             "total_candidatos": total,
         }
-        for vaga_id, codigo, titulo, quantidade, status, total in linhas
+        for vaga_id, codigo, titulo, quantidade, preenchida, status, total in linhas
     ]
 
 

@@ -1581,7 +1581,7 @@ Vale Transporte para Boituva</textarea>
       var tela = item.getAttribute('data-nav');
       var subview = item.getAttribute('data-subview-cadastro');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
-        (tela === 'vagas-lista' ? 'vagas' : tela);
+        (tela === 'vagas-lista' ? 'vagas' : tela.replace(/-/g, '_'));
       if (tela !== 'recrutadores') item.hidden = !['visualizar', 'editar'].includes(permissoesAtuais[chave]);
     });
 

@@ -63,6 +63,8 @@ class VagaOut(VagaBase):
     atualizado_em: Optional[datetime] = None
     visualizacoes: int = 0
     total_candidatos: int = 0
+    quantidade_preenchida: int = 0
+    quantidade_disponivel: int = 0
 
     class Config:
         from_attributes = True

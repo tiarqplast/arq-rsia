@@ -12,29 +12,37 @@ implantação da primeira camada de permissões por perfil.
 
 ## Próximas correções, em ordem de prioridade
 
-### 1. Separar a API pública da administrativa de vagas
+### ~~1. Separar a API pública da administrativa de vagas~~ (concluído)
 
-`GET /api/vagas?status=all` ainda pode retornar vagas não públicas sem exigir
-autenticação. A rota pública deve retornar exclusivamente vagas com status
-`publicada`; a listagem administrativa completa deve exigir perfil com
-permissão de visualização de Vagas.
+`GET /api/vagas` e `GET /api/vagas/{id}` agora só retornam vagas com status
+diferente de `publicada` para um recrutador autenticado com permissão de
+visualização de Vagas; sem essa permissão (incluindo requisições anônimas),
+`status=all` ou qualquer outro valor é ignorado e a resposta é sempre
+restrita a `publicada` (e a rota por ID responde 404 para uma vaga não
+pública). `GET /api/stats` (indicadores do Dashboard) passou a exigir
+permissão de visualização da tela Dashboard.
 
-Também precisam ser protegidos os indicadores usados pelo Dashboard, para que
-um perfil sem acesso à tela não consiga consultá-los diretamente.
+### ~~2. Melhorar o controle de posições preenchidas~~ (concluído)
 
-### 2. Melhorar o controle de posições preenchidas
+`Vaga.quantidade` voltou a representar a quantidade **total** originalmente
+aberta (nunca mais decrementada) e passou a existir `Vaga.quantidade_preenchida`
+(posições ocupadas por candidatos em aprovado/em admissão/integração);
+`quantidade_disponivel` é calculada a partir das duas (propriedade Python, não
+é coluna). Reprovar um candidato que já estava aprovado/em admissão/integração
+libera a posição de volta automaticamente; se a vaga estava `encerrada` só por
+falta de posições, ela volta para `publicada` (decisão de negócio confirmada
+com o time: reabertura automática e direta para publicada). Editar a
+quantidade total para um valor menor que o já preenchido agora é bloqueado.
 
-Hoje `Vaga.quantidade` é reduzida quando alguém é aprovado. Evoluir o modelo
-para separar:
-
-- quantidade total originalmente aberta;
-- quantidade preenchida;
-- quantidade disponível, calculada a partir das duas anteriores.
-
-Ao reprovar um candidato que já estava aprovado/em admissão/integração, a
-posição precisa voltar a ficar disponível. Se uma vaga encerrada voltar a ter
-posição disponível por esse motivo, definir e implementar a regra de
-reabertura apropriada.
+Migração aplicada em produção em 2026-09-16 (backup em
+`backend/backups/pre_quantidade_preenchida_20260916_201214.dump` antes da
+alteração): coluna `quantidade_preenchida` adicionada e `quantidade` recalculada
+a partir do histórico de aprovações. Nos dados existentes na ocasião (1 vaga,
+nenhuma aprovação até então) o backfill não teve efeito prático — não havia
+vaga historicamente encerrada por falta de posição para reabrir
+retroativamente, então nenhuma vaga teve o status alterado pela migração em
+si (a reabertura automática vale a partir de agora, para reprovações
+futuras).
 
 ### 3. Banco de Talentos por área
 

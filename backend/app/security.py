@@ -65,6 +65,24 @@ def get_recrutador_atual(
     return recrutador
 
 
+def get_recrutador_opcional(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> Optional[Recrutador]:
+    """Versão de get_recrutador_atual que não exige autenticação — para rotas
+    com comportamento público, mas que liberam mais dados quando há um
+    recrutador autenticado (ex.: listagem de vagas)."""
+    if not credentials:
+        return None
+    try:
+        payload = _decodificar(credentials)
+    except HTTPException:
+        return None
+    if payload.get("tipo") != "recrutador":
+        return None
+    return db.get(Recrutador, int(payload["sub"]))
+
+
 def get_admin_atual(recrutador: Recrutador = Depends(get_recrutador_atual)) -> Recrutador:
     if recrutador.perfil != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito a administradores")

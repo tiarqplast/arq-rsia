@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
 from ..schemas import VagaBase, VagaCreate, VagaOut, VagaUpdate
-from ..security import exigir_permissao, get_recrutador_atual
+from ..security import exigir_permissao, get_recrutador_atual, get_recrutador_opcional, permissoes_recrutador
 
 router = APIRouter(prefix="/api", tags=["vagas"])
 
@@ -17,14 +17,21 @@ router = APIRouter(prefix="/api", tags=["vagas"])
 STATUS_PUBLICO_PADRAO = "publicada"
 
 
-def _validar_vaga(dados: dict):
+def _validar_vaga(dados: dict, vaga_atual: Optional[Vaga] = None):
     status = dados.get("status")
     if status is not None and status not in STATUS_VAGA_VALIDOS:
         raise HTTPException(status_code=400, detail="Status inválido — valores aceitos: " + ", ".join(STATUS_VAGA_VALIDOS))
 
     quantidade = dados.get("quantidade")
-    if quantidade is not None and quantidade < 1:
-        raise HTTPException(status_code=400, detail="Quantidade de vagas deve ser maior ou igual a 1")
+    if quantidade is not None:
+        if quantidade < 1:
+            raise HTTPException(status_code=400, detail="Quantidade de vagas deve ser maior ou igual a 1")
+        preenchida = vaga_atual.quantidade_preenchida if vaga_atual else 0
+        if quantidade < preenchida:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Quantidade total não pode ser menor que a quantidade já preenchida ({preenchida}).",
+            )
 
     smin, smax = dados.get("salario_minimo"), dados.get("salario_maximo")
     if smin is not None and smax is not None and smax < smin:
@@ -43,8 +50,25 @@ def _contagem_candidatos_por_vaga(db: Session, vaga_ids: list[int]) -> dict[int,
     return {vaga_id: total for vaga_id, total in linhas}
 
 
+def _pode_ver_todas_vagas(db: Session, recrutador: Optional[Recrutador]) -> bool:
+    if recrutador is None:
+        return False
+    return permissoes_recrutador(db, recrutador).get("vagas") in {"visualizar", "editar"}
+
+
 @router.get("/vagas", response_model=list[VagaOut])
-def listar_vagas(area: Optional[str] = None, status: Optional[str] = STATUS_PUBLICO_PADRAO, db: Session = Depends(get_db)):
+def listar_vagas(
+    area: Optional[str] = None,
+    status: Optional[str] = STATUS_PUBLICO_PADRAO,
+    db: Session = Depends(get_db),
+    recrutador: Optional[Recrutador] = Depends(get_recrutador_opcional),
+):
+    """Sem um recrutador autenticado com permissão de Vagas, a listagem só
+    pode enxergar vagas com status "publicada" — qualquer outro valor de
+    `status` (incluindo "all") é ignorado nesse caso."""
+    if status != STATUS_PUBLICO_PADRAO and not _pode_ver_todas_vagas(db, recrutador):
+        status = STATUS_PUBLICO_PADRAO
+
     query = db.query(Vaga)
     if status and status != "all":
         query = query.filter(Vaga.status == status)
@@ -58,9 +82,15 @@ def listar_vagas(area: Optional[str] = None, status: Optional[str] = STATUS_PUBL
 
 
 @router.get("/vagas/{vaga_id}", response_model=VagaOut)
-def obter_vaga(vaga_id: int, db: Session = Depends(get_db)):
+def obter_vaga(
+    vaga_id: int,
+    db: Session = Depends(get_db),
+    recrutador: Optional[Recrutador] = Depends(get_recrutador_opcional),
+):
     vaga = db.get(Vaga, vaga_id)
     if not vaga:
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    if vaga.status != STATUS_PUBLICO_PADRAO and not _pode_ver_todas_vagas(db, recrutador):
         raise HTTPException(status_code=404, detail="Vaga não encontrada")
     vaga.total_candidatos = _contagem_candidatos_por_vaga(db, [vaga_id]).get(vaga_id, 0)
     return vaga
@@ -142,7 +172,7 @@ def atualizar_vaga(
     dados = payload.dict(exclude_unset=True)
     smin = dados.get("salario_minimo", vaga.salario_minimo)
     smax = dados.get("salario_maximo", vaga.salario_maximo)
-    _validar_vaga({**dados, "salario_minimo": smin, "salario_maximo": smax})
+    _validar_vaga({**dados, "salario_minimo": smin, "salario_maximo": smax}, vaga_atual=vaga)
 
     for field, value in dados.items():
         setattr(vaga, field, value)
@@ -177,7 +207,10 @@ def listar_areas(db: Session = Depends(get_db)):
 
 
 @router.get("/stats")
-def stats(db: Session = Depends(get_db)):
+def stats(
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("dashboard")),
+):
     publicadas = db.query(Vaga).filter(Vaga.status == STATUS_PUBLICO_PADRAO).all()
     localizacoes = {v.localizacao for v in publicadas}
     return {

@@ -23,7 +23,15 @@ class Vaga(Base):
     codigo = Column(String, nullable=True, unique=True, index=True)  # gerado pelo backend, ex.: VAG-2026-000125
     titulo = Column(String, nullable=False)
     area = Column(String, nullable=False, index=True)
+    # Quantidade TOTAL de posições originalmente abertas nesta vaga — editável
+    # pelo recrutador, nunca decrementada automaticamente (ver
+    # `quantidade_preenchida` e a propriedade `quantidade_disponivel` abaixo).
     quantidade = Column(Integer, nullable=False, default=1)
+    # Posições já ocupadas por candidatos em "aprovado"/"em_admissao"/
+    # "integracao" — incrementada ao aprovar, decrementada se um desses
+    # candidatos for reprovado depois (a posição volta a ficar disponível).
+    # Ver routers/candidaturas.py.
+    quantidade_preenchida = Column(Integer, nullable=False, default=0)
     motivo_contratacao = Column(String, nullable=False, default="Aumento de quadro")
     justificativa = Column(String, nullable=True)
 
@@ -57,6 +65,10 @@ class Vaga(Base):
     # POST /api/vagas/{id}/visualizar) — contador simples, sem deduplicação
     # por visitante/IP.
     visualizacoes = Column(Integer, nullable=False, default=0)
+
+    @property
+    def quantidade_disponivel(self) -> int:
+        return max(self.quantidade - self.quantidade_preenchida, 0)
 
 
 def gerar_codigo_vaga(vaga: Vaga) -> str:
