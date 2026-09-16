@@ -2,11 +2,12 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import STATUS_VAGA_VALIDOS, Recrutador, Vaga, gerar_codigo_vaga
-from ..schemas import VagaCreate, VagaOut, VagaUpdate
+from ..models import STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
+from ..schemas import VagaBase, VagaCreate, VagaOut, VagaUpdate
 from ..security import get_recrutador_atual
 
 router = APIRouter(prefix="/api", tags=["vagas"])
@@ -30,6 +31,18 @@ def _validar_vaga(dados: dict):
         raise HTTPException(status_code=400, detail="Salário máximo deve ser maior ou igual ao salário mínimo")
 
 
+def _contagem_candidatos_por_vaga(db: Session, vaga_ids: list[int]) -> dict[int, int]:
+    if not vaga_ids:
+        return {}
+    linhas = (
+        db.query(Candidatura.vaga_id, func.count(Candidatura.id))
+        .filter(Candidatura.vaga_id.in_(vaga_ids))
+        .group_by(Candidatura.vaga_id)
+        .all()
+    )
+    return {vaga_id: total for vaga_id, total in linhas}
+
+
 @router.get("/vagas", response_model=list[VagaOut])
 def listar_vagas(area: Optional[str] = None, status: Optional[str] = STATUS_PUBLICO_PADRAO, db: Session = Depends(get_db)):
     query = db.query(Vaga)
@@ -37,7 +50,11 @@ def listar_vagas(area: Optional[str] = None, status: Optional[str] = STATUS_PUBL
         query = query.filter(Vaga.status == status)
     if area:
         query = query.filter(Vaga.area == area)
-    return query.order_by(Vaga.id).all()
+    vagas = query.order_by(Vaga.id).all()
+    contagens = _contagem_candidatos_por_vaga(db, [v.id for v in vagas])
+    for vaga in vagas:
+        vaga.total_candidatos = contagens.get(vaga.id, 0)
+    return vagas
 
 
 @router.get("/vagas/{vaga_id}", response_model=VagaOut)
@@ -45,7 +62,19 @@ def obter_vaga(vaga_id: int, db: Session = Depends(get_db)):
     vaga = db.get(Vaga, vaga_id)
     if not vaga:
         raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    vaga.total_candidatos = _contagem_candidatos_por_vaga(db, [vaga_id]).get(vaga_id, 0)
     return vaga
+
+
+@router.post("/vagas/{vaga_id}/visualizar", status_code=204)
+def registrar_visualizacao(vaga_id: int, db: Session = Depends(get_db)):
+    """Chamado pelo site público a cada clique em 'Candidatar-se' — contador
+    simples de visualizações, sem autenticação (ação do candidato anônimo)."""
+    vaga = db.get(Vaga, vaga_id)
+    if not vaga:
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    vaga.visualizacoes = (vaga.visualizacoes or 0) + 1
+    db.commit()
 
 
 @router.post("/vagas", response_model=VagaOut, status_code=201)
@@ -69,6 +98,36 @@ def criar_vaga(
     return vaga
 
 
+@router.post("/vagas/{vaga_id}/clonar", response_model=VagaOut, status_code=201)
+def clonar_vaga(
+    vaga_id: int,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    """Cria uma nova vaga com os mesmos dados da original, sempre como
+    rascunho (nunca herda publicado_em/atualizado_em/visualizações nem o
+    status de publicação — o recrutador ajusta e publica manualmente)."""
+    original = db.get(Vaga, vaga_id)
+    if not original:
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+
+    campos = list(VagaBase.model_fields.keys())
+    dados = {campo: getattr(original, campo) for campo in campos}
+    dados["titulo"] = dados["titulo"] + " (cópia)"
+    dados["status"] = "rascunho"
+
+    vaga = Vaga(**dados)
+    db.add(vaga)
+    db.commit()
+    db.refresh(vaga)
+
+    vaga.codigo = gerar_codigo_vaga(vaga)
+    db.commit()
+    db.refresh(vaga)
+    vaga.total_candidatos = 0
+    return vaga
+
+
 @router.put("/vagas/{vaga_id}", response_model=VagaOut)
 def atualizar_vaga(
     vaga_id: int,
@@ -89,6 +148,7 @@ def atualizar_vaga(
         setattr(vaga, field, value)
     if vaga.status == STATUS_PUBLICO_PADRAO and vaga.publicado_em is None:
         vaga.publicado_em = datetime.utcnow()
+    vaga.atualizado_em = datetime.utcnow()
     db.commit()
     db.refresh(vaga)
     return vaga

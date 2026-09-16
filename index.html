@@ -56,6 +56,8 @@
   .btn--primary{background:var(--brand-700);color:#fff;}
   .btn--primary:hover{background:var(--brand-800);}
   .btn--ghost{background:transparent;color:var(--ink-500);border-color:var(--line);}
+  .btn-spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(11,82,148,0.25);border-top-color:var(--brand-700);border-radius:50%;animation:btn-spin .7s linear infinite;vertical-align:middle;margin-right:6px;}
+  @keyframes btn-spin{to{transform:rotate(360deg);}}
   .btn--ghost:hover{background:#f3f4f6;border-color:var(--neutral);}
   .btn--danger{background:transparent;color:var(--danger);border-color:var(--danger);padding:0.4rem 0.8rem;font-size:0.8rem;}
   .btn--danger:hover{background:var(--danger);color:#fff;}
@@ -129,6 +131,7 @@
     outline:none;border-color:var(--brand-700);box-shadow:0 0 0 3px rgba(11,82,148,0.12);
   }
   .field textarea{resize:vertical;min-height:70px;}
+  #perfil-descricao{min-height:140px;}
   .form-error{background:rgba(220,38,38,0.08);color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:0.6rem 0.8rem;font-size:0.85rem;margin-bottom:1rem;}
   .form-ok{background:rgba(16,185,129,0.1);color:var(--success-strong);border:1px solid var(--success);border-radius:var(--radius-sm);padding:0.6rem 0.8rem;font-size:0.85rem;margin-bottom:1rem;}
 
@@ -207,7 +210,7 @@
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
 
-  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
 
   .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
   @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
@@ -304,6 +307,12 @@
   .vf-control::placeholder{color:#93a1b3;}
   .vf-control:hover{border-color:#aab9cb;}
   .vf-control:focus{border-color:var(--brand-700);outline:none;box-shadow:0 0 0 3px rgba(11,82,148,.1);}
+  #vaga-status.vf-control--rascunho{background-color:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.45);color:var(--ink-900);}
+  /* Título costuma vir preenchido pelo "Perfil cadastrado" ao lado — aparência
+     mais apagada/neutra por padrão para sinalizar isso, mas continua editável
+     e recupera o visual normal ao focar (o campo nunca é bloqueado). */
+  #vaga-titulo{color:var(--ink-500);background:rgba(226,232,240,0.35);}
+  #vaga-titulo:focus{color:var(--ink-800);background:rgba(255,255,255,.95);}
   textarea.vf-control{min-height:44px;height:auto;resize:vertical;}
   select.vf-control{
     appearance:none;padding-right:30px;
@@ -368,6 +377,44 @@
     .vf-action-buttons .btn{flex:1;}
   }
 
+  /* Notebooks com tela menor (altura útil de janela ~650-800px): o painel
+     nunca deve rolar como página inteira (ver comentário em #dashboard) —
+     então, em vez de permitir rolagem, o formulário entra num modo mais
+     compacto (paddings, gaps, alturas de controle e subtítulos reduzidos)
+     para que as duas linhas da grade voltem a caber inteiras em 1fr/1fr,
+     sem cortar nem precisar rolar. Precisa vir DEPOIS das regras base acima
+     (.vf-card-header, .vf-step, .vf-action-inner etc.) — como a especificidade
+     é igual, a ordem no arquivo decide o empate, e regras base mais abaixo
+     venceriam um bloco de media query colocado antes delas. */
+  @media (max-height:820px){
+    .app-main{padding-top:1.1rem;padding-bottom:1.1rem;}
+    #view-vagas-cadastro .page-head{margin-bottom:0.4rem;}
+    .vf-workspace{gap:8px;}
+    .vf-card{padding:8px 14px;}
+    .vf-card-header{margin-bottom:5px;min-height:0;gap:7px;}
+    .vf-card-subtitle{display:none;}
+    .vf-step{height:22px;width:22px;border-radius:6px;}
+    .vf-step svg{width:13px;height:13px;}
+    .vf-fields{gap:5px;}
+    .vf-control{height:31px;padding:4px 10px;font-size:13px;}
+    textarea.vf-control{min-height:28px;}
+    #vaga-justificativa{height:26px;min-height:0;}
+    .vf-benefits textarea.vf-control{min-height:50px;}
+    .vf-field-hint{margin-top:1px;font-size:10.5px;}
+    .vf-workspace-note{padding:0 2px 52px;}
+    .vf-action-inner{min-height:48px;padding:0 1.5rem;}
+    .vf-save-icon{height:22px;width:22px;}
+    .vf-save-icon svg{width:12px;height:12px;}
+  }
+  @media (max-height:700px){
+    .vf-card{padding:6px 12px;}
+    .vf-control{height:28px;}
+    textarea.vf-control{min-height:24px;}
+    #vaga-justificativa{height:24px;}
+    .vf-benefits textarea.vf-control{min-height:36px;}
+    .vf-workspace-note{padding:0 2px 48px;}
+  }
+
   .vf-toast{
     position:fixed;z-index:100;bottom:96px;left:calc(220px + (100% - 220px)/2);transform:translate(-50%,14px);
     max-width:min(560px,calc(100vw - 260px));display:flex;gap:10px;align-items:center;
@@ -395,9 +442,30 @@
   .vf-preview-section{margin-top:20px;}
   .vf-preview-section h3{font-size:13px;color:var(--ink-800);margin-bottom:8px;}
   .vf-preview-section p{color:var(--ink-500);font-size:13px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere;}
+  .vf-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;color:var(--ink-500);font-size:13px;line-height:1.8;}
+  .vf-detail-grid > div{overflow-wrap:anywhere;}
+  .vf-detail-grid > div.vf-detail-full{grid-column:1/-1;}
+  @media (max-width:520px){.vf-detail-grid{grid-template-columns:1fr;}}
   .vf-preview-section ul{margin:0;padding-left:18px;color:var(--ink-500);font-size:13px;line-height:1.85;overflow-wrap:anywhere;}
   .vf-preview-salary{background:rgba(16,185,129,.1);color:var(--success-strong);border:1px solid rgba(16,185,129,.25);border-radius:8px;padding:10px 13px;font-size:13px;}
   .vf-preview-empty{font-style:italic;color:#95a1b0!important;}
+  .processo-card{border:1px solid var(--line-soft);border-radius:10px;padding:10px 13px;margin-bottom:10px;}
+  .processo-card:last-child{margin-bottom:0;}
+  .processo-card__header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+  .processo-card__header strong{font-size:13px;color:var(--ink-800);}
+  .processo-card__historico{list-style:none;margin:0;padding:8px 0 0;border-top:1px dashed var(--line-soft);}
+  .processo-card__historico li{font-size:12px;color:var(--ink-500);padding:2px 0;}
+  .processo-card__historico li strong{color:var(--ink-700);font-weight:600;}
+  .processo-card__data{color:var(--ink-500);}
+  .processo-card__quem{color:var(--ink-500);font-style:italic;}
+  .processo-card__vazio{font-size:12px;color:var(--ink-500);margin:0;}
+
+  /* Menu de contexto (botão direito) — mesmo padrão visual de um menu nativo. */
+  .context-menu{position:fixed;z-index:2000;background:#fff;border:1px solid var(--line-soft);border-radius:8px;box-shadow:0 12px 32px rgba(15,23,42,.2);padding:4px;min-width:170px;display:none;}
+  .context-menu.is-open{display:block;}
+  .context-menu__item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border:none;background:none;font-size:13px;color:var(--ink-700);border-radius:6px;cursor:pointer;}
+  .context-menu__item:hover{background:var(--line-soft);}
+  .context-menu__item svg{flex-shrink:0;color:var(--ink-500);}
   .vf-preview-benefits{display:flex;flex-wrap:wrap;gap:7px;}
   .vf-benefit-pill{color:var(--ink-500);border:1px solid var(--line);background:var(--line-soft);padding:5px 9px;font-size:12px;border-radius:6px;overflow-wrap:anywhere;}
   .vf-modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:15px 22px;border-top:1px solid var(--line-soft);background:#fafbfd;}
@@ -410,6 +478,7 @@
   .vaga-row h3{font-size:0.96rem;margin-bottom:0.2rem;color:var(--ink-800);}
   .vaga-row p{font-size:0.85rem;color:var(--ink-500);}
   .vaga-row__publicado{font-size:0.76rem;color:var(--ink-500);margin-top:0.35rem;}
+  .vaga-row__atualizado-sep{display:inline-block;margin:0 0.5rem;color:var(--ink-500);}
 
   /* ---- Pipeline de Contratações (Kanban) ---- */
   .pipeline-toolbar{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;flex:0 0 auto;}
@@ -435,8 +504,17 @@
   .kanban-column__count{flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--ink-500);background:var(--line-soft);border-radius:999px;padding:0.1rem 0.55rem;}
   .kanban-column--reprovado .kanban-column__header{background:rgba(220,38,38,0.08);}
   .kanban-column--integracao .kanban-column__header{background:rgba(16,185,129,0.1);}
+  .kanban-column--aprovado .kanban-column__header,
+  .kanban-column--em_admissao .kanban-column__header{background:rgba(59,130,246,0.1);}
+  .kanban-column--analisados .kanban-column__header,
+  .kanban-column--entrevista .kanban-column__header,
+  .kanban-column--proposta .kanban-column__header{background:rgba(245,158,11,0.14);}
+  .badge--aderencia-aderente{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .badge--aderencia-parcial{background:rgba(249,115,22,0.14);color:#c2410c;}
+  .badge--aderencia-nao_aderente{background:rgba(220,38,38,0.1);color:var(--danger);}
   .kanban-column__list{flex:1;min-height:70px;overflow-y:auto;padding:0.6rem;display:flex;flex-direction:column;gap:0.5rem;transition:background-color .1s ease;}
   .kanban-column__list.is-dragover{background:rgba(59,130,246,0.09);}
+  .kanban-column__list.is-dragover-bloqueado{background:rgba(220,38,38,0.08);}
   .kanban-card{background:#fff;border:1px solid var(--line-soft);border-radius:8px;padding:0.6rem 0.7rem;cursor:grab;box-shadow:0 1px 2px rgba(15,42,61,0.07);}
   .kanban-card:active{cursor:grabbing;}
   .kanban-card.is-dragging{opacity:0.35;}
@@ -445,7 +523,34 @@
   .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
   .kanban-column__empty{font-size:0.74rem;color:var(--ink-500);text-align:center;padding:0.9rem 0.4rem;}
   @media (max-width:700px){.pipeline-toolbar__field select{min-width:0;width:100%;}}
-  .vaga-row__actions{display:flex;flex-direction:column;gap:0.4rem;flex:0 0 auto;}
+
+  /* ---- Banco de Talentos ---- */
+  .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
+  .talent-table{width:100%;border-collapse:collapse;font-size:0.85rem;border:1px solid var(--line-soft);}
+  .talent-table th,.talent-table td{border:1px solid var(--line-soft);}
+  .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.6rem 1rem;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);white-space:nowrap;z-index:1;}
+  .talent-table tbody td{padding:0.6rem 1rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
+  .talent-table tbody tr{cursor:pointer;}
+  .talent-table tbody tr:hover td{background:var(--line-soft);}
+  .talent-table__nome{font-weight:600;color:var(--ink-800);}
+  .talent-table__processos{display:flex;flex-wrap:wrap;gap:0.3rem;max-width:260px;}
+  .talent-table__processos .badge{font-weight:500;}
+  .talent-table__vazio{color:var(--ink-500);font-size:0.82rem;}
+  .talent-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.7rem;padding:1rem 1.4rem 1rem;flex:0 0 auto;}
+  .talent-filters__field{display:flex;flex-direction:column;gap:0.25rem;}
+  .talent-filters__field label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);}
+  .talent-filters__field input,.talent-filters__field select{border:1px solid var(--line);border-radius:8px;padding:0.42rem 0.65rem;font-size:0.83rem;color:var(--ink-700);min-width:160px;background:#fff;}
+  .talent-filters__field--busca{flex:1 1 220px;min-width:200px;}
+  .talent-filters__field--busca input{width:100%;}
+  .talent-filters__field--idade input{min-width:90px;max-width:100px;}
+  .vaga-row__actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem;flex:0 0 auto;justify-content:flex-end;}
+  .vaga-row__stats{display:flex;gap:0.5rem;}
+  .vaga-row__stat{display:inline-flex;align-items:center;gap:0.35rem;padding:0.3rem 0.65rem;border-radius:999px;font-size:0.78rem;font-weight:700;white-space:nowrap;}
+  .vaga-row__stat svg{width:14px;height:14px;flex-shrink:0;}
+  .vaga-row__stat--views{background:rgba(59,130,246,0.12);color:var(--brand-700);}
+  .vaga-row__stat--candidatos{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .vaga-row__buttons{display:flex;gap:0.35rem;padding-left:0.6rem;border-left:1px solid var(--line-soft);}
+  .vaga-row__buttons .btn{width:auto;padding:0.32rem 0.6rem;font-size:0.74rem;}
 
   .empty-state{padding:2rem 1.4rem;text-align:center;color:var(--ink-500);font-size:0.9rem;}
 
@@ -454,11 +559,11 @@
   [hidden]{display:none!important;}
 
   /* Barra de rolagem fina — mesmo padrão visual do ArqFinance. */
-  #vagas-list,#recrutadores-list,#perfis-vaga-list,.kanban-board,.kanban-column__list,.app-main,.app-sidebar{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
-  #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,#perfis-vaga-list::-webkit-scrollbar,.kanban-board::-webkit-scrollbar,.kanban-column__list::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar{width:6px;height:6px;}
-  #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,#perfis-vaga-list::-webkit-scrollbar-track,.kanban-board::-webkit-scrollbar-track,.kanban-column__list::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track{background:transparent;}
-  #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,#perfis-vaga-list::-webkit-scrollbar-thumb,.kanban-board::-webkit-scrollbar-thumb,.kanban-column__list::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
-  #vagas-list::-webkit-scrollbar-thumb:hover,#recrutadores-list::-webkit-scrollbar-thumb:hover,.app-main::-webkit-scrollbar-thumb:hover,.app-sidebar::-webkit-scrollbar-thumb:hover{background:rgba(11,82,148,0.45);}
+  #vagas-list,#recrutadores-list,#perfis-vaga-list,.kanban-board,.kanban-column__list,.talent-table-wrap,.app-main,.app-sidebar,.form-card,#perfil-descricao{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
+  #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,#perfis-vaga-list::-webkit-scrollbar,.kanban-board::-webkit-scrollbar,.kanban-column__list::-webkit-scrollbar,.talent-table-wrap::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar,.form-card::-webkit-scrollbar,#perfil-descricao::-webkit-scrollbar{width:6px;height:6px;}
+  #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,#perfis-vaga-list::-webkit-scrollbar-track,.kanban-board::-webkit-scrollbar-track,.kanban-column__list::-webkit-scrollbar-track,.talent-table-wrap::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track,.form-card::-webkit-scrollbar-track,#perfil-descricao::-webkit-scrollbar-track{background:transparent;}
+  #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,#perfis-vaga-list::-webkit-scrollbar-thumb,.kanban-board::-webkit-scrollbar-thumb,.kanban-column__list::-webkit-scrollbar-thumb,.talent-table-wrap::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb,.form-card::-webkit-scrollbar-thumb,#perfil-descricao::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
+  #vagas-list::-webkit-scrollbar-thumb:hover,#recrutadores-list::-webkit-scrollbar-thumb:hover,.app-main::-webkit-scrollbar-thumb:hover,.app-sidebar::-webkit-scrollbar-thumb:hover,.form-card::-webkit-scrollbar-thumb:hover,#perfil-descricao::-webkit-scrollbar-thumb:hover{background:rgba(11,82,148,0.45);}
 </style>
 </head>
 <body>
@@ -483,6 +588,10 @@
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h4M12 18h8"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
 <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="16" y="4" width="5" height="16" rx="1.5"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M11 6.5 12 5.5a4 4 0 0 1 5.66 5.66L16.5 12.3"/><path d="M13 17.5 12 18.5a4 4 0 0 1-5.66-5.66L7.5 11.7"/></symbol>
+<symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-4-1L4 20l1-4.5a8.5 8.5 0 1 1 16-4Z"/><path d="M8.5 10.3c.4 2.6 2.5 4.6 5 5"/></symbol>
 </defs></svg>
 
 <div id="login-screen">
@@ -563,6 +672,10 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-columns"/></svg>
             <span class="app-nav__label">Pipeline de Contratações</span>
           </button>
+          <button type="button" class="app-nav__item" data-nav="banco-talentos">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg>
+            <span class="app-nav__label">Banco de Talentos</span>
+          </button>
           <button type="button" class="app-nav__item" data-nav="recrutadores" id="nav-item-recrutadores" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-users"/></svg>
             <span class="app-nav__label">Gerenciar usuários</span>
@@ -642,6 +755,7 @@
                   <div class="vf-field">
                     <label class="vf-field-label" for="vaga-titulo">Título<span class="vf-required" aria-hidden="true">*</span></label>
                     <input class="vf-control" id="vaga-titulo" placeholder="Ex.: Analista de Recursos Humanos" required>
+                    <p class="vf-field-hint">Preenchido de acordo com perfil.</p>
                   </div>
                   <div class="vf-field">
                     <label class="vf-field-label" for="vaga-perfil-select">Perfil cadastrado</label>
@@ -736,8 +850,17 @@
                     <input class="vf-control" id="vaga-local" value="Boituva - SP" placeholder="Cidade - UF">
                   </div>
                   <div class="vf-field">
-                    <label class="vf-field-label" for="vaga-horario">Horário de trabalho<span class="vf-required" aria-hidden="true">*</span></label>
-                    <input class="vf-control" id="vaga-horario" placeholder="Ex.: seg. a sex., das 08h às 18h" required>
+                    <label class="vf-field-label" for="vaga-horario">Turno<span class="vf-required" aria-hidden="true">*</span></label>
+                    <select class="vf-control" id="vaga-horario" required>
+                      <option value="">Selecione</option>
+                      <option>Comercial (segunda a sexta)</option>
+                      <option>1º Turno (Manhã)</option>
+                      <option>2º Turno (Tarde)</option>
+                      <option>3º Turno (Noite)</option>
+                      <option>Turno 12x36 (Diurno)</option>
+                      <option>Turno 12x36 (Noturno)</option>
+                      <option>A combinar</option>
+                    </select>
                   </div>
                 </div>
               </div>
@@ -891,6 +1014,8 @@ Vale Transporte para Boituva</textarea>
                 <div class="field">
                   <label for="perfil-descricao">Descrição *</label>
                   <textarea id="perfil-descricao" required placeholder="Conte sobre a oportunidade e descreva as principais responsabilidades do dia a dia."></textarea>
+                  <button type="button" class="btn btn--ghost btn--small" id="btn-gerar-descricao-ia" style="align-self:flex-start;">Sugerir com IAAP</button>
+                  <p class="vf-field-hint" id="gerar-descricao-ia-hint" hidden>Preencha o título do cargo para gerar a descrição com IA.</p>
                 </div>
                 <div class="field">
                   <label for="perfil-requisitos-indispensaveis">Requisitos indispensáveis</label>
@@ -935,7 +1060,7 @@ Vale Transporte para Boituva</textarea>
           <section class="vf-preview-section"><h3>Sobre a oportunidade</h3><p id="vaga-preview-descricao"></p></section>
           <section class="vf-preview-section"><h3>O que buscamos</h3><div id="vaga-preview-requisitos"></div></section>
           <section class="vf-preview-section" id="vaga-preview-desejaveis-section"><h3>Será um diferencial</h3><div id="vaga-preview-desejaveis"></div></section>
-          <section class="vf-preview-section" id="vaga-preview-horario-section"><h3>Jornada de trabalho</h3><p id="vaga-preview-horario"></p></section>
+          <section class="vf-preview-section" id="vaga-preview-horario-section"><h3>Turno</h3><p id="vaga-preview-horario"></p></section>
           <section class="vf-preview-section" id="vaga-preview-beneficios-section"><h3>Benefícios</h3><div class="vf-preview-benefits" id="vaga-preview-beneficios"></div></section>
         </div>
         <div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-fechar-preview-2">Voltar ao cadastro</button></div>
@@ -960,6 +1085,155 @@ Vale Transporte para Boituva</textarea>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-cancelar-exemplo">Cancelar</button>
           <button class="btn btn--primary" type="button" id="btn-confirmar-exemplo">Carregar exemplo</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog" id="candidato-detalhe-dialog" aria-labelledby="candidatoDetalheTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="candidatoDetalheTitle">—</h2><p class="vf-modal-subtitle">Informações cadastradas no Banco de Talentos.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-candidato-detalhe" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-preview-content">
+          <section class="vf-preview-section" style="margin-top:0;">
+            <h3>Contato</h3>
+            <div class="vf-detail-grid">
+              <div>E-mail: <span id="candidato-detalhe-email">—</span></div>
+              <div>Telefone: <span id="candidato-detalhe-telefone">—</span></div>
+            </div>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Dados pessoais</h3>
+            <div class="vf-detail-grid">
+              <div>CPF: <span id="candidato-detalhe-cpf">—</span></div>
+              <div>Data de nascimento: <span id="candidato-detalhe-nascimento">—</span></div>
+              <div>Gênero: <span id="candidato-detalhe-genero">—</span></div>
+              <div>País: <span id="candidato-detalhe-pais">—</span></div>
+            </div>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Endereço</h3>
+            <div class="vf-detail-grid">
+              <div>CEP: <span id="candidato-detalhe-cep">—</span></div>
+              <div>Cidade/Estado: <span id="candidato-detalhe-cidade-estado">—</span></div>
+            </div>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Informações profissionais</h3>
+            <div class="vf-detail-grid">
+              <div>Estado civil: <span id="candidato-detalhe-estado-civil">—</span></div>
+              <div>Formação: <span id="candidato-detalhe-formacao">—</span></div>
+              <div class="vf-detail-full">Último cargo: <span id="candidato-detalhe-ultimo-cargo">—</span></div>
+            </div>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Processos seletivos</h3>
+            <div id="candidato-detalhe-processos"></div>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Currículo</h3>
+            <p id="candidato-detalhe-curriculo-status">—</p>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-baixar-curriculo-detalhe" style="margin-top:8px;" hidden>Baixar currículo</button>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Cadastrado em</h3>
+            <p id="candidato-detalhe-criado-em">—</p>
+          </section>
+        </div>
+        <div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-fechar-candidato-detalhe-2">Fechar</button></div>
+      </dialog>
+
+      <dialog class="vf-dialog" id="candidato-historico-dialog" aria-labelledby="candidatoHistoricoTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="candidatoHistoricoTitle">Histórico</h2><p class="vf-modal-subtitle">Mudanças de etapa registradas para este candidato.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-candidato-historico" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-preview-content">
+          <div id="candidato-historico-lista"></div>
+        </div>
+        <div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-fechar-candidato-historico-2">Fechar</button></div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="analise-aderencia-dialog" aria-labelledby="analiseAderenciaTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="analiseAderenciaTitle">Análise de aderência</h2><p class="vf-modal-subtitle" id="analise-aderencia-subtitulo">—</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-analise-aderencia" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-compact-content" style="padding-top:18px;">
+          <div id="analise-aderencia-conteudo" style="white-space:pre-line;font-size:13px;line-height:1.7;color:var(--ink-700);min-height:120px;"></div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-refazer-analise-aderencia">Analisar novamente</button>
+          <button class="btn btn--ghost" type="button" id="btn-fechar-analise-aderencia-2">Fechar</button>
+        </div>
+      </dialog>
+
+      <div class="context-menu" id="banco-talentos-context-menu">
+        <button type="button" class="context-menu__item" id="context-menu-item-historico">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-clock"/></svg>
+          Histórico
+        </button>
+      </div>
+
+      <div class="context-menu" id="divulgar-menu">
+        <button type="button" class="context-menu__item" id="divulgar-menu-whatsapp">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-whatsapp"/></svg>
+          WhatsApp
+        </button>
+        <button type="button" class="context-menu__item" id="divulgar-menu-email">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-mail"/></svg>
+          E-mail
+        </button>
+        <button type="button" class="context-menu__item" id="divulgar-menu-link">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-link"/></svg>
+          Copiar link
+        </button>
+      </div>
+
+      <dialog class="vf-dialog vf-compact-modal" id="copiar-link-dialog" aria-labelledby="copiarLinkTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="copiarLinkTitle">Link da vaga</h2><p class="vf-modal-subtitle">Copie o link abaixo para compartilhar.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-copiar-link" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-compact-content" style="padding-top:18px;">
+          <div class="vf-field">
+            <input class="vf-control" id="copiar-link-input" type="text" readonly>
+          </div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-fechar-copiar-link-2">Fechar</button>
+          <button class="btn btn--primary" type="button" id="btn-copiar-link-dialog">Copiar link</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="divulgar-mensagem-dialog" aria-labelledby="divulgarMensagemTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="divulgarMensagemTitle">Editar mensagem</h2><p class="vf-modal-subtitle">Revise o texto antes de enviar.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-divulgar-mensagem" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-compact-content" style="padding-top:18px;">
+          <div class="vf-field" id="divulgar-mensagem-assunto-wrap" hidden>
+            <label class="vf-field-label" for="divulgar-mensagem-assunto">Assunto</label>
+            <input class="vf-control" id="divulgar-mensagem-assunto" type="text">
+          </div>
+          <div class="vf-field">
+            <label class="vf-field-label" for="divulgar-mensagem-corpo">Mensagem</label>
+            <textarea class="vf-control" id="divulgar-mensagem-corpo" style="min-height:220px;"></textarea>
+          </div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-divulgar-mensagem">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-enviar-divulgar-mensagem">Enviar</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="confirmar-exclusao-dialog" aria-labelledby="confirmarExclusaoTitle">
+        <div class="vf-compact-content">
+          <h2 id="confirmarExclusaoTitle">Confirmar exclusão</h2>
+          <p id="confirmar-exclusao-mensagem"></p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-exclusao">Cancelar</button>
+          <button class="btn btn--danger" type="button" id="btn-confirmar-exclusao">Excluir</button>
         </div>
       </dialog>
 
@@ -1013,6 +1287,64 @@ Vale Transporte para Boituva</textarea>
 
         <div id="pipeline-empty" class="empty-state">Selecione uma vaga acima para ver o pipeline de candidatos.</div>
         <div id="pipeline-board" class="kanban-board" hidden></div>
+      </div>
+
+      <div id="view-banco-talentos" hidden>
+        <div class="page-head">
+          <h1>Banco de Talentos<span class="dot"></span></h1>
+          <p>Todos os candidatos já cadastrados pelo site de vagas.</p>
+        </div>
+        <div class="card list-card" style="padding:0;">
+          <div class="list-head" style="padding:1.1rem 1.4rem 0.8rem;">
+            <h2>Candidatos cadastrados</h2>
+          </div>
+          <div class="talent-filters">
+            <div class="talent-filters__field talent-filters__field--busca">
+              <label for="banco-talentos-busca">Buscar por nome</label>
+              <input type="text" id="banco-talentos-busca" placeholder="Digite o nome do candidato...">
+            </div>
+            <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-processo">Processo seletivo</label>
+              <select id="banco-talentos-filtro-processo"><option value="">Todos</option></select>
+            </div>
+            <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-genero">Gênero</label>
+              <select id="banco-talentos-filtro-genero"><option value="">Todos</option></select>
+            </div>
+            <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-estado-civil">Estado civil</label>
+              <select id="banco-talentos-filtro-estado-civil"><option value="">Todos</option></select>
+            </div>
+            <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-cidade">Cidade</label>
+              <select id="banco-talentos-filtro-cidade"><option value="">Todas</option></select>
+            </div>
+            <div class="talent-filters__field talent-filters__field--idade">
+              <label for="banco-talentos-filtro-idade-min">Idade inicial</label>
+              <input type="number" id="banco-talentos-filtro-idade-min" min="0" max="120" placeholder="Ex.: 18">
+            </div>
+            <div class="talent-filters__field talent-filters__field--idade">
+              <label for="banco-talentos-filtro-idade-max">Até</label>
+              <input type="number" id="banco-talentos-filtro-idade-max" min="0" max="120" placeholder="Ex.: 40">
+            </div>
+          </div>
+          <div class="talent-table-wrap" id="banco-talentos-wrap">
+            <table class="talent-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Idade</th>
+                  <th>Último cargo</th>
+                  <th>Telefone</th>
+                  <th>E-mail</th>
+                  <th>Processo seletivo</th>
+                  <th>Currículo</th>
+                </tr>
+              </thead>
+              <tbody id="banco-talentos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div id="view-recrutadores" hidden>
@@ -1078,6 +1410,10 @@ Vale Transporte para Boituva</textarea>
 (function () {
   var API_BASE = window.location.protocol + '//' + window.location.hostname + ':8001/api';
   var TOKEN_KEY = 'arq_rsia_recrutador_token';
+  // Guarda a última tela/subtela aberta (por aba, não sobrevive a fechar o
+  // navegador) para restaurar ao atualizar a página em vez de voltar sempre
+  // para o Dashboard.
+  var VIEW_STORAGE_KEY = 'arq_rsia_ultima_tela';
 
   var loginScreen = document.getElementById('login-screen');
   var dashboard = document.getElementById('dashboard');
@@ -1150,6 +1486,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('view-vagas-cadastro').hidden = nome !== 'vagas-cadastro';
     document.getElementById('view-vagas-lista').hidden = nome !== 'vagas-lista';
     document.getElementById('view-pipeline').hidden = nome !== 'pipeline';
+    document.getElementById('view-banco-talentos').hidden = nome !== 'banco-talentos';
     document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
     if (nome === 'vagas-cadastro') {
       document.getElementById('subview-vaga-form').hidden = subview !== 'form';
@@ -1157,12 +1494,14 @@ Vale Transporte para Boituva</textarea>
       if (subview === 'perfis') carregarPerfisVaga();
     }
     if (nome === 'pipeline') carregarPipelineVagas();
+    if (nome === 'banco-talentos') carregarBancoTalentos();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var itemSubview = item.getAttribute('data-subview-cadastro');
       var ativo = item.getAttribute('data-nav') === nome && (itemSubview === null || itemSubview === subview);
       item.classList.toggle('app-nav__item--active', ativo);
     });
     if (nome === 'dashboard') carregarDashboard();
+    try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
 
   document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
@@ -1206,7 +1545,15 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-email-side').textContent = email || '';
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
-    mostrarView('dashboard');
+
+    var viewRestaurada = null;
+    try { viewRestaurada = JSON.parse(sessionStorage.getItem(VIEW_STORAGE_KEY) || 'null'); } catch (e) {}
+    if (viewRestaurada && viewRestaurada.nome && (viewRestaurada.nome !== 'recrutadores' || perfilAtual === 'admin')) {
+      mostrarView(viewRestaurada.nome, viewRestaurada.subview);
+    } else {
+      mostrarView('dashboard');
+    }
+
     carregarVagas();
     carregarPerfisVaga();
     if (perfilAtual === 'admin') carregarRecrutadores();
@@ -1318,10 +1665,12 @@ Vale Transporte para Boituva</textarea>
   }
 
   function atualizarStatusTagEContadores() {
-    var statusValue = document.getElementById('vaga-status').value;
+    var statusSelect = document.getElementById('vaga-status');
+    var statusValue = statusSelect.value;
     var tag = document.getElementById('vaga-status-tag');
     tag.textContent = STATUS_VAGA_LABEL[statusValue] || statusValue;
     tag.className = 'badge vf-badge-tag badge--status-' + statusValue;
+    statusSelect.classList.toggle('vf-control--rascunho', statusValue === 'rascunho');
     var descLen = document.getElementById('vaga-desc').value.length;
     document.getElementById('vaga-desc-count').textContent = descLen.toLocaleString('pt-BR') + ' caracteres';
     var beneficiosCount = vagaLines(document.getElementById('vaga-beneficios').value).length;
@@ -1548,7 +1897,7 @@ Vale Transporte para Boituva</textarea>
     titulo: 'Analista de Recursos Humanos', area: 'Recursos Humanos', quantidade: '1', motivo: 'Aumento de quadro',
     justificativa: 'Ampliação do time para apoiar os processos de recrutamento e desenvolvimento de pessoas. Exemplo demonstrativo.',
     tipo: 'CLT · Efetivo', regime: 'CLT', ambiente: 'Presencial', local: 'Boituva - SP',
-    horario: 'Segunda a sexta-feira, das 08h às 17h, com 1h de intervalo',
+    horario: 'Comercial (segunda a sexta)',
     salarioMin: '3.500,00', salarioMax: '4.500,00', exibirSalario: true, status: 'rascunho',
     desc: 'Buscamos um profissional para apoiar o desenvolvimento do nosso time e contribuir com a experiência das pessoas na empresa.\nAtuará nos processos de recrutamento e seleção, integração de novos colaboradores, treinamento e acompanhamento dos indicadores da área.',
     requisitosIndispensaveis: 'Formação em Recursos Humanos, Psicologia ou áreas correlatas\nExperiência com recrutamento e seleção\nBoa comunicação, organização e trabalho em equipe',
@@ -1679,13 +2028,15 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-fechar-preview').addEventListener('click', function () { document.getElementById('vaga-preview-dialog').close(); });
   document.getElementById('btn-fechar-preview-2').addEventListener('click', function () { document.getElementById('vaga-preview-dialog').close(); });
 
-  ['vaga-preview-dialog', 'vaga-reset-dialog', 'vaga-example-dialog'].forEach(function (id) {
-    document.getElementById(id).addEventListener('click', function (evt) {
-      if (evt.target !== this) return;
-      var rect = this.getBoundingClientRect();
-      if (evt.clientX < rect.left || evt.clientX > rect.right || evt.clientY < rect.top || evt.clientY > rect.bottom) this.close();
-    });
-  });
+  // Todos os modais do sistema fecham só pelo botão explícito (X ou
+  // Cancelar/Fechar no rodapé) — nunca clicando fora ou com Esc. Isso vale
+  // para qualquer <dialog> futuro automaticamente, sem precisar cadastrar o
+  // id em lugar nenhum: o evento "cancel" (disparado pela tecla Esc antes do
+  // <dialog> fechar sozinho) é interceptado aqui de forma delegada, na fase
+  // de captura, então funciona mesmo para diálogos criados depois deste script.
+  document.addEventListener('cancel', function (evt) {
+    if (evt.target && evt.target.tagName === 'DIALOG') evt.preventDefault();
+  }, true);
 
   document.addEventListener('keydown', function (evt) {
     if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 's' && !document.querySelector('dialog[open]') && !document.getElementById('view-vagas-cadastro').hidden) {
@@ -1706,6 +2057,14 @@ Vale Transporte para Boituva</textarea>
     var d = new Date(isoString.endsWith('Z') ? isoString : isoString + 'Z');
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function formatarDataHoraBR(isoString) {
+    if (!isoString) return '';
+    var d = new Date(isoString.endsWith('Z') ? isoString : isoString + 'Z');
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+      ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
   function escapeHtml(str) {
@@ -1732,11 +2091,25 @@ Vale Transporte para Boituva</textarea>
             '    </div>' +
             '    <h3>' + (v.codigo ? '<span style="color:var(--ink-500);font-weight:400;">' + escapeHtml(v.codigo) + ' · </span>' : '') + escapeHtml(v.titulo) + '</h3>' +
             '    <p>' + escapeHtml(v.descricao) + '</p>' +
-            (v.publicado_em ? '    <p class="vaga-row__publicado">Publicada em ' + formatarDataBR(v.publicado_em) + '</p>' : '') +
+            ((v.publicado_em || v.atualizado_em) ?
+              '    <p class="vaga-row__publicado">' +
+                (v.publicado_em ? 'Publicada em ' + formatarDataBR(v.publicado_em) : '') +
+                (v.publicado_em && v.atualizado_em ? '<span class="vaga-row__atualizado-sep">·</span>' : '') +
+                (v.atualizado_em ? 'Atualizada em ' + formatarDataBR(v.atualizado_em) : '') +
+              '</p>'
+            : '') +
             '  </div>' +
             '  <div class="vaga-row__actions">' +
-            '    <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' +
-            '    <button type="button" class="btn btn--danger" data-excluir="' + v.id + '">Excluir</button>' +
+            '    <div class="vaga-row__stats">' +
+            '      <span class="vaga-row__stat vaga-row__stat--views" title="Visualizações no site (cliques em Candidatar-se)"><svg aria-hidden="true"><use href="#i-eye"/></svg>' + (v.visualizacoes || 0) + '</span>' +
+            '      <span class="vaga-row__stat vaga-row__stat--candidatos" title="Candidatos cadastrados nesta vaga"><svg aria-hidden="true"><use href="#i-users"/></svg>' + (v.total_candidatos || 0) + '</span>' +
+            '    </div>' +
+            '    <div class="vaga-row__buttons">' +
+            '      <button type="button" class="btn btn--ghost btn--small" data-divulgar="' + v.id + '">Divulgar</button>' +
+            '      <button type="button" class="btn btn--ghost btn--small" data-clonar="' + v.id + '">Clonar</button>' +
+            '      <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' +
+            '      <button type="button" class="btn btn--danger" data-excluir="' + v.id + '">Excluir</button>' +
+            '    </div>' +
             '  </div>' +
             '</div>';
         }).join('');
@@ -1747,18 +2120,219 @@ Vale Transporte para Boituva</textarea>
             if (vaga) preencherParaEdicao(vaga);
           });
         });
+        vagasList.querySelectorAll('[data-divulgar]').forEach(function (btn) {
+          btn.addEventListener('click', function (evt) {
+            var vaga = vagas.find(function (v) { return String(v.id) === btn.getAttribute('data-divulgar'); });
+            if (vaga) abrirMenuDivulgar(vaga, btn);
+          });
+        });
+        vagasList.querySelectorAll('[data-clonar]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-clonar');
+            btn.disabled = true;
+            btn.textContent = 'Clonando…';
+            apiFetch('/vagas/' + id + '/clonar', { method: 'POST' })
+              .then(function (res) {
+                if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao clonar vaga'); });
+                return res.json();
+              })
+              .then(function (nova) {
+                mostrarVagaToast('Vaga clonada como rascunho: "' + nova.titulo + '". Edite e publique quando estiver pronta.');
+                carregarVagas();
+                preencherParaEdicao(nova);
+              })
+              .catch(function (err) {
+                alert(err.message);
+                btn.disabled = false;
+                btn.textContent = 'Clonar';
+              });
+          });
+        });
         vagasList.querySelectorAll('[data-excluir]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-excluir');
-            if (!confirm('Excluir esta vaga? Essa ação não pode ser desfeita.')) return;
-            apiFetch('/vagas/' + id, { method: 'DELETE' }).then(function (res) {
-              if (!res.ok && res.status !== 204) throw new Error('Erro ao excluir vaga');
-              carregarVagas();
-            }).catch(function (err) { alert(err.message); });
+            pedirConfirmacaoExclusao('Excluir esta vaga? Essa ação não pode ser desfeita.', function () {
+              apiFetch('/vagas/' + id, { method: 'DELETE' }).then(function (res) {
+                if (!res.ok && res.status !== 204) throw new Error('Erro ao excluir vaga');
+                carregarVagas();
+              }).catch(function (err) { alert(err.message); });
+            });
           });
         });
       });
   }
+
+  // ---- Divulgar vaga (WhatsApp / e-mail / copiar link) ----
+  var divulgarMenu = document.getElementById('divulgar-menu');
+  var divulgarVagaAtual = null;
+
+  function linkPublicoVaga(vaga) {
+    return window.location.origin + '/vagas.html?vaga=' + vaga.id;
+  }
+
+  function montarMensagemDivulgacao(vaga, textoPlano) {
+    var negrito = textoPlano ? '' : '*';
+    var linhas = [
+      negrito + 'Nova oportunidade na Arqplast!' + negrito,
+      '',
+      negrito + vaga.titulo + negrito,
+      'Local: ' + (vaga.localizacao || 'Boituva - SP'),
+      'Tipo de contrato: ' + (vaga.tipo_contrato || ''),
+      '',
+      vaga.descricao || '',
+      '',
+      'Candidate-se: ' + linkPublicoVaga(vaga)
+    ];
+    return linhas.join('\n');
+  }
+
+  function abrirMenuFlutuante(menuEl, x, y) {
+    menuEl.style.left = x + 'px';
+    menuEl.style.top = y + 'px';
+    menuEl.classList.add('is-open');
+    requestAnimationFrame(function () {
+      var rect = menuEl.getBoundingClientRect();
+      if (rect.right > window.innerWidth) menuEl.style.left = Math.max(8, window.innerWidth - rect.width - 8) + 'px';
+      if (rect.bottom > window.innerHeight) menuEl.style.top = Math.max(8, window.innerHeight - rect.height - 8) + 'px';
+    });
+  }
+
+  // ---- Confirmação de exclusão (substitui o confirm() nativo do navegador,
+  // para manter o visual do sistema em qualquer tela que precise confirmar
+  // uma exclusão) ----
+  var confirmarExclusaoDialog = document.getElementById('confirmar-exclusao-dialog');
+  var confirmarExclusaoMensagem = document.getElementById('confirmar-exclusao-mensagem');
+  var confirmarExclusaoCallback = null;
+
+  function pedirConfirmacaoExclusao(mensagem, aoConfirmar) {
+    confirmarExclusaoMensagem.textContent = mensagem;
+    confirmarExclusaoCallback = aoConfirmar;
+    confirmarExclusaoDialog.showModal();
+  }
+  document.getElementById('btn-confirmar-exclusao').addEventListener('click', function () {
+    var callback = confirmarExclusaoCallback;
+    confirmarExclusaoDialog.close();
+    confirmarExclusaoCallback = null;
+    if (callback) callback();
+  });
+  document.getElementById('btn-cancelar-exclusao').addEventListener('click', function () {
+    confirmarExclusaoDialog.close();
+    confirmarExclusaoCallback = null;
+  });
+
+  function abrirMenuDivulgar(vaga, btn) {
+    divulgarVagaAtual = vaga;
+    var rect = btn.getBoundingClientRect();
+    abrirMenuFlutuante(divulgarMenu, rect.left, rect.bottom + 4);
+  }
+
+  function fecharMenuDivulgar() {
+    divulgarMenu.classList.remove('is-open');
+    divulgarVagaAtual = null;
+  }
+
+  // ---- Editar mensagem antes de enviar (WhatsApp / e-mail) ----
+  var divulgarMensagemDialog = document.getElementById('divulgar-mensagem-dialog');
+  var divulgarMensagemTitulo = document.getElementById('divulgarMensagemTitle');
+  var divulgarMensagemAssuntoWrap = document.getElementById('divulgar-mensagem-assunto-wrap');
+  var divulgarMensagemAssunto = document.getElementById('divulgar-mensagem-assunto');
+  var divulgarMensagemCorpo = document.getElementById('divulgar-mensagem-corpo');
+  var divulgarMensagemBtnEnviar = document.getElementById('btn-enviar-divulgar-mensagem');
+  var divulgarMensagemCanalAtual = null;
+
+  function abrirEdicaoDivulgarMensagem(canal, vaga) {
+    divulgarMensagemCanalAtual = canal;
+    if (canal === 'whatsapp') {
+      divulgarMensagemTitulo.textContent = 'Editar mensagem — WhatsApp';
+      divulgarMensagemAssuntoWrap.hidden = true;
+      divulgarMensagemCorpo.value = montarMensagemDivulgacao(vaga, false);
+      divulgarMensagemBtnEnviar.textContent = 'Abrir WhatsApp';
+    } else {
+      divulgarMensagemTitulo.textContent = 'Editar mensagem — E-mail';
+      divulgarMensagemAssuntoWrap.hidden = false;
+      divulgarMensagemAssunto.value = 'Vaga: ' + vaga.titulo + ' — Arqplast';
+      divulgarMensagemCorpo.value = montarMensagemDivulgacao(vaga, true);
+      divulgarMensagemBtnEnviar.textContent = 'Abrir e-mail';
+    }
+    divulgarMensagemDialog.showModal();
+  }
+
+  divulgarMensagemBtnEnviar.addEventListener('click', function () {
+    var texto = divulgarMensagemCorpo.value;
+    if (divulgarMensagemCanalAtual === 'whatsapp') {
+      window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+    } else {
+      var assunto = divulgarMensagemAssunto.value;
+      window.location.href = 'mailto:?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(texto);
+    }
+    divulgarMensagemDialog.close();
+  });
+  document.getElementById('btn-cancelar-divulgar-mensagem').addEventListener('click', function () { divulgarMensagemDialog.close(); });
+  document.getElementById('btn-fechar-divulgar-mensagem').addEventListener('click', function () { divulgarMensagemDialog.close(); });
+
+  document.getElementById('divulgar-menu-whatsapp').addEventListener('click', function () {
+    if (!divulgarVagaAtual) return;
+    var vaga = divulgarVagaAtual;
+    fecharMenuDivulgar();
+    abrirEdicaoDivulgarMensagem('whatsapp', vaga);
+  });
+
+  document.getElementById('divulgar-menu-email').addEventListener('click', function () {
+    if (!divulgarVagaAtual) return;
+    var vaga = divulgarVagaAtual;
+    fecharMenuDivulgar();
+    abrirEdicaoDivulgarMensagem('email', vaga);
+  });
+
+  function copiarLinkParaAreaTransferencia(link) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(link);
+    }
+    return Promise.reject(new Error('Clipboard API indisponível'));
+  }
+
+  var copiarLinkDialog = document.getElementById('copiar-link-dialog');
+  var copiarLinkInput = document.getElementById('copiar-link-input');
+
+  document.getElementById('divulgar-menu-link').addEventListener('click', function () {
+    if (!divulgarVagaAtual) return;
+    var link = linkPublicoVaga(divulgarVagaAtual);
+    fecharMenuDivulgar();
+    copiarLinkParaAreaTransferencia(link).then(function () {
+      mostrarVagaToast('Link da vaga copiado: ' + link);
+    }).catch(function () {
+      // Sem suporte ou permissão de clipboard — mostra o link num modal do
+      // próprio sistema (em vez do prompt() nativo do navegador) para que o
+      // usuário possa copiar manualmente ou tentar novamente pelo botão.
+      copiarLinkInput.value = link;
+      copiarLinkDialog.showModal();
+      copiarLinkInput.focus();
+      copiarLinkInput.select();
+    });
+  });
+
+  document.getElementById('btn-copiar-link-dialog').addEventListener('click', function () {
+    copiarLinkParaAreaTransferencia(copiarLinkInput.value).then(function () {
+      mostrarVagaToast('Link da vaga copiado.');
+      copiarLinkDialog.close();
+    }).catch(function () {
+      copiarLinkInput.focus();
+      copiarLinkInput.select();
+    });
+  });
+  document.getElementById('btn-fechar-copiar-link').addEventListener('click', function () { copiarLinkDialog.close(); });
+  document.getElementById('btn-fechar-copiar-link-2').addEventListener('click', function () { copiarLinkDialog.close(); });
+
+  document.addEventListener('click', function (evt) {
+    if (divulgarMenu.classList.contains('is-open') && !divulgarMenu.contains(evt.target) && !evt.target.closest('[data-divulgar]')) {
+      fecharMenuDivulgar();
+    }
+  });
+  document.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Escape') fecharMenuDivulgar();
+  });
+  window.addEventListener('scroll', fecharMenuDivulgar, true);
+  window.addEventListener('resize', fecharMenuDivulgar);
 
   // ---- Perfis de vaga (cadastro reaproveitável de cargo) ----
   var vagaPerfilSelect = document.getElementById('vaga-perfil-select');
@@ -1813,6 +2387,55 @@ Vale Transporte para Boituva</textarea>
   }
 
   btnCancelarEdicaoPerfil.addEventListener('click', limparFormularioPerfil);
+
+  // ---- Gerar descrição de cargo com IA (IAAP) ----
+  var btnGerarDescricaoIA = document.getElementById('btn-gerar-descricao-ia');
+  var gerarDescricaoIAHint = document.getElementById('gerar-descricao-ia-hint');
+  btnGerarDescricaoIA.addEventListener('click', function () {
+    var titulo = document.getElementById('perfil-titulo').value.trim();
+    gerarDescricaoIAHint.hidden = true;
+    if (!titulo) {
+      gerarDescricaoIAHint.hidden = false;
+      document.getElementById('perfil-titulo').focus();
+      return;
+    }
+    perfilError.hidden = true;
+    var textoOriginal = btnGerarDescricaoIA.textContent;
+    btnGerarDescricaoIA.disabled = true;
+    btnGerarDescricaoIA.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Gerando rascunho…';
+    var descricaoField = document.getElementById('perfil-descricao');
+    descricaoField.value = '';
+
+    apiFetch('/perfis-vaga/gerar-descricao', { method: 'POST', body: JSON.stringify({ titulo: titulo }) })
+      .then(function (res) {
+        if (!res.ok) {
+          return res.json().then(function (data) {
+            throw new Error(data.detail || 'Não foi possível gerar a descrição.');
+          });
+        }
+        // Resposta em streaming (texto puro) — vai preenchendo o campo
+        // conforme os pedaços chegam do servidor, em vez de esperar tudo
+        // pronto de uma vez (a IA pode levar alguns segundos por resposta).
+        var leitor = res.body.getReader();
+        var decodificador = new TextDecoder('utf-8');
+        function lerProximoPedaco() {
+          return leitor.read().then(function (resultado) {
+            if (resultado.done) return;
+            descricaoField.value += decodificador.decode(resultado.value, { stream: true });
+            return lerProximoPedaco();
+          });
+        }
+        return lerProximoPedaco();
+      })
+      .catch(function (err) {
+        perfilError.textContent = err.message;
+        perfilError.hidden = false;
+      })
+      .finally(function () {
+        btnGerarDescricaoIA.disabled = false;
+        btnGerarDescricaoIA.textContent = textoOriginal;
+      });
+  });
 
   perfilForm.addEventListener('submit', function (evt) {
     evt.preventDefault();
@@ -1874,11 +2497,12 @@ Vale Transporte para Boituva</textarea>
         perfisVagaList.querySelectorAll('[data-excluir-perfil]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-excluir-perfil');
-            if (!confirm('Excluir este perfil de vaga? Essa ação não pode ser desfeita.')) return;
-            apiFetch('/perfis-vaga/' + id, { method: 'DELETE' }).then(function (res) {
-              if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir perfil'); });
-              carregarPerfisVaga();
-            }).catch(function (err) { alert(err.message); });
+            pedirConfirmacaoExclusao('Excluir este perfil de vaga? Essa ação não pode ser desfeita.', function () {
+              apiFetch('/perfis-vaga/' + id, { method: 'DELETE' }).then(function (res) {
+                if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir perfil'); });
+                carregarPerfisVaga();
+              }).catch(function (err) { alert(err.message); });
+            });
           });
         });
       });
@@ -1887,6 +2511,7 @@ Vale Transporte para Boituva</textarea>
   // ---- Pipeline de Contratações (Kanban por vaga) ----
   var PIPELINE_ETAPAS = [
     { status: 'inscritos', label: 'Inscritos' },
+    { status: 'analisados_iaap', label: 'Analisados IAAP' },
     { status: 'analisados', label: 'Analisados' },
     { status: 'entrevista', label: 'Entrevista' },
     { status: 'proposta', label: 'Proposta' },
@@ -1895,23 +2520,77 @@ Vale Transporte para Boituva</textarea>
     { status: 'integracao', label: 'Integração' },
     { status: 'reprovado', label: 'Reprovado' }
   ];
+  var PIPELINE_ETAPAS_LABEL = {};
+  PIPELINE_ETAPAS.forEach(function (e) { PIPELINE_ETAPAS_LABEL[e.status] = e.label; });
+  // Rótulos exibidos para a classificação de aderência (análise com IAAP) —
+  // usados tanto no badge do card do Pipeline quanto no botão/badge de cada
+  // processo no diálogo de detalhes do candidato.
+  var ADERENCIA_VEREDITO_LABEL = { aderente: 'Aderente', parcial: 'Parcialmente aderente', nao_aderente: 'Não aderente' };
+  // Sequência principal do funil (sem "reprovado", que é terminal e alcançável
+  // a partir de qualquer etapa) — espelha a validação feita no backend.
+  var PIPELINE_SEQUENCIA_PRINCIPAL = PIPELINE_ETAPAS.map(function (e) { return e.status; }).filter(function (s) { return s !== 'reprovado'; });
+  function transicaoPipelinePermitida(statusAtual, statusNovo) {
+    if (statusNovo === statusAtual) return true;
+    if (statusAtual === 'reprovado') return false;
+    if (statusNovo === 'reprovado') return true;
+    if (statusNovo === 'inscritos') return false;
+    var idxAtual = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusAtual);
+    var idxNovo = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusNovo);
+    if (idxAtual === -1 || idxNovo === -1) return false;
+    return idxNovo === idxAtual + 1;
+  }
+  var pipelineDragStatusOrigem = null;
   var pipelineVagaSelect = document.getElementById('pipeline-vaga-select');
   var pipelineEmpty = document.getElementById('pipeline-empty');
   var pipelineBoard = document.getElementById('pipeline-board');
   var pipelineStats = document.getElementById('pipeline-stats');
   var pipelineVagaAtual = '';
+
+  // Auto-scroll horizontal do quadro enquanto se arrasta um card perto da
+  // borda esquerda/direita — necessário porque o quadro tem mais colunas do
+  // que cabem na tela (ex.: para soltar em "Reprovado", a coluna mais à
+  // direita, sem precisar soltar o card antes para rolar manualmente).
+  var PIPELINE_AUTOSCROLL_ZONA = 70;
+  var PIPELINE_AUTOSCROLL_VELOCIDADE = 14;
+  var pipelineAutoScrollDirecao = 0;
+  var pipelineAutoScrollRAF = null;
+  function pipelineAutoScrollLoop() {
+    if (pipelineAutoScrollDirecao !== 0) {
+      pipelineBoard.scrollLeft += pipelineAutoScrollDirecao * PIPELINE_AUTOSCROLL_VELOCIDADE;
+      pipelineAutoScrollRAF = requestAnimationFrame(pipelineAutoScrollLoop);
+    } else {
+      pipelineAutoScrollRAF = null;
+    }
+  }
+  function pipelinePararAutoScroll() {
+    pipelineAutoScrollDirecao = 0;
+    if (pipelineAutoScrollRAF) { cancelAnimationFrame(pipelineAutoScrollRAF); pipelineAutoScrollRAF = null; }
+  }
+  pipelineBoard.addEventListener('dragover', function (evt) {
+    var rect = pipelineBoard.getBoundingClientRect();
+    var novaDirecao = 0;
+    if (evt.clientX < rect.left + PIPELINE_AUTOSCROLL_ZONA) novaDirecao = -1;
+    else if (evt.clientX > rect.right - PIPELINE_AUTOSCROLL_ZONA) novaDirecao = 1;
+    pipelineAutoScrollDirecao = novaDirecao;
+    if (novaDirecao !== 0 && !pipelineAutoScrollRAF) pipelineAutoScrollRAF = requestAnimationFrame(pipelineAutoScrollLoop);
+  });
+  pipelineBoard.addEventListener('drop', pipelinePararAutoScroll);
+  pipelineBoard.addEventListener('dragleave', function (evt) {
+    if (!evt.relatedTarget || !pipelineBoard.contains(evt.relatedTarget)) pipelinePararAutoScroll();
+  });
   var pipelineCandidaturasCache = [];
 
   function carregarPipelineVagas() {
-    return apiFetch('/vagas?status=all')
+    return apiFetch('/candidaturas/vagas-resumo')
       .then(function (res) { return res.json(); })
       .then(function (vagas) {
         var selecaoAtual = pipelineVagaSelect.value || pipelineVagaAtual;
         pipelineVagaSelect.innerHTML = '<option value="">Selecione uma vaga</option>' +
           vagas.map(function (v) {
-            return '<option value="' + v.id + '">' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + '</option>';
+            var candidatosLabel = v.total_candidatos === 1 ? '1 candidato' : v.total_candidatos + ' candidatos';
+            return '<option value="' + v.vaga_id + '">' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ')</option>';
           }).join('');
-        var aindaExiste = selecaoAtual && vagas.some(function (v) { return String(v.id) === String(selecaoAtual); });
+        var aindaExiste = selecaoAtual && vagas.some(function (v) { return String(v.vaga_id) === String(selecaoAtual); });
         if (aindaExiste) {
           pipelineVagaSelect.value = selecaoAtual;
           pipelineVagaAtual = selecaoAtual;
@@ -1961,11 +2640,16 @@ Vale Transporte para Boituva</textarea>
       var itens = candidaturas.filter(function (c) { return c.status === etapa.status; });
       var cardsHtml = itens.length
         ? itens.map(function (c) {
+            var vereditoLabel = ADERENCIA_VEREDITO_LABEL[c.analise_aderencia_veredito];
+            var badgeAderencia = vereditoLabel
+              ? '<span class="badge badge--aderencia-' + c.analise_aderencia_veredito + '" style="margin-top:0.3rem;display:inline-block;">' + vereditoLabel + '</span>'
+              : '';
             return '' +
-              '<div class="kanban-card" draggable="true" data-candidatura-id="' + c.id + '">' +
+              '<div class="kanban-card" draggable="true" data-candidatura-id="' + c.id + '" data-candidato-id="' + c.candidato_id + '" title="Clique duas vezes para ver os dados completos">' +
               '  <div class="kanban-card__nome">' + escapeHtml(c.candidato_nome || 'Candidato #' + c.candidato_id) + '</div>' +
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
+              badgeAderencia +
               '</div>';
           }).join('')
         : '<div class="kanban-column__empty">Nenhum candidato</div>';
@@ -1984,26 +2668,38 @@ Vale Transporte para Boituva</textarea>
         evt.dataTransfer.setData('text/plain', card.getAttribute('data-candidatura-id'));
         evt.dataTransfer.effectAllowed = 'move';
         card.classList.add('is-dragging');
+        var candidaturaOrigem = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(card.getAttribute('data-candidatura-id')); });
+        pipelineDragStatusOrigem = candidaturaOrigem ? candidaturaOrigem.status : null;
       });
       card.addEventListener('dragend', function () {
         card.classList.remove('is-dragging');
+        pipelineDragStatusOrigem = null;
+        pipelinePararAutoScroll();
+      });
+      card.addEventListener('dblclick', function () {
+        abrirCandidatoDetalhePorId(card.getAttribute('data-candidato-id'));
       });
     });
 
     pipelineBoard.querySelectorAll('.kanban-column__list').forEach(function (list) {
       list.addEventListener('dragover', function (evt) {
         evt.preventDefault();
-        evt.dataTransfer.dropEffect = 'move';
-        list.classList.add('is-dragover');
+        var permitido = !pipelineDragStatusOrigem || transicaoPipelinePermitida(pipelineDragStatusOrigem, list.getAttribute('data-status'));
+        evt.dataTransfer.dropEffect = permitido ? 'move' : 'none';
+        list.classList.toggle('is-dragover', permitido);
+        list.classList.toggle('is-dragover-bloqueado', !permitido);
       });
       list.addEventListener('dragleave', function () {
         list.classList.remove('is-dragover');
+        list.classList.remove('is-dragover-bloqueado');
       });
       list.addEventListener('drop', function (evt) {
         evt.preventDefault();
         list.classList.remove('is-dragover');
+        list.classList.remove('is-dragover-bloqueado');
         var candidaturaId = evt.dataTransfer.getData('text/plain');
         var novoStatus = list.getAttribute('data-status');
+        if (pipelineDragStatusOrigem && !transicaoPipelinePermitida(pipelineDragStatusOrigem, novoStatus)) return;
         moverCandidaturaPipeline(candidaturaId, novoStatus);
       });
     });
@@ -2028,6 +2724,386 @@ Vale Transporte para Boituva</textarea>
         alert(err.message);
       });
   }
+
+  // ---- Banco de Talentos ----
+  var bancoTalentosTbody = document.getElementById('banco-talentos-tbody');
+  var bancoTalentosCache = [];
+  var bancoTalentosBusca = document.getElementById('banco-talentos-busca');
+  var bancoTalentosFiltroProcesso = document.getElementById('banco-talentos-filtro-processo');
+  var bancoTalentosFiltroGenero = document.getElementById('banco-talentos-filtro-genero');
+  var bancoTalentosFiltroEstadoCivil = document.getElementById('banco-talentos-filtro-estado-civil');
+  var bancoTalentosFiltroCidade = document.getElementById('banco-talentos-filtro-cidade');
+  var bancoTalentosFiltroIdadeMin = document.getElementById('banco-talentos-filtro-idade-min');
+  var bancoTalentosFiltroIdadeMax = document.getElementById('banco-talentos-filtro-idade-max');
+
+  function calcularIdade(nascimentoStr) {
+    if (!nascimentoStr) return null;
+    var partes = nascimentoStr.split('/');
+    if (partes.length !== 3) return null;
+    var dia = parseInt(partes[0], 10), mes = parseInt(partes[1], 10), ano = parseInt(partes[2], 10);
+    if (!dia || !mes || !ano) return null;
+    var nascimento = new Date(ano, mes - 1, dia);
+    if (isNaN(nascimento.getTime())) return null;
+    var hoje = new Date();
+    var idade = hoje.getFullYear() - nascimento.getFullYear();
+    var aindaNaoFezAniversario = (hoje.getMonth() < nascimento.getMonth()) ||
+      (hoje.getMonth() === nascimento.getMonth() && hoje.getDate() < nascimento.getDate());
+    if (aindaNaoFezAniversario) idade--;
+    return idade >= 0 && idade < 130 ? idade : null;
+  }
+
+  function carregarBancoTalentos() {
+    return apiFetch('/candidatos')
+      .then(function (res) { return res.json(); })
+      .then(function (candidatos) {
+        bancoTalentosCache = candidatos;
+        popularFiltrosBancoTalentos(candidatos);
+        aplicarFiltrosBancoTalentos();
+      });
+  }
+
+  function popularFiltrosBancoTalentos(candidatos) {
+    function opcoesDistintas(valores) {
+      var vistos = {};
+      var lista = [];
+      valores.forEach(function (v) {
+        v = (v || '').trim();
+        if (v && !vistos[v]) { vistos[v] = true; lista.push(v); }
+      });
+      lista.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+      return lista;
+    }
+
+    function preencherSelect(select, valores, textoTodos) {
+      var selecionado = select.value;
+      select.innerHTML = '<option value="">' + textoTodos + '</option>' +
+        valores.map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
+      if (valores.indexOf(selecionado) !== -1) select.value = selecionado;
+    }
+
+    var processos = [];
+    candidatos.forEach(function (c) { (c.processos || []).forEach(function (p) { processos.push(p.vaga_titulo); }); });
+    preencherSelect(bancoTalentosFiltroProcesso, opcoesDistintas(processos), 'Todos');
+    preencherSelect(bancoTalentosFiltroGenero, opcoesDistintas(candidatos.map(function (c) { return c.genero; })), 'Todos');
+    preencherSelect(bancoTalentosFiltroEstadoCivil, opcoesDistintas(candidatos.map(function (c) { return c.estado_civil; })), 'Todos');
+    preencherSelect(bancoTalentosFiltroCidade, opcoesDistintas(candidatos.map(function (c) { return c.cidade; })), 'Todas');
+  }
+
+  function aplicarFiltrosBancoTalentos() {
+    var busca = bancoTalentosBusca.value.trim().toLowerCase();
+    var processo = bancoTalentosFiltroProcesso.value;
+    var genero = bancoTalentosFiltroGenero.value;
+    var estadoCivil = bancoTalentosFiltroEstadoCivil.value;
+    var cidade = bancoTalentosFiltroCidade.value;
+    var idadeMin = bancoTalentosFiltroIdadeMin.value !== '' ? parseInt(bancoTalentosFiltroIdadeMin.value, 10) : null;
+    var idadeMax = bancoTalentosFiltroIdadeMax.value !== '' ? parseInt(bancoTalentosFiltroIdadeMax.value, 10) : null;
+
+    var filtrados = bancoTalentosCache.filter(function (c) {
+      if (busca && c.nome.toLowerCase().indexOf(busca) === -1) return false;
+      if (processo && !(c.processos || []).some(function (p) { return p.vaga_titulo === processo; })) return false;
+      if (genero && c.genero !== genero) return false;
+      if (estadoCivil && c.estado_civil !== estadoCivil) return false;
+      if (cidade && c.cidade !== cidade) return false;
+      if (idadeMin !== null || idadeMax !== null) {
+        var idade = calcularIdade(c.nascimento);
+        if (idade === null) return false;
+        if (idadeMin !== null && idade < idadeMin) return false;
+        if (idadeMax !== null && idade > idadeMax) return false;
+      }
+      return true;
+    });
+
+    renderizarBancoTalentosTabela(filtrados);
+  }
+
+  [bancoTalentosBusca, bancoTalentosFiltroIdadeMin, bancoTalentosFiltroIdadeMax].forEach(function (el) {
+    el.addEventListener('input', aplicarFiltrosBancoTalentos);
+  });
+  [bancoTalentosFiltroProcesso, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade].forEach(function (el) {
+    el.addEventListener('change', aplicarFiltrosBancoTalentos);
+  });
+
+  function renderizarBancoTalentosTabela(candidatos) {
+    if (!bancoTalentosCache.length) {
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
+      return;
+    }
+    if (!candidatos.length) {
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
+      return;
+    }
+    bancoTalentosTbody.innerHTML = candidatos.map(function (c) {
+      var processosHtml = c.processos && c.processos.length
+        ? '<div class="talent-table__processos">' + c.processos.map(function (p) { return '<span class="badge">' + escapeHtml(p.vaga_titulo) + '</span>'; }).join('') + '</div>'
+        : '<span class="talent-table__vazio">—</span>';
+      var curriculoHtml = c.tem_curriculo
+        ? '<button type="button" class="btn btn--ghost btn--small" data-baixar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '">Baixar currículo</button>'
+        : '<span class="badge">Sem anexo</span>';
+      var idade = calcularIdade(c.nascimento);
+      return '' +
+        '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos">' +
+        '  <td class="talent-table__nome">' + escapeHtml(c.nome) + '</td>' +
+        '  <td>' + (idade !== null ? idade : '—') + '</td>' +
+        '  <td>' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
+        '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
+        '  <td>' + escapeHtml(c.email) + '</td>' +
+        '  <td>' + processosHtml + '</td>' +
+        '  <td>' + curriculoHtml + '</td>' +
+        '</tr>';
+    }).join('');
+
+    bancoTalentosTbody.querySelectorAll('[data-baixar-curriculo]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        baixarCurriculoCandidato(btn.getAttribute('data-baixar-curriculo'), btn.getAttribute('data-nome-arquivo'), btn);
+      });
+    });
+  }
+
+  bancoTalentosTbody.addEventListener('dblclick', function (evt) {
+    if (evt.target.closest('[data-baixar-curriculo]')) return;
+    var tr = evt.target.closest('tr[data-candidato-id]');
+    if (!tr) return;
+    var candidato = bancoTalentosCache.find(function (c) { return String(c.id) === tr.getAttribute('data-candidato-id'); });
+    if (candidato) abrirCandidatoDetalhe(candidato);
+  });
+
+  // ---- Menu de contexto (botão direito) — opção "Histórico" ----
+  var contextMenu = document.getElementById('banco-talentos-context-menu');
+  var contextMenuCandidatoId = null;
+
+  bancoTalentosTbody.addEventListener('contextmenu', function (evt) {
+    var tr = evt.target.closest('tr[data-candidato-id]');
+    if (!tr) return;
+    evt.preventDefault();
+    contextMenuCandidatoId = tr.getAttribute('data-candidato-id');
+    abrirContextMenu(evt.clientX, evt.clientY);
+  });
+
+  pipelineBoard.addEventListener('contextmenu', function (evt) {
+    var card = evt.target.closest('.kanban-card[data-candidato-id]');
+    if (!card) return;
+    evt.preventDefault();
+    contextMenuCandidatoId = card.getAttribute('data-candidato-id');
+    abrirContextMenu(evt.clientX, evt.clientY);
+  });
+
+  function abrirContextMenu(x, y) {
+    abrirMenuFlutuante(contextMenu, x, y);
+  }
+
+  function fecharContextMenu() {
+    contextMenu.classList.remove('is-open');
+    contextMenuCandidatoId = null;
+  }
+
+  document.addEventListener('click', function (evt) {
+    if (!contextMenu.contains(evt.target)) fecharContextMenu();
+  });
+  document.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Escape') fecharContextMenu();
+  });
+  window.addEventListener('scroll', fecharContextMenu, true);
+  window.addEventListener('resize', fecharContextMenu);
+
+  document.getElementById('context-menu-item-historico').addEventListener('click', function () {
+    var id = contextMenuCandidatoId;
+    fecharContextMenu();
+    if (id) abrirHistoricoCandidatoPorId(id);
+  });
+
+  function abrirHistoricoCandidatoPorId(candidatoId) {
+    apiFetch('/candidatos/' + candidatoId)
+      .then(function (res) {
+        if (!res.ok) throw new Error('Não foi possível carregar o histórico deste candidato.');
+        return res.json();
+      })
+      .then(function (c) { abrirHistoricoCandidato(c); })
+      .catch(function (err) { alert(err.message); });
+  }
+
+  function abrirHistoricoCandidato(c) {
+    document.getElementById('candidatoHistoricoTitle').textContent = 'Histórico — ' + c.nome;
+    var el = document.getElementById('candidato-historico-lista');
+    el.innerHTML = (c.processos && c.processos.length)
+      ? c.processos.map(function (p) {
+          var statusLabel = PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual;
+          var historicoHtml = (p.historico && p.historico.length)
+            ? '<ul class="processo-card__historico">' + p.historico.map(function (h) {
+                var quem = h.alterado_por ? ' <span class="processo-card__quem">(' + escapeHtml(h.alterado_por) + ')</span>' : '';
+                return '<li><span class="processo-card__data">' + formatarDataHoraBR(h.alterado_em) + '</span> — <strong>' + escapeHtml(PIPELINE_ETAPAS_LABEL[h.status] || h.status) + '</strong>' + quem + '</li>';
+              }).join('') + '</ul>'
+            : '<p class="processo-card__vazio">Sem histórico registrado.</p>';
+          return '' +
+            '<div class="processo-card">' +
+            '  <div class="processo-card__header">' +
+            '    <strong>' + escapeHtml(p.vaga_titulo) + '</strong>' +
+            '    <span class="badge">' + escapeHtml(statusLabel) + '</span>' +
+            '  </div>' +
+            historicoHtml +
+            '</div>';
+        }).join('')
+      : '<p style="color:var(--ink-500);">Nenhuma candidatura registrada.</p>';
+    document.getElementById('candidato-historico-dialog').showModal();
+  }
+
+  document.getElementById('btn-fechar-candidato-historico').addEventListener('click', function () { document.getElementById('candidato-historico-dialog').close(); });
+  document.getElementById('btn-fechar-candidato-historico-2').addEventListener('click', function () { document.getElementById('candidato-historico-dialog').close(); });
+
+  function abrirCandidatoDetalhePorId(candidatoId) {
+    if (!candidatoId) return;
+    apiFetch('/candidatos/' + candidatoId)
+      .then(function (res) {
+        if (!res.ok) throw new Error('Não foi possível carregar os dados do candidato.');
+        return res.json();
+      })
+      .then(function (c) { abrirCandidatoDetalhe(c); })
+      .catch(function (err) { alert(err.message); });
+  }
+
+  var candidatoDetalheAtual = null;
+
+  function renderizarProcessosCandidato(c) {
+    var processosEl = document.getElementById('candidato-detalhe-processos');
+    processosEl.innerHTML = (c.processos && c.processos.length)
+      ? c.processos.map(function (p) {
+          var statusLabel = PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual;
+          var badge = '<span class="badge">' + escapeHtml(p.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
+          var vereditoLabel = ADERENCIA_VEREDITO_LABEL[p.analise_aderencia_veredito];
+          var badgeAderencia = vereditoLabel
+            ? ' <span class="badge badge--aderencia-' + p.analise_aderencia_veredito + '">' + vereditoLabel + '</span>'
+            : '';
+          var textoBotao = vereditoLabel ? 'Ver análise (IAAP)' : 'Analisar aderência com IAAP';
+          var botaoAnalise = c.tem_curriculo
+            ? ' <button type="button" class="btn btn--ghost btn--small" data-analisar-aderencia="' + p.candidatura_id + '" data-vaga-titulo="' + escapeHtml(p.vaga_titulo) + '">' + textoBotao + '</button>'
+            : '';
+          return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;">' + badge + badgeAderencia + botaoAnalise + '</div>';
+        }).join('')
+      : '<p style="color:var(--ink-500);">Nenhuma candidatura registrada.</p>';
+    processosEl.querySelectorAll('[data-analisar-aderencia]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        abrirAnaliseAderencia(btn.getAttribute('data-analisar-aderencia'), c.nome, btn.getAttribute('data-vaga-titulo'));
+      });
+    });
+  }
+
+  function abrirCandidatoDetalhe(c) {
+    document.getElementById('candidatoDetalheTitle').textContent = c.nome;
+    document.getElementById('candidato-detalhe-email').textContent = c.email;
+    document.getElementById('candidato-detalhe-telefone').textContent = c.telefone || '—';
+    document.getElementById('candidato-detalhe-cpf').textContent = c.cpf || '—';
+    document.getElementById('candidato-detalhe-nascimento').textContent = c.nascimento || '—';
+    document.getElementById('candidato-detalhe-genero').textContent = c.genero || '—';
+    document.getElementById('candidato-detalhe-pais').textContent = c.pais || '—';
+    document.getElementById('candidato-detalhe-cep').textContent = c.cep || '—';
+    document.getElementById('candidato-detalhe-cidade-estado').textContent = (c.cidade || c.estado) ? [c.cidade, c.estado].filter(Boolean).join(' - ') : '—';
+    document.getElementById('candidato-detalhe-estado-civil').textContent = c.estado_civil || '—';
+    document.getElementById('candidato-detalhe-formacao').textContent = c.formacao || '—';
+    document.getElementById('candidato-detalhe-ultimo-cargo').textContent = c.ultimo_cargo || '—';
+    document.getElementById('candidato-detalhe-criado-em').textContent = formatarDataBR(c.criado_em);
+
+    candidatoDetalheAtual = c;
+    renderizarProcessosCandidato(c);
+
+    var btnBaixar = document.getElementById('btn-baixar-curriculo-detalhe');
+    if (c.tem_curriculo) {
+      document.getElementById('candidato-detalhe-curriculo-status').textContent = 'Anexado: ' + (c.curriculo_nome_original || 'currículo');
+      btnBaixar.hidden = false;
+      btnBaixar.onclick = function () { baixarCurriculoCandidato(c.id, c.curriculo_nome_original, btnBaixar); };
+    } else {
+      document.getElementById('candidato-detalhe-curriculo-status').textContent = 'Nenhum currículo anexado.';
+      btnBaixar.hidden = true;
+      btnBaixar.onclick = null;
+    }
+
+    document.getElementById('candidato-detalhe-dialog').showModal();
+  }
+
+  document.getElementById('btn-fechar-candidato-detalhe').addEventListener('click', function () { document.getElementById('candidato-detalhe-dialog').close(); });
+  document.getElementById('btn-fechar-candidato-detalhe-2').addEventListener('click', function () { document.getElementById('candidato-detalhe-dialog').close(); });
+
+  function baixarCurriculoCandidato(candidatoId, nomeArquivo, btn) {
+    var textoOriginal = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Baixando…';
+    apiFetch('/candidatos/' + candidatoId + '/curriculo')
+      .then(function (res) {
+        if (!res.ok) throw new Error('Não foi possível baixar o currículo.');
+        return res.blob();
+      })
+      .then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = nomeArquivo || 'curriculo';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      })
+      .catch(function (err) { alert(err.message); })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = textoOriginal;
+      });
+  }
+
+  // ---- Análise de aderência de currículo com IA ----
+  var analiseAderenciaDialog = document.getElementById('analise-aderencia-dialog');
+  var analiseAderenciaSubtitulo = document.getElementById('analise-aderencia-subtitulo');
+  var analiseAderenciaConteudo = document.getElementById('analise-aderencia-conteudo');
+
+  var analiseAderenciaContexto = null; // { candidaturaId, nomeCandidato, tituloVaga } — usado pelo botão "Analisar novamente"
+
+  function abrirAnaliseAderencia(candidaturaId, nomeCandidato, tituloVaga, forcar) {
+    analiseAderenciaContexto = { candidaturaId: candidaturaId, nomeCandidato: nomeCandidato, tituloVaga: tituloVaga };
+    analiseAderenciaSubtitulo.textContent = nomeCandidato + ' × ' + tituloVaga;
+    analiseAderenciaConteudo.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (forcar ? 'Refazendo análise…' : 'Analisando currículo…');
+    if (!analiseAderenciaDialog.open) analiseAderenciaDialog.showModal();
+
+    apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia' + (forcar ? '?forcar=true' : ''), { method: 'POST' })
+      .then(function (res) {
+        if (!res.ok) {
+          return res.json().then(function (data) {
+            throw new Error(data.detail || 'Não foi possível analisar a aderência.');
+          });
+        }
+        analiseAderenciaConteudo.textContent = '';
+        var leitor = res.body.getReader();
+        var decodificador = new TextDecoder('utf-8');
+        var primeiroPedaco = true;
+        function lerProximoPedaco() {
+          return leitor.read().then(function (resultado) {
+            if (resultado.done) return;
+            if (primeiroPedaco) { analiseAderenciaConteudo.textContent = ''; primeiroPedaco = false; }
+            analiseAderenciaConteudo.textContent += decodificador.decode(resultado.value, { stream: true });
+            return lerProximoPedaco();
+          });
+        }
+        return lerProximoPedaco();
+      })
+      .then(function () {
+        // Atualiza o card do Pipeline (pode ter mudado de coluna) e o badge/
+        // botão dessa candidatura no próprio diálogo de detalhes, já que a
+        // análise pode ter acabado de ser salva/mudar de etapa agora.
+        if (pipelineVagaAtual) carregarPipeline(pipelineVagaAtual);
+        if (candidatoDetalheAtual) {
+          apiFetch('/candidatos/' + candidatoDetalheAtual.id)
+            .then(function (res) { return res.json(); })
+            .then(function (c) { candidatoDetalheAtual = c; renderizarProcessosCandidato(c); })
+            .catch(function () {});
+        }
+      })
+      .catch(function (err) {
+        analiseAderenciaConteudo.textContent = err.message;
+      });
+  }
+
+  document.getElementById('btn-fechar-analise-aderencia').addEventListener('click', function () { analiseAderenciaDialog.close(); });
+  document.getElementById('btn-fechar-analise-aderencia-2').addEventListener('click', function () { analiseAderenciaDialog.close(); });
+  document.getElementById('btn-refazer-analise-aderencia').addEventListener('click', function () {
+    if (!analiseAderenciaContexto) return;
+    abrirAnaliseAderencia(analiseAderenciaContexto.candidaturaId, analiseAderenciaContexto.nomeCandidato, analiseAderenciaContexto.tituloVaga, true);
+  });
 
   // ---- Gestão de recrutadores (somente admin) ----
   var recrutadorForm = document.getElementById('recrutador-form');
@@ -2131,11 +3207,12 @@ Vale Transporte para Boituva</textarea>
         recrutadoresList.querySelectorAll('[data-excluir-recrutador]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-excluir-recrutador');
-            if (!confirm('Excluir este usuário? Essa ação não pode ser desfeita.')) return;
-            apiFetch('/recrutadores/' + id, { method: 'DELETE' }).then(function (res) {
-              if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir usuário'); });
-              carregarRecrutadores();
-            }).catch(function (err) { alert(err.message); });
+            pedirConfirmacaoExclusao('Excluir este usuário? Essa ação não pode ser desfeita.', function () {
+              apiFetch('/recrutadores/' + id, { method: 'DELETE' }).then(function (res) {
+                if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir usuário'); });
+                carregarRecrutadores();
+              }).catch(function (err) { alert(err.message); });
+            });
           });
         });
       });

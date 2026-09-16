@@ -60,6 +60,9 @@ class VagaOut(VagaBase):
     codigo: Optional[str] = None
     criado_em: datetime
     publicado_em: Optional[datetime] = None
+    atualizado_em: Optional[datetime] = None
+    visualizacoes: int = 0
+    total_candidatos: int = 0
 
     class Config:
         from_attributes = True
@@ -148,11 +151,53 @@ class CandidatoOut(BaseModel):
     nome: str
     email: str
     cpf: str
+    estado_civil: Optional[str] = None
+    formacao: Optional[str] = None
+    ultimo_cargo: Optional[str] = None
     curriculo_nome_original: Optional[str] = None
     criado_em: datetime
 
     class Config:
         from_attributes = True
+
+
+class CandidaturaHistoricoOut(BaseModel):
+    status: str
+    alterado_em: datetime
+    alterado_por: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class ProcessoSeletivoOut(BaseModel):
+    candidatura_id: int
+    vaga_id: int
+    vaga_titulo: str
+    status_atual: str
+    historico: list[CandidaturaHistoricoOut] = []
+    analise_aderencia_veredito: Optional[str] = None
+
+
+class CandidatoBancoOut(BaseModel):
+    id: int
+    nome: str
+    telefone: Optional[str] = None
+    email: str
+    cpf: str
+    genero: Optional[str] = None
+    pais: Optional[str] = None
+    nascimento: Optional[str] = None
+    cep: Optional[str] = None
+    estado: Optional[str] = None
+    cidade: Optional[str] = None
+    estado_civil: Optional[str] = None
+    formacao: Optional[str] = None
+    ultimo_cargo: Optional[str] = None
+    criado_em: datetime
+    tem_curriculo: bool = False
+    curriculo_nome_original: Optional[str] = None
+    processos: list[ProcessoSeletivoOut] = []
 
 
 class CandidatoAuthResponse(BaseModel):
@@ -163,6 +208,9 @@ class CandidatoAuthResponse(BaseModel):
     nome: str
     candidatura_registrada: bool = False
     ja_candidatado: bool = False
+    # None = nenhum currículo foi enviado neste request; True/False = foi
+    # enviado e se conseguimos salvá-lo de fato.
+    curriculo_recebido: Optional[bool] = None
 
 
 class CandidaturaCreate(BaseModel):
@@ -184,6 +232,7 @@ class CandidaturaOut(BaseModel):
     candidato_nome: Optional[str] = None
     candidato_email: Optional[str] = None
     candidato_telefone: Optional[str] = None
+    analise_aderencia_veredito: Optional[str] = None
 
     class Config:
         from_attributes = True

@@ -13,3 +13,11 @@ ldap3
 # numa versão recente — 0.0.9 já estava instalada no servidor, atualizada
 # para 0.0.32 por precaução ao investigar o parsing de formulário.
 python-multipart>=0.0.10
+# Cliente HTTP para chamar o Ollama (geração de descrição de cargo com IA em
+# Perfis de Vaga) — já vinha instalado como dependência transitiva, fixado
+# aqui explicitamente por ser usado diretamente pelo nosso código agora.
+httpx
+# Extração de texto de currículo (PDF/DOCX) para a análise de aderência com IA
+# em Pipeline/Banco de Talentos.
+pypdf
+docx2txt

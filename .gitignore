@@ -7,6 +7,9 @@ backend/SENHA_INICIAL_RECRUTADOR.txt
 # Currículos enviados por candidatos — dados pessoais, nunca versionar
 backend/storage/curriculos/
 
+# Backups locais do banco (podem conter dados pessoais de candidatos)
+backend/backups/
+
 # Python
 __pycache__/
 *.pyc

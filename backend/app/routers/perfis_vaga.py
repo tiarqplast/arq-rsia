@@ -1,12 +1,77 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..ia_utils import gerar_stream_ollama
 from ..models import PerfilVaga, Recrutador
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
 from ..security import get_recrutador_atual
 
 router = APIRouter(prefix="/api/perfis-vaga", tags=["perfis-vaga"])
+
+
+class GerarDescricaoRequest(BaseModel):
+    titulo: str
+
+
+def _montar_prompt_descricao(titulo: str) -> str:
+    """Template estruturado (3 seções) fornecido pelo usuário — substituiu a
+    versão anterior (descrição curta de 2-3 frases + exemplos few-shot dos
+    perfis já cadastrados). Essa nova versão é deliberadamente genérica/de
+    mercado ("não invente informações específicas de uma empresa"), então os
+    exemplos few-shot da Arqplast foram removidos — eram um recurso da
+    abordagem antiga, incompatível com o objetivo aqui de descrever o cargo
+    como ele é entendido no mercado em geral, não só nesta empresa.
+    Originalmente tinha uma 5ª seção ("Resumo do perfil ideal"), removida a
+    pedido do usuário por ser redundante com "Perfil da vaga". Depois a
+    seção "Conhecimentos desejáveis" também foi removida — o formulário de
+    Perfil de Vaga já tem campos próprios para isso ("Requisitos
+    indispensáveis"/"Requisitos desejáveis"), então esse conteúdo não deve
+    ser gerado dentro do campo Descrição, para não duplicar."""
+    return (
+        "Você é um especialista em Recursos Humanos e descrição de cargos. "
+        f"Analise o cargo de {titulo} e crie uma descrição simples, objetiva "
+        "e profissional, organizada exatamente nestas seções:\n\n"
+        "O que é a vaga: explique de forma clara qual é a função desse "
+        "profissional dentro de uma empresa, qual é o principal objetivo do "
+        "cargo e em que tipo de atividade ele normalmente atua.\n"
+        "Principais atividades: liste de 5 a 8 atividades comuns e "
+        "relevantes desse cargo.\n"
+        "Perfil da vaga: descreva qual tipo de profissional costuma se "
+        "encaixar melhor nessa função, considerando nível de experiência, "
+        "conhecimentos técnicos, características comportamentais, "
+        "capacidade de organização, comunicação, autonomia e relacionamento "
+        "com equipe, clientes ou outras áreas.\n\n"
+        "Regras: use linguagem simples e profissional; seja direto e "
+        "objetivo; não crie uma descrição excessivamente longa; não invente "
+        "informações específicas de uma empresa; adapte o conteúdo ao nível "
+        "e à natureza do cargo; evite requisitos exagerados ou "
+        "incompatíveis com a função; caso o cargo tenha diferentes "
+        "interpretações no mercado, utilize a versão mais comum e sinalize "
+        "isso brevemente.\n\n"
+        "Entregue a resposta de forma clara, organizada e fácil de "
+        "entender. Comece direto pela seção 'O que é a vaga' — não repita "
+        "o nome do cargo como título antes disso. Não use formatação "
+        "markdown (sem **negrito**, sem #, sem asteriscos) — escreva em "
+        "texto simples, com o nome de cada seção seguido de dois-pontos, e "
+        "use um travessão (-) por item nas listas."
+    )
+
+
+@router.post("/gerar-descricao")
+def gerar_descricao_com_ia(
+    payload: GerarDescricaoRequest,
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    titulo = payload.titulo.strip()
+    if not titulo:
+        raise HTTPException(status_code=400, detail="Informe o título do cargo antes de gerar a descrição.")
+
+    prompt = _montar_prompt_descricao(titulo)
+    # num_predict maior que o padrão — o template (3 seções: o que é a vaga,
+    # atividades, perfil) gera uma resposta mais longa que uma descrição curta.
+    return gerar_stream_ollama(prompt, num_ctx=2048, num_predict=900, log_prefix="perfis_vaga.gerar-descricao")
 
 
 @router.get("", response_model=list[PerfilVagaOut])

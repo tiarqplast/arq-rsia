@@ -237,7 +237,8 @@
   .filter-chip--active{background:var(--brand);color:#fff;border-color:var(--brand);}
 
   .job-list{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;}
-  .job-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.3rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:0.9rem;}
+  .job-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.3rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:0.9rem;transition:box-shadow .4s ease, border-color .4s ease;}
+  .job-card--destacado{border-color:var(--brand-2);box-shadow:0 0 0 4px rgba(26,127,196,0.22), var(--shadow);}
   .job-card__main{display:flex;gap:0.9rem;align-items:flex-start;min-width:0;}
   .job-card__mark{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;}
   .job-card__mark svg{width:20px;height:20px;}
@@ -298,8 +299,8 @@
     box-shadow:0 30px 70px rgba(4,15,26,0.35);
     width:100%;
     max-width:900px;
-    max-height:calc(100vh - 3rem);
-    padding:1rem 1.5rem 0.9rem;
+    max-height:calc(100vh - 2.4rem);
+    padding:0.9rem 1.6rem 0.8rem;
     position:relative;
     overflow-y:auto;
     /* Sem scrollbar-gutter aqui de propósito: o formulário foi compactado
@@ -330,21 +331,21 @@
     z-index:1;
   }
   .auth-modal__close:hover{background:var(--border);}
-  .auth-modal h2{font-size:1.15rem;text-align:center;margin-bottom:0.25rem;}
+  .auth-modal h2{font-size:1.1rem;text-align:center;margin-bottom:0.45rem;}
   .auth-msg{border-radius:var(--radius-sm);padding:0.65rem 0.85rem;font-size:0.85rem;margin-bottom:0.9rem;}
   .auth-msg--erro{background:rgba(192,57,43,0.1);color:#c0392b;border:1px solid rgba(192,57,43,0.35);}
   .auth-msg--sucesso{background:rgba(111,180,69,0.14);color:var(--leaf-dark);border:1px solid rgba(111,180,69,0.4);}
   #auth-screen-sucesso{text-align:center;padding:1rem 0 0.5rem;}
   .auth-sucesso-msg{color:var(--text-muted);font-size:0.92rem;margin:0.9rem 0 1.4rem;line-height:1.5;}
-  .job-pill{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.35rem 0.8rem;margin-bottom:0.5rem;}
-  .job-pill__label{display:block;font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.15rem;}
-  .job-pill__title{font-weight:700;font-size:0.92rem;}
+  .job-pill{border:1px solid rgba(111,180,69,0.45);background:rgba(111,180,69,0.14);border-radius:var(--radius-sm);padding:0.5rem 0.85rem;margin-bottom:0.5rem;line-height:1.3;}
+  .job-pill__label{display:block;font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--leaf-dark);margin-bottom:0.1rem;}
+  .job-pill__title{font-weight:700;font-size:0.95rem;color:var(--text);}
   .job-pill__loc{display:flex;align-items:center;gap:0.3rem;font-size:0.8rem;color:var(--text-muted);margin-top:0.1rem;}
-  .auth-field{margin-bottom:0.5rem;}
-  .auth-field label{display:block;font-size:0.8rem;font-weight:600;margin-bottom:0.2rem;}
-  .auth-field input,.auth-field select{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.42rem 0.65rem;font-size:0.9rem;color:var(--text);background:var(--surface);}
-  .auth-field small{display:block;margin-top:0.1rem;font-size:0.72rem;color:var(--text-muted);}
-  .file-upload{display:flex;align-items:center;gap:0.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.3rem;background:var(--surface);}
+  .auth-field{margin-bottom:0.6rem;}
+  .auth-field label{display:block;font-size:0.8rem;font-weight:600;margin-bottom:0.25rem;}
+  .auth-field input,.auth-field select{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.4rem 0.65rem;font-size:0.9rem;color:var(--text);background:var(--surface);}
+  .auth-field small{display:block;margin-top:0.15rem;font-size:0.72rem;color:var(--text-muted);}
+  .file-upload{display:flex;align-items:center;gap:0.55rem;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.22rem;background:var(--surface);}
   /* Seletor com 2 classes de propósito — precisa vencer a especificidade de
      ".auth-field input" (classe+tag), senão esse input "escondido" herda
      width:100% dali e estoura a largura do modal (rolagem horizontal). */
@@ -355,12 +356,12 @@
   .file-upload__name{font-size:0.8rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
   .file-upload.has-file .file-upload__name{color:var(--text);font-weight:600;}
   .file-upload.has-file{border-color:var(--leaf);}
-  .auth-row{display:flex;gap:0.8rem;}
+  .auth-row{display:flex;gap:0.9rem;}
   .auth-row .auth-field{flex:1;min-width:0;}
   .auth-submit{width:100%;justify-content:center;font-size:0.96rem;padding:0.6rem;}
   .auth-submit:disabled{opacity:0.65;cursor:not-allowed;}
-  .auth-terms{font-size:0.75rem;color:var(--text-muted);margin:0.45rem 0 0.55rem;}
-  .auth-terms ul{list-style:disc;padding-left:1.1rem;margin-top:0.3rem;}
+  .auth-terms{font-size:0.75rem;color:var(--text-muted);margin:0.3rem 0 0.6rem;}
+  .auth-terms ul{list-style:disc;padding-left:1.1rem;margin-top:0.25rem;}
   .auth-terms li{margin-bottom:0.15rem;}
   .auth-screen{display:none;}
   .auth-screen.is-active{display:block;}
@@ -573,21 +574,21 @@
           <div class="auth-row">
             <div class="auth-field">
               <label for="auth-signup-cpf">Seu CPF *</label>
-              <input id="auth-signup-cpf" type="text" placeholder="000.000.000-00" required>
+              <input id="auth-signup-cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" required>
             </div>
             <div class="auth-field">
               <label for="auth-signup-nasc">Data de Nascimento *</label>
-              <input id="auth-signup-nasc" type="text" placeholder="dd/mm/aaaa" required>
+              <input id="auth-signup-nasc" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" required>
             </div>
           </div>
           <div class="auth-row">
             <div class="auth-field">
               <label for="auth-signup-tel">Telefone Celular *</label>
-              <input id="auth-signup-tel" type="text" placeholder="(00) 00000-0000" required>
+              <input id="auth-signup-tel" type="text" inputmode="numeric" placeholder="(00) 00000-0000" maxlength="15" required>
             </div>
             <div class="auth-field">
               <label for="auth-signup-cep">CEP</label>
-              <input id="auth-signup-cep" type="text" placeholder="00000-000">
+              <input id="auth-signup-cep" type="text" inputmode="numeric" placeholder="00000-000" maxlength="9">
               <small>Não sabe? <a href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Consultar nos Correios.</a></small>
             </div>
           </div>
@@ -617,6 +618,38 @@
           <div class="auth-field">
             <label for="auth-signup-email2">Repita seu e-mail *</label>
             <input id="auth-signup-email2" type="email" required>
+          </div>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-estado-civil">Estado civil</label>
+              <select id="auth-signup-estado-civil">
+                <option value="">Selecione</option>
+                <option>Solteiro(a)</option>
+                <option>Casado(a)</option>
+                <option>União estável</option>
+                <option>Divorciado(a)</option>
+                <option>Viúvo(a)</option>
+                <option>Prefiro não informar</option>
+              </select>
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-formacao">Formação</label>
+              <select id="auth-signup-formacao">
+                <option value="">Selecione</option>
+                <option>Ensino Fundamental</option>
+                <option>Ensino Médio</option>
+                <option>Ensino Técnico</option>
+                <option>Ensino Superior incompleto</option>
+                <option>Ensino Superior completo</option>
+                <option>Pós-graduação</option>
+                <option>Mestrado</option>
+                <option>Doutorado</option>
+              </select>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label for="auth-signup-ultimo-cargo">Último cargo</label>
+            <input id="auth-signup-ultimo-cargo" type="text" placeholder="Ex.: Auxiliar de Logística">
           </div>
           <div class="auth-field">
             <label for="auth-signup-curriculo">Anexar currículo</label>
@@ -786,7 +819,7 @@
         var style = AREA_STYLE[v.area] || DEFAULT_STYLE;
         var loc = v.localizacao || 'Boituva - SP';
         return '' +
-          '<article class="job-card reveal" style="transition-delay:' + ((i % 4) * 80) + 'ms;">' +
+          '<article class="job-card reveal" data-vaga-id="' + v.id + '" style="transition-delay:' + ((i % 4) * 80) + 'ms;">' +
           '  <div class="job-card__main">' +
           '    <div class="job-card__mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + style.stroke + '" stroke-width="2">' + style.icon + '</svg></div>' +
           '    <div class="job-card__body">' +
@@ -821,10 +854,27 @@
           if (statUnidades) statUnidades.textContent = Object.keys(localizacoes).length || 1;
           renderFiltros();
           renderVagas();
+          aplicarDeepLinkVaga();
         })
         .catch(function (err) {
           jobList.innerHTML = '<p class="job-card__desc">Não foi possível carregar as vagas agora (' + escapeHtml(err.message) + '). Verifique se a API está rodando em ' + escapeHtml(API_BASE) + '.</p>';
         });
+    }
+
+    // Link direto para uma vaga específica (ex.: vagas.html?vaga=5), usado
+    // pelo botão "Divulgar" do painel do recrutador — rola até o card e
+    // destaca por alguns segundos, sem depender de nenhum filtro de área
+    // estar ativo (a lista já mostra todas as vagas por padrão no carregamento).
+    function aplicarDeepLinkVaga() {
+      var vagaId = new URLSearchParams(window.location.search).get('vaga');
+      if (!vagaId) return;
+      var el = jobList.querySelector('.job-card[data-vaga-id="' + vagaId + '"]');
+      if (!el) return;
+      setTimeout(function () {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('job-card--destacado');
+        setTimeout(function () { el.classList.remove('job-card--destacado'); }, 3000);
+      }, 300);
     }
 
     carregarVagas();
@@ -834,6 +884,36 @@
   var authOverlay = document.getElementById('auth-overlay');
   var authApiBase = window.location.protocol + '//' + window.location.hostname + ':8001/api';
   var authVagaId = null;
+
+  // Máscaras de preenchimento — formata o valor conforme o usuário digita,
+  // em vez de deixar o campo livre (só os dígitos entram, a pontuação é
+  // toda automática).
+  function aplicarMascara(valor, padrao) {
+    var digitos = valor.replace(/\D/g, '');
+    var resultado = '';
+    var di = 0;
+    for (var i = 0; i < padrao.length && di < digitos.length; i++) {
+      if (padrao.charAt(i) === '0') {
+        resultado += digitos.charAt(di);
+        di++;
+      } else {
+        resultado += padrao.charAt(i);
+      }
+    }
+    return resultado;
+  }
+
+  function mascarar(id, padrao) {
+    var input = document.getElementById(id);
+    input.addEventListener('input', function () {
+      input.value = aplicarMascara(input.value, padrao);
+    });
+  }
+
+  mascarar('auth-signup-cpf', '000.000.000-00');
+  mascarar('auth-signup-nasc', '00/00/0000');
+  mascarar('auth-signup-tel', '(00) 00000-0000');
+  mascarar('auth-signup-cep', '00000-000');
 
   var inputCurriculo = document.getElementById('auth-signup-curriculo');
   var fileUploadCurriculo = document.getElementById('file-upload-curriculo');
@@ -854,6 +934,12 @@
     authOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     showAuthScreen('signup');
+    if (authVagaId) {
+      // Registra a visualização (clique em "Candidatar-se") — sem bloquear a
+      // abertura do modal e sem tratamento de erro visível ao candidato, já
+      // que é só um contador auxiliar para o recrutador.
+      fetch(authApiBase + '/vagas/' + authVagaId + '/visualizar', { method: 'POST' }).catch(function () {});
+    }
   }
 
   function closeAuthModal() {
@@ -884,10 +970,15 @@
   }
 
   function mensagemCandidatura(job, resp) {
-    if (!authVagaId) return 'Cadastro concluído — você já pode fechar esta janela.';
-    if (resp.candidatura_registrada) return 'Sua candidatura para "' + job + '" foi registrada com sucesso.';
-    if (resp.ja_candidatado) return 'Você já havia se candidatado para "' + job + '" anteriormente.';
-    return 'Cadastro concluído — você já pode fechar esta janela.';
+    var base;
+    if (!authVagaId) base = 'Cadastro concluído — você já pode fechar esta janela.';
+    else if (resp.candidatura_registrada) base = 'Sua candidatura para "' + job + '" foi registrada com sucesso.';
+    else if (resp.ja_candidatado) base = 'Você já havia se candidatado para "' + job + '" anteriormente.';
+    else base = 'Cadastro concluído — você já pode fechar esta janela.';
+    if (resp.curriculo_recebido === false) {
+      base += ' Porém não conseguimos processar o arquivo do currículo enviado — tente se candidatar novamente e reanexá-lo.';
+    }
+    return base;
   }
 
   function submitAuthForm(evt) {
@@ -911,6 +1002,9 @@
     fd.append('cep', document.getElementById('auth-signup-cep').value.trim());
     fd.append('estado', document.getElementById('auth-signup-estado').value);
     fd.append('cidade', document.getElementById('auth-signup-cidade').value);
+    fd.append('estado_civil', document.getElementById('auth-signup-estado-civil').value);
+    fd.append('formacao', document.getElementById('auth-signup-formacao').value);
+    fd.append('ultimo_cargo', document.getElementById('auth-signup-ultimo-cargo').value.trim());
     if (vagaId) fd.append('vaga_id', vagaId);
     var arquivo = document.getElementById('auth-signup-curriculo').files[0];
     if (arquivo) fd.append('curriculo', arquivo);

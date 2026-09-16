@@ -50,6 +50,13 @@ class Vaga(Base):
     # Preenchido automaticamente na primeira vez que o status vira "publicada"
     # (ver routers/vagas.py) — não é reescrito em publicações seguintes.
     publicado_em = Column(DateTime, nullable=True)
+    # Preenchido a cada PUT /api/vagas/{id} — nulo enquanto a vaga nunca foi
+    # editada depois de criada.
+    atualizado_em = Column(DateTime, nullable=True)
+    # Incrementado a cada clique em "Candidatar-se" no site público (ver
+    # POST /api/vagas/{id}/visualizar) — contador simples, sem deduplicação
+    # por visitante/IP.
+    visualizacoes = Column(Integer, nullable=False, default=0)
 
 
 def gerar_codigo_vaga(vaga: Vaga) -> str:
@@ -105,6 +112,9 @@ class Candidato(Base):
     cep = Column(String, nullable=True)
     estado = Column(String, nullable=True)
     cidade = Column(String, nullable=True)
+    estado_civil = Column(String, nullable=True)
+    formacao = Column(String, nullable=True)
+    ultimo_cargo = Column(String, nullable=True)
     # Currículo anexado no formulário de candidatura (opcional). `curriculo_arquivo`
     # é o nome do arquivo salvo em disco (backend/storage/curriculos/), já
     # renomeado para evitar colisão; `curriculo_nome_original` é o nome exibido
@@ -119,6 +129,7 @@ class Candidato(Base):
 # ser alcançado a partir de qualquer etapa.
 STATUS_CANDIDATURA_VALIDOS = [
     "inscritos",
+    "analisados_iaap",
     "analisados",
     "entrevista",
     "proposta",
@@ -138,3 +149,28 @@ class Candidatura(Base):
     vaga_id = Column(Integer, ForeignKey("vagas.id"), nullable=False, index=True)
     status = Column(String, nullable=False, default="inscritos")
     criado_em = Column(DateTime, default=datetime.utcnow)
+    # Análise de aderência do currículo x vaga, gerada pelo botão "Analisar
+    # aderência com IAAP" — guardada para poder ser consultada depois sem
+    # precisar rodar a IA de novo (ver routers/candidaturas.py).
+    analise_aderencia_texto = Column(String, nullable=True)
+    # Classificação extraída da própria resposta da IA: "aderente" | "parcial"
+    # | "nao_aderente" | "indefinido" — usada para colorir o badge no card do
+    # Pipeline (verde/laranja/vermelho).
+    analise_aderencia_veredito = Column(String, nullable=True)
+    analise_aderencia_em = Column(DateTime, nullable=True)
+
+
+class CandidaturaHistorico(Base):
+    """Um registro por mudança de etapa de uma candidatura (data/hora +
+    quem alterou) — a primeira entrada é criada junto com a própria
+    candidatura, com status inicial "inscritos"."""
+
+    __tablename__ = "candidaturas_historico"
+
+    id = Column(Integer, primary_key=True, index=True)
+    candidatura_id = Column(Integer, ForeignKey("candidaturas.id"), nullable=False, index=True)
+    status = Column(String, nullable=False)
+    alterado_em = Column(DateTime, default=datetime.utcnow)
+    # Nome do recrutador que moveu a etapa; nulo quando o próprio candidato
+    # gerou o registro inicial (candidatura recém-criada).
+    alterado_por = Column(String, nullable=True)

@@ -10,9 +10,17 @@ from sqlalchemy.orm import Session
 
 from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, CURRICULOS_DIR
 from ..database import get_db
-from ..models import Candidato, Candidatura, Recrutador, Vaga
-from ..schemas import CandidatoAuthResponse, CandidatoLogin, CandidatoOut
+from ..models import Candidato, Candidatura, CandidaturaHistorico, Recrutador, Vaga
+from ..schemas import (
+    CandidatoAuthResponse,
+    CandidatoBancoOut,
+    CandidatoLogin,
+    CandidatoOut,
+    CandidaturaHistoricoOut,
+    ProcessoSeletivoOut,
+)
 from ..security import criar_token_candidato, get_candidato_atual, get_recrutador_atual, verificar_senha
+from .candidaturas import registrar_historico
 from .vagas import STATUS_PUBLICO_PADRAO
 
 router = APIRouter(prefix="/api/candidatos", tags=["candidatos"])
@@ -35,14 +43,23 @@ def _registrar_candidatura_se_pedido(db: Session, candidato: Candidato, vaga_id:
     if existente:
         return False, True
 
-    db.add(Candidatura(candidato_id=candidato.id, vaga_id=vaga_id))
+    candidatura = Candidatura(candidato_id=candidato.id, vaga_id=vaga_id)
+    db.add(candidatura)
     db.commit()
+    db.refresh(candidatura)
+    registrar_historico(db, candidatura.id, candidatura.status)
     return True, False
 
 
-def _salvar_curriculo(candidato: Candidato, arquivo: UploadFile, db: Session) -> None:
+def _salvar_curriculo(candidato: Candidato, arquivo: UploadFile, db: Session) -> bool:
+    """Retorna True se o currículo foi de fato salvo. Levanta HTTPException
+    para os casos "o candidato claramente errou" (formato/tamanho); para o
+    caso raro de um arquivo com nome válido mas conteúdo vazio, não bloqueia
+    a candidatura (o candidato não deve ficar sem poder se candidatar por
+    causa disso) — só registra no log e sinaliza False para o chamador."""
     nome_original = arquivo.filename or "curriculo"
     ext = os.path.splitext(nome_original)[1].lower()
+    print(f"[candidatos] recebendo curriculo: filename={nome_original!r} content_type={arquivo.content_type!r}")
     if ext not in CURRICULO_EXTENSOES_PERMITIDAS:
         raise HTTPException(
             status_code=400,
@@ -50,10 +67,12 @@ def _salvar_curriculo(candidato: Candidato, arquivo: UploadFile, db: Session) ->
         )
 
     conteudo = arquivo.file.read()
+    print(f"[candidatos] curriculo lido: {len(conteudo)} bytes")
     if len(conteudo) > CURRICULO_TAMANHO_MAXIMO:
         raise HTTPException(status_code=400, detail="O currículo deve ter no máximo 5 MB.")
     if not conteudo:
-        return
+        print(f"[candidatos] AVISO: curriculo '{nome_original}' chegou com 0 bytes — não foi salvo (candidato {candidato.id})")
+        return False
 
     nome_salvo = f"{uuid.uuid4().hex}{ext}"
     caminho = os.path.join(CURRICULOS_DIR, nome_salvo)
@@ -70,6 +89,8 @@ def _salvar_curriculo(candidato: Candidato, arquivo: UploadFile, db: Session) ->
         if os.path.exists(caminho_antigo):
             os.remove(caminho_antigo)
 
+    return True
+
 
 @router.post("/cadastro", response_model=CandidatoAuthResponse, status_code=201)
 def cadastro(
@@ -83,6 +104,9 @@ def cadastro(
     cep: Optional[str] = Form(None),
     estado: Optional[str] = Form(None),
     cidade: Optional[str] = Form(None),
+    estado_civil: Optional[str] = Form(None),
+    formacao: Optional[str] = Form(None),
+    ultimo_cargo: Optional[str] = Form(None),
     vaga_id: Optional[int] = Form(None),
     curriculo: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
@@ -109,6 +133,9 @@ def cadastro(
             candidato.cep = cep
             candidato.estado = estado
             candidato.cidade = cidade
+            candidato.estado_civil = estado_civil
+            candidato.formacao = formacao
+            candidato.ultimo_cargo = ultimo_cargo
             db.commit()
         else:
             candidato = Candidato(
@@ -122,6 +149,9 @@ def cadastro(
                 cep=cep,
                 estado=estado,
                 cidade=cidade,
+                estado_civil=estado_civil,
+                formacao=formacao,
+                ultimo_cargo=ultimo_cargo,
             )
             db.add(candidato)
             db.commit()
@@ -133,11 +163,19 @@ def cadastro(
             detail="Este e-mail ou CPF já está associado a outro cadastro — confira os dados informados.",
         )
 
+    curriculo_recebido = None
     if curriculo is not None and curriculo.filename:
-        _salvar_curriculo(candidato, curriculo, db)
+        curriculo_recebido = _salvar_curriculo(candidato, curriculo, db)
+    else:
+        print(f"[candidatos] cadastro sem currículo anexado (candidato {candidato.id}) — curriculo={curriculo!r}")
 
     registrada, ja_existia = _registrar_candidatura_se_pedido(db, candidato, vaga_id)
-    return CandidatoAuthResponse(nome=candidato.nome, candidatura_registrada=registrada, ja_candidatado=ja_existia)
+    return CandidatoAuthResponse(
+        nome=candidato.nome,
+        candidatura_registrada=registrada,
+        ja_candidatado=ja_existia,
+        curriculo_recebido=curriculo_recebido,
+    )
 
 
 @router.post("/login", response_model=CandidatoAuthResponse)
@@ -160,6 +198,94 @@ def login(payload: CandidatoLogin, db: Session = Depends(get_db)):
 @router.get("/me", response_model=CandidatoOut)
 def me(candidato: Candidato = Depends(get_candidato_atual)):
     return candidato
+
+
+def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) -> dict:
+    """Monta, por candidato, a lista de processos seletivos (um por vaga à
+    qual se candidatou) com o histórico completo de mudança de etapa de
+    cada um (data/hora + quem alterou)."""
+    query = db.query(Candidatura, Vaga).join(Vaga, Candidatura.vaga_id == Vaga.id)
+    if candidato_ids is not None:
+        query = query.filter(Candidatura.candidato_id.in_(candidato_ids))
+    candidaturas = query.order_by(Candidatura.id).all()
+
+    candidatura_ids = [candidatura.id for candidatura, _ in candidaturas]
+    historico_por_candidatura: dict = {}
+    if candidatura_ids:
+        historico_rows = (
+            db.query(CandidaturaHistorico)
+            .filter(CandidaturaHistorico.candidatura_id.in_(candidatura_ids))
+            .order_by(CandidaturaHistorico.alterado_em)
+            .all()
+        )
+        for h in historico_rows:
+            historico_por_candidatura.setdefault(h.candidatura_id, []).append(
+                CandidaturaHistoricoOut(status=h.status, alterado_em=h.alterado_em, alterado_por=h.alterado_por)
+            )
+
+    resultado: dict = {}
+    for candidatura, vaga in candidaturas:
+        resultado.setdefault(candidatura.candidato_id, []).append(
+            ProcessoSeletivoOut(
+                candidatura_id=candidatura.id,
+                vaga_id=vaga.id,
+                vaga_titulo=vaga.titulo,
+                status_atual=candidatura.status,
+                historico=historico_por_candidatura.get(candidatura.id, []),
+                analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
+            )
+        )
+    return resultado
+
+
+def _montar_candidato_banco(candidato: Candidato, processos: list) -> CandidatoBancoOut:
+    return CandidatoBancoOut(
+        id=candidato.id,
+        nome=candidato.nome,
+        telefone=candidato.telefone,
+        email=candidato.email,
+        cpf=candidato.cpf,
+        genero=candidato.genero,
+        pais=candidato.pais,
+        nascimento=candidato.nascimento,
+        cep=candidato.cep,
+        estado=candidato.estado,
+        cidade=candidato.cidade,
+        estado_civil=candidato.estado_civil,
+        formacao=candidato.formacao,
+        ultimo_cargo=candidato.ultimo_cargo,
+        criado_em=candidato.criado_em,
+        tem_curriculo=bool(candidato.curriculo_arquivo),
+        curriculo_nome_original=candidato.curriculo_nome_original,
+        processos=processos,
+    )
+
+
+@router.get("", response_model=list[CandidatoBancoOut])
+def listar_banco_talentos(
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    """Banco de talentos: todo candidato que já se cadastrou pelo site,
+    com os processos seletivos aos quais concorreu."""
+    candidatos = db.query(Candidato).order_by(Candidato.id.desc()).all()
+    processos_por_candidato = _processos_por_candidato(db)
+    return [_montar_candidato_banco(c, processos_por_candidato.get(c.id, [])) for c in candidatos]
+
+
+@router.get("/{candidato_id}", response_model=CandidatoBancoOut)
+def obter_candidato_banco(
+    candidato_id: int,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    """Dados completos de um único candidato — usado pelo modal de detalhe
+    (Banco de Talentos e cartões do Pipeline de Contratações)."""
+    candidato = db.get(Candidato, candidato_id)
+    if not candidato:
+        raise HTTPException(status_code=404, detail="Candidato não encontrado")
+    processos = _processos_por_candidato(db, [candidato_id]).get(candidato_id, [])
+    return _montar_candidato_banco(candidato, processos)
 
 
 @router.get("/{candidato_id}/curriculo")

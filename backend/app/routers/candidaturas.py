@@ -1,15 +1,58 @@
+import os
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from ..database import get_db
-from ..models import STATUS_CANDIDATURA_VALIDOS, Candidato, Candidatura, Recrutador, Vaga
+from ..config import CURRICULOS_DIR
+from ..database import SessionLocal, get_db
+from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama
+from ..models import STATUS_CANDIDATURA_VALIDOS, Candidato, Candidatura, CandidaturaHistorico, Recrutador, Vaga
 from ..schemas import CandidaturaCreate, CandidaturaOut, CandidaturaUpdate
 from ..security import get_candidato_atual, get_recrutador_atual
 from .vagas import STATUS_PUBLICO_PADRAO
 
 router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
+
+# Sequência principal do funil (exclui "reprovado", que é um estado terminal
+# alcançável a partir de qualquer etapa, não faz parte da progressão linear).
+_SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s != "reprovado"]
+
+
+def _validar_transicao_status(status_atual: str, status_novo: str) -> None:
+    """Garante que a mudança de etapa no Pipeline segue o funil na ordem —
+    sem pular etapas, sem voltar para "inscritos" e sem sair de "reprovado"
+    (estado terminal). "reprovado" pode ser alcançado a partir de qualquer
+    etapa ativa (reprovação pode acontecer a qualquer momento do processo)."""
+    if status_novo == status_atual:
+        return
+    if status_atual == "reprovado":
+        raise HTTPException(status_code=400, detail="Candidato reprovado não pode ser movido para outra etapa.")
+    if status_novo == "reprovado":
+        return
+    if status_novo == "inscritos":
+        raise HTTPException(status_code=400, detail="Não é possível retornar um candidato para a etapa Inscritos.")
+    try:
+        idx_atual = _SEQUENCIA_PRINCIPAL.index(status_atual)
+        idx_novo = _SEQUENCIA_PRINCIPAL.index(status_novo)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Status inválido.")
+    if idx_novo != idx_atual + 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Não é possível pular etapas — o candidato precisa seguir a sequência do funil.",
+        )
+
+
+def registrar_historico(db: Session, candidatura_id: int, status: str, alterado_por: Optional[str] = None) -> None:
+    """Registra uma entrada no histórico de etapas — chamada tanto na criação
+    da candidatura (status inicial "inscritos", alterado_por=None) quanto em
+    toda mudança de status feita por um recrutador (alterado_por=nome dele)."""
+    db.add(CandidaturaHistorico(candidatura_id=candidatura_id, status=status, alterado_por=alterado_por))
+    db.commit()
 
 
 def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> CandidaturaOut:
@@ -22,6 +65,7 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_nome=candidato.nome,
         candidato_email=candidato.email,
         candidato_telefone=candidato.telefone,
+        analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
     )
 
 
@@ -47,6 +91,7 @@ def candidatar(
     db.add(candidatura)
     db.commit()
     db.refresh(candidatura)
+    registrar_historico(db, candidatura.id, candidatura.status)
     return candidatura
 
 
@@ -81,7 +126,7 @@ def atualizar_status_candidatura(
     candidatura_id: int,
     payload: CandidaturaUpdate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    recrutador: Recrutador = Depends(get_recrutador_atual),
 ):
     candidatura = db.get(Candidatura, candidatura_id)
     if not candidatura:
@@ -91,11 +136,152 @@ def atualizar_status_candidatura(
             status_code=400,
             detail="Status inválido — valores aceitos: " + ", ".join(STATUS_CANDIDATURA_VALIDOS),
         )
+    _validar_transicao_status(candidatura.status, payload.status)
+    status_mudou = candidatura.status != payload.status
     candidatura.status = payload.status
     db.commit()
     db.refresh(candidatura)
+    if status_mudou:
+        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
     candidato = db.get(Candidato, candidatura.candidato_id)
     return _com_candidato(candidatura, candidato)
+
+
+def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
+    """Prompt enxuto de propósito (mesma lição do IAAP: este servidor Ollama,
+    sem GPU, é sensível ao tamanho do prompt) — usa só título e os dois
+    campos de requisitos da vaga, não a descrição inteira."""
+    return (
+        "Você é um especialista em Recursos Humanos. Compare o currículo "
+        f"abaixo com os requisitos da vaga de {vaga.titulo} e responda em "
+        "texto simples, sem formatação markdown (sem **negrito**, sem #, "
+        "sem asteriscos), organizado exatamente nestas seções:\n\n"
+        "Veredito: uma linha curta dizendo se o candidato é aderente, "
+        "parcialmente aderente ou não aderente aos requisitos da vaga, com "
+        "uma frase de justificativa.\n"
+        "Pontos fortes: liste itens do currículo que atendem aos requisitos "
+        "da vaga.\n"
+        "Pontos de atenção: liste requisitos da vaga que o currículo não "
+        "comprova ou contraria (ex.: escolaridade abaixo do exigido, falta "
+        "de experiência pedida).\n"
+        "Resumo prático: um parágrafo curto com a recomendação objetiva "
+        "para o recrutador.\n\n"
+        f"Requisitos indispensáveis da vaga:\n{vaga.requisitos_indispensaveis or '(não informado)'}\n\n"
+        f"Requisitos desejáveis da vaga:\n{vaga.requisitos_desejaveis or '(não informado)'}\n\n"
+        f"Currículo do candidato:\n{texto_curriculo}\n\n"
+        "Responda direto pela seção 'Veredito' — sem saudação, sem "
+        "introdução. Use um travessão (-) por item nas listas."
+    )
+
+
+def _classificar_aderencia(texto: str) -> str:
+    """Extrai uma classificação simples ('aderente'/'parcial'/'nao_aderente')
+    da primeira linha da resposta da IA (a seção "Veredito:"), usada para
+    colorir o badge no card do Pipeline. O prompt pede explicitamente uma
+    dessas 3 frases, então checar por elas na primeira linha é confiável o
+    suficiente sem precisar de um segundo campo "machine-readable" no
+    prompt."""
+    primeira_linha = texto.strip().split("\n", 1)[0].lower()
+    if "não aderente" in primeira_linha or "nao aderente" in primeira_linha:
+        return "nao_aderente"
+    if "parcial" in primeira_linha:
+        return "parcial"
+    if "aderente" in primeira_linha:
+        return "aderente"
+    return "indefinido"
+
+
+@router.post("/{candidatura_id}/analisar-aderencia")
+def analisar_aderencia(
+    candidatura_id: int,
+    forcar: bool = False,
+    db: Session = Depends(get_db),
+    recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    candidatura = db.get(Candidatura, candidatura_id)
+    if not candidatura:
+        raise HTTPException(status_code=404, detail="Candidatura não encontrada")
+    candidato = db.get(Candidato, candidatura.candidato_id)
+    vaga = db.get(Vaga, candidatura.vaga_id)
+    if not candidato.curriculo_arquivo:
+        raise HTTPException(status_code=400, detail="Este candidato não anexou currículo.")
+
+    # Já existe uma análise salva e não foi pedido para refazer — devolve o
+    # texto guardado (mesmo media type/streaming, só que num único pedaço),
+    # sem chamar a IA de novo. É assim que o recrutador consegue "visualizar
+    # a análise após a consulta", sem esperar a IA rodar outra vez.
+    if candidatura.analise_aderencia_texto and not forcar:
+        texto_salvo = candidatura.analise_aderencia_texto
+
+        def gerador_cache():
+            yield texto_salvo
+
+        return StreamingResponse(gerador_cache(), media_type="text/plain; charset=utf-8")
+
+    caminho = os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo)
+    texto_curriculo = extrair_texto_curriculo(caminho)
+    prompt = _montar_prompt_aderencia(vaga, texto_curriculo)
+
+    nome_recrutador = recrutador.nome
+
+    def salvar_resultado(texto_completo: str) -> None:
+        # Roda depois que o streaming termina, quando a sessão original
+        # (db, via Depends) pode já ter sido encerrada — por isso abre a
+        # própria sessão aqui em vez de reusar `db` (ver ia_utils.py).
+        sessao = SessionLocal()
+        try:
+            cand2 = sessao.get(Candidatura, candidatura_id)
+            if not cand2:
+                return
+            cand2.analise_aderencia_texto = texto_completo
+            cand2.analise_aderencia_veredito = _classificar_aderencia(texto_completo)
+            cand2.analise_aderencia_em = datetime.utcnow()
+            # Transfere automaticamente para "Analisados IAAP" — só quando
+            # essa é de fato a próxima etapa válida no funil (ex.: candidato
+            # ainda em "Inscritos"); se já passou dessa etapa, só salva a
+            # análise sem tentar mover o card para trás.
+            try:
+                _validar_transicao_status(cand2.status, "analisados_iaap")
+                status_mudou = cand2.status != "analisados_iaap"
+                cand2.status = "analisados_iaap"
+                sessao.commit()
+                if status_mudou:
+                    registrar_historico(sessao, cand2.id, cand2.status, alterado_por=nome_recrutador)
+            except HTTPException:
+                sessao.commit()
+        finally:
+            sessao.close()
+
+    # num_ctx maior que o do IAAP — aqui o prompt inclui o currículo inteiro,
+    # não só um título de cargo.
+    return gerar_stream_ollama(
+        prompt,
+        num_ctx=4096,
+        num_predict=700,
+        log_prefix="candidaturas.analisar-aderencia",
+        ao_concluir=salvar_resultado,
+    )
+
+
+@router.get("/vagas-resumo")
+def vagas_com_candidatos(
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    """Vagas que já têm pelo menos uma candidatura, com a contagem total —
+    usado para popular o seletor de vaga do Pipeline de Contratações (só
+    faz sentido listar ali vagas que de fato têm alguém para acompanhar)."""
+    linhas = (
+        db.query(Vaga.id, Vaga.codigo, Vaga.titulo, func.count(Candidatura.id))
+        .join(Candidatura, Candidatura.vaga_id == Vaga.id)
+        .group_by(Vaga.id, Vaga.codigo, Vaga.titulo)
+        .order_by(Vaga.id)
+        .all()
+    )
+    return [
+        {"vaga_id": vaga_id, "codigo": codigo, "titulo": titulo, "total_candidatos": total}
+        for vaga_id, codigo, titulo, total in linhas
+    ]
 
 
 @router.get("/stats")

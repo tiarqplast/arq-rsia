@@ -26,3 +26,14 @@ AD_DOMAIN = os.getenv("AD_DOMAIN")
 AD_BASE_DN = os.getenv("AD_BASE_DN")
 AD_USE_LDAPS = os.getenv("AD_USE_LDAPS") == "true"
 AD_CONNECT_TIMEOUT_MS = int(os.getenv("AD_CONNECT_TIMEOUT_MS", "5000"))
+
+# Ollama (IA local, servidor na rede interna) — usado para gerar descrições de
+# cargo a partir do título, no cadastro de Perfis de Vaga.
+# IMPORTANTE: usar a variante "-instruct" (qwen3:4b-instruct), não "qwen3:4b" —
+# a variante simples é "thinking" e devolve um raciocínio interno enorme antes
+# da resposta mesmo pedindo think:false, deixando cada chamada lenta demais
+# (testado: >300s sem responder). A variante -instruct responde em ~10-20s
+# com o modelo já carregado (keep_alive evita recarregar a cada chamada).
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:4b-instruct")
+OLLAMA_TIMEOUT_SECONDS = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "180"))
