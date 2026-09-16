@@ -19,7 +19,7 @@ from ..schemas import (
     CandidaturaHistoricoOut,
     ProcessoSeletivoOut,
 )
-from ..security import criar_token_candidato, get_candidato_atual, get_recrutador_atual, verificar_senha
+from ..security import criar_token_candidato, exigir_permissao, get_candidato_atual, get_recrutador_atual, verificar_senha
 from .candidaturas import registrar_historico
 from .vagas import STATUS_PUBLICO_PADRAO
 
@@ -264,7 +264,7 @@ def _montar_candidato_banco(candidato: Candidato, processos: list) -> CandidatoB
 @router.get("", response_model=list[CandidatoBancoOut])
 def listar_banco_talentos(
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos")),
 ):
     """Banco de talentos: todo candidato que já se cadastrou pelo site,
     com os processos seletivos aos quais concorreu."""
@@ -277,7 +277,7 @@ def listar_banco_talentos(
 def obter_candidato_banco(
     candidato_id: int,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos")),
 ):
     """Dados completos de um único candidato — usado pelo modal de detalhe
     (Banco de Talentos e cartões do Pipeline de Contratações)."""
@@ -292,7 +292,7 @@ def obter_candidato_banco(
 def baixar_curriculo(
     candidato_id: int,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos")),
 ):
     candidato = db.get(Candidato, candidato_id)
     if not candidato or not candidato.curriculo_arquivo:

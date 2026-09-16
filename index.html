@@ -477,6 +477,7 @@
 
   .vaga-row h3{font-size:0.96rem;margin-bottom:0.2rem;color:var(--ink-800);}
   .vaga-row p{font-size:0.85rem;color:var(--ink-500);}
+  .vaga-row__desc{line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:3.7em;}
   .vaga-row__publicado{font-size:0.76rem;color:var(--ink-500);margin-top:0.35rem;}
   .vaga-row__atualizado-sep{display:inline-block;margin:0 0.5rem;color:var(--ink-500);}
 
@@ -1484,6 +1485,7 @@ Vale Transporte para Boituva</textarea>
   }
 
   var perfilAtual = null;
+  var permissoesAtuais = {};
   var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
 
   // ---- Sidebar recolhível (mesmo modelo/comportamento do ArqFinance) ----
@@ -1566,14 +1568,22 @@ Vale Transporte para Boituva</textarea>
       });
   }
 
-  function showDashboard(nome, perfil, email) {
+  function showDashboard(nome, perfil, email, permissoes) {
     loginScreen.hidden = true;
     dashboard.hidden = false;
     userNomeEl.textContent = nome || '';
     perfilAtual = perfil || null;
+    permissoesAtuais = permissoes || {};
     document.getElementById('user-email-side').textContent = email || '';
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
+    document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
+      var tela = item.getAttribute('data-nav');
+      var subview = item.getAttribute('data-subview-cadastro');
+      var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
+        (tela === 'vagas-lista' ? 'vagas' : tela);
+      if (tela !== 'recrutadores') item.hidden = !['visualizar', 'editar'].includes(permissoesAtuais[chave]);
+    });
 
     var viewRestaurada = null;
     try { viewRestaurada = JSON.parse(sessionStorage.getItem(VIEW_STORAGE_KEY) || 'null'); } catch (e) {}
@@ -1602,7 +1612,7 @@ Vale Transporte para Boituva</textarea>
       return res.json();
     }).then(function (data) {
       setToken(data.access_token, document.getElementById('login-lembrar').checked);
-      showDashboard(data.nome, data.perfil, data.email);
+      showDashboard(data.nome, data.perfil, data.email, data.permissoes);
     }).catch(function (err) {
       loginError.textContent = err.message;
       loginError.hidden = false;
@@ -2119,7 +2129,7 @@ Vale Transporte para Boituva</textarea>
             '      <span class="badge badge--status-' + v.status + '">' + (STATUS_VAGA_LABEL[v.status] || v.status) + '</span>' +
             '    </div>' +
             '    <h3>' + (v.codigo ? '<span style="color:var(--ink-500);font-weight:400;">' + escapeHtml(v.codigo) + ' · </span>' : '') + escapeHtml(v.titulo) + '</h3>' +
-            '    <p>' + escapeHtml(v.descricao) + '</p>' +
+            '    <p class="vaga-row__desc">' + escapeHtml(v.descricao) + '</p>' +
             ((v.publicado_em || v.atualizado_em) ?
               '    <p class="vaga-row__publicado">' +
                 (v.publicado_em ? 'Publicada em ' + formatarDataBR(v.publicado_em) : '') +
@@ -2563,6 +2573,10 @@ Vale Transporte para Boituva</textarea>
     if (statusAtual === 'reprovado') return false;
     if (statusNovo === 'reprovado') return true;
     if (statusNovo === 'inscritos') return false;
+    // IAAP só recebe candidatos após a análise de aderência; a análise
+    // manual pode avançar diretamente de Inscritos para Analisados.
+    if (statusAtual === 'inscritos' && statusNovo === 'analisados_iaap') return false;
+    if (statusAtual === 'inscritos' && statusNovo === 'analisados') return true;
     var idxAtual = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusAtual);
     var idxNovo = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusNovo);
     if (idxAtual === -1 || idxNovo === -1) return false;
@@ -3374,7 +3388,7 @@ Vale Transporte para Boituva</textarea>
       if (!res.ok) throw new Error();
       return res.json();
     }).then(function (data) {
-      showDashboard(data.nome, data.perfil, data.email);
+      showDashboard(data.nome, data.perfil, data.email, data.permissoes);
     }).catch(function () {
       showLogin();
     });

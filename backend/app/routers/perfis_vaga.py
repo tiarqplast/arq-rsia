@@ -6,7 +6,7 @@ from ..database import get_db
 from ..ia_utils import gerar_stream_ollama
 from ..models import PerfilVaga, Recrutador
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
-from ..security import get_recrutador_atual
+from ..security import exigir_permissao
 
 router = APIRouter(prefix="/api/perfis-vaga", tags=["perfis-vaga"])
 
@@ -62,7 +62,7 @@ def _montar_prompt_descricao(titulo: str) -> str:
 @router.post("/gerar-descricao")
 def gerar_descricao_com_ia(
     payload: GerarDescricaoRequest,
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", editar=True)),
 ):
     titulo = payload.titulo.strip()
     if not titulo:
@@ -75,7 +75,7 @@ def gerar_descricao_com_ia(
 
 
 @router.get("", response_model=list[PerfilVagaOut])
-def listar_perfis_vaga(db: Session = Depends(get_db), _recrutador: Recrutador = Depends(get_recrutador_atual)):
+def listar_perfis_vaga(db: Session = Depends(get_db), _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga"))):
     return db.query(PerfilVaga).order_by(PerfilVaga.titulo).all()
 
 
@@ -83,7 +83,7 @@ def listar_perfis_vaga(db: Session = Depends(get_db), _recrutador: Recrutador = 
 def criar_perfil_vaga(
     payload: PerfilVagaCreate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", editar=True)),
 ):
     if db.query(PerfilVaga).filter(PerfilVaga.titulo == payload.titulo).first():
         raise HTTPException(status_code=409, detail="Já existe um perfil de vaga com esse título")
@@ -99,7 +99,7 @@ def atualizar_perfil_vaga(
     perfil_id: int,
     payload: PerfilVagaUpdate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", editar=True)),
 ):
     perfil = db.get(PerfilVaga, perfil_id)
     if not perfil:
@@ -122,7 +122,7 @@ def atualizar_perfil_vaga(
 def remover_perfil_vaga(
     perfil_id: int,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", editar=True)),
 ):
     perfil = db.get(PerfilVaga, perfil_id)
     if not perfil:

@@ -6,7 +6,7 @@ from ..auth_service import autenticar
 from ..database import get_db
 from ..models import Recrutador
 from ..schemas import LoginRequest, RecrutadorOut, TokenResponse
-from ..security import criar_token, get_recrutador_atual, hash_senha, verificar_senha
+from ..security import criar_token, get_recrutador_atual, hash_senha, permissoes_recrutador, verificar_senha
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -23,13 +23,16 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Login ou senha incorretos")
     token = criar_token(recrutador)
     return TokenResponse(
-        access_token=token, nome=recrutador.nome, email=recrutador.email, perfil=recrutador.perfil
+        access_token=token, nome=recrutador.nome, email=recrutador.email, perfil=recrutador.perfil,
+        permissoes=permissoes_recrutador(db, recrutador),
     )
 
 
 @router.get("/me", response_model=RecrutadorOut)
-def me(recrutador: Recrutador = Depends(get_recrutador_atual)):
-    return recrutador
+def me(recrutador: Recrutador = Depends(get_recrutador_atual), db: Session = Depends(get_db)):
+    return {"id": recrutador.id, "nome": recrutador.nome, "email": recrutador.email, "login": recrutador.login,
+            "perfil": recrutador.perfil, "ativo": recrutador.ativo, "criado_em": recrutador.criado_em,
+            "permissoes": permissoes_recrutador(db, recrutador)}
 
 
 @router.post("/trocar-senha")

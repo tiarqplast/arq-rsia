@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
 from ..schemas import VagaBase, VagaCreate, VagaOut, VagaUpdate
-from ..security import get_recrutador_atual
+from ..security import exigir_permissao, get_recrutador_atual
 
 router = APIRouter(prefix="/api", tags=["vagas"])
 
@@ -81,7 +81,7 @@ def registrar_visualizacao(vaga_id: int, db: Session = Depends(get_db)):
 def criar_vaga(
     payload: VagaCreate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     dados = payload.dict()
     _validar_vaga(dados)
@@ -102,7 +102,7 @@ def criar_vaga(
 def clonar_vaga(
     vaga_id: int,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     """Cria uma nova vaga com os mesmos dados da original, sempre como
     rascunho (nunca herda publicado_em/atualizado_em/visualizações nem o
@@ -133,7 +133,7 @@ def atualizar_vaga(
     vaga_id: int,
     payload: VagaUpdate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     vaga = db.get(Vaga, vaga_id)
     if not vaga:
@@ -158,7 +158,7 @@ def atualizar_vaga(
 def remover_vaga(
     vaga_id: int,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     vaga = db.get(Vaga, vaga_id)
     if not vaga:

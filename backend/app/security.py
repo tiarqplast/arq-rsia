@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -9,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from .config import JWT_ALGORITHM, JWT_EXP_MINUTES, JWT_SECRET
 from .database import get_db
-from .models import Candidato, Recrutador
+from .models import Candidato, PerfilAcesso, Recrutador
 
 bearer_scheme = HTTPBearer(auto_error=False)
+TELAS_ACESSO = ("dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos")
 
 
 def hash_senha(senha: str) -> str:
@@ -67,6 +69,34 @@ def get_admin_atual(recrutador: Recrutador = Depends(get_recrutador_atual)) -> R
     if recrutador.perfil != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito a administradores")
     return recrutador
+
+
+def permissoes_recrutador(db: Session, recrutador: Recrutador) -> dict:
+    """Admin sempre tem acesso total; demais perfis usam os toggles salvos."""
+    if recrutador.perfil == "admin":
+        return {tela: "editar" for tela in TELAS_ACESSO}
+    perfil = db.query(PerfilAcesso).filter(PerfilAcesso.codigo == recrutador.perfil).first()
+    if not perfil:
+        return {tela: "nenhum" for tela in TELAS_ACESSO}
+    try:
+        salvo = json.loads(perfil.permissoes)
+    except (TypeError, json.JSONDecodeError):
+        salvo = {}
+    return {tela: salvo.get(tela, "nenhum") for tela in TELAS_ACESSO}
+
+
+def exigir_permissao(tela: str, editar: bool = False):
+    def verificar(
+        recrutador: Recrutador = Depends(get_recrutador_atual),
+        db: Session = Depends(get_db),
+    ) -> Recrutador:
+        nivel = permissoes_recrutador(db, recrutador).get(tela, "nenhum")
+        permitido = nivel == "editar" if editar else nivel in {"visualizar", "editar"}
+        if not permitido:
+            acao = "editar" if editar else "visualizar"
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Seu perfil não tem permissão para {acao} esta tela.")
+        return recrutador
+    return verificar
 
 
 def get_candidato_atual(

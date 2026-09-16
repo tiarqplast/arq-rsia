@@ -106,6 +106,7 @@ class TokenResponse(BaseModel):
     nome: str
     email: str
     perfil: str
+    permissoes: Dict[str, str] = {}
 
 
 class RecrutadorOut(BaseModel):
@@ -116,6 +117,7 @@ class RecrutadorOut(BaseModel):
     perfil: str
     ativo: bool
     criado_em: datetime
+    permissoes: Dict[str, str] = {}
 
     class Config:
         from_attributes = True

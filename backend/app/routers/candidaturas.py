@@ -12,7 +12,7 @@ from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama
 from ..models import STATUS_CANDIDATURA_VALIDOS, Candidato, Candidatura, CandidaturaHistorico, Recrutador, Vaga
 from ..schemas import CandidaturaCreate, CandidaturaOut, CandidaturaUpdate
-from ..security import get_candidato_atual, get_recrutador_atual
+from ..security import exigir_permissao, get_candidato_atual, get_recrutador_atual
 from .vagas import STATUS_PUBLICO_PADRAO
 
 router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
@@ -22,9 +22,11 @@ router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
 _SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s != "reprovado"]
 
 
-def _validar_transicao_status(status_atual: str, status_novo: str) -> None:
+def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap_automatico: bool = False) -> None:
     """Garante que a mudança de etapa no Pipeline segue o funil na ordem —
-    sem pular etapas, sem voltar para "inscritos" e sem sair de "reprovado"
+    sem voltar para "inscritos" e sem sair de "reprovado". A etapa
+    "Analisados IAAP" é exclusiva da análise automática; o recrutador pode
+    pular diretamente de "Inscritos" para "Analisados" em uma análise manual.
     (estado terminal). "reprovado" pode ser alcançado a partir de qualquer
     etapa ativa (reprovação pode acontecer a qualquer momento do processo)."""
     if status_novo == status_atual:
@@ -35,6 +37,10 @@ def _validar_transicao_status(status_atual: str, status_novo: str) -> None:
         return
     if status_novo == "inscritos":
         raise HTTPException(status_code=400, detail="Não é possível retornar um candidato para a etapa Inscritos.")
+    if status_atual == "inscritos" and status_novo == "analisados_iaap" and not permitir_iaap_automatico:
+        raise HTTPException(status_code=400, detail="A etapa Analisados IAAP é preenchida apenas pela análise de aderência.")
+    if status_atual == "inscritos" and status_novo == "analisados":
+        return
     try:
         idx_atual = _SEQUENCIA_PRINCIPAL.index(status_atual)
         idx_novo = _SEQUENCIA_PRINCIPAL.index(status_novo)
@@ -112,7 +118,7 @@ def minhas_candidaturas(
 def listar_todas(
     vaga_id: Optional[int] = None,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
 ):
     query = db.query(Candidatura, Candidato).join(Candidato, Candidatura.candidato_id == Candidato.id)
     if vaga_id is not None:
@@ -126,7 +132,7 @@ def atualizar_status_candidatura(
     candidatura_id: int,
     payload: CandidaturaUpdate,
     db: Session = Depends(get_db),
-    recrutador: Recrutador = Depends(get_recrutador_atual),
+    recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
 ):
     # O lock evita que dois recrutadores aprovem simultaneamente candidatos
     # da mesma vaga e consumam mais posições do que o disponível.
@@ -222,7 +228,7 @@ def analisar_aderencia(
     candidatura_id: int,
     forcar: bool = False,
     db: Session = Depends(get_db),
-    recrutador: Recrutador = Depends(get_recrutador_atual),
+    recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
 ):
     candidatura = db.get(Candidatura, candidatura_id)
     if not candidatura:
@@ -267,7 +273,7 @@ def analisar_aderencia(
             # ainda em "Inscritos"); se já passou dessa etapa, só salva a
             # análise sem tentar mover o card para trás.
             try:
-                _validar_transicao_status(cand2.status, "analisados_iaap")
+                _validar_transicao_status(cand2.status, "analisados_iaap", permitir_iaap_automatico=True)
                 status_mudou = cand2.status != "analisados_iaap"
                 cand2.status = "analisados_iaap"
                 sessao.commit()
@@ -292,7 +298,7 @@ def analisar_aderencia(
 @router.get("/vagas-resumo")
 def vagas_com_candidatos(
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
 ):
     """Vagas ainda ativas que já têm pelo menos uma candidatura, com a
     contagem total — usado para popular o seletor do Pipeline. Vagas
@@ -322,7 +328,7 @@ def vagas_com_candidatos(
 @router.get("/stats")
 def stats(
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(get_recrutador_atual),
+    _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
 ):
     total = db.query(Candidatura).count()
     ativas = db.query(Candidatura).filter(Candidatura.status != "reprovado").count()

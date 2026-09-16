@@ -81,6 +81,12 @@
     line-height:1.55;
     -webkit-font-smoothing:antialiased;
   }
+  /* Mesmo acabamento de rolagem usado no painel do recrutador. */
+  html{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
+  html::-webkit-scrollbar{width:6px;height:6px;}
+  html::-webkit-scrollbar-track{background:transparent;}
+  html::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
+  html::-webkit-scrollbar-thumb:hover{background:rgba(11,82,148,0.45);}
   img{max-width:100%;display:block;}
   a{color:inherit;text-decoration:none;}
   h1,h2,h3{margin:0;font-family:var(--font-display);line-height:1.12;font-weight:500;letter-spacing:-0.01em;text-wrap:balance;}
@@ -248,8 +254,21 @@
   .badge{font-size:0.7rem;font-weight:700;padding:0.22rem 0.55rem;border-radius:999px;background:var(--surface-2);color:var(--text-muted);white-space:nowrap;}
   .badge--leaf{background:rgba(111,180,69,0.16);color:var(--leaf-dark);}
   .badge--blue{background:rgba(26,127,196,0.14);color:var(--brand-2);}
-  .job-card__desc{font-size:0.86rem;color:var(--text-muted);}
-  .job-card__cta{align-self:stretch;text-align:center;margin-top:auto;}
+  .job-card__desc{font-size:0.86rem;color:var(--text-muted);line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;min-height:5.33em;}
+  .job-card__actions{display:flex;gap:.55rem;align-items:stretch;margin-top:auto;}
+  .job-card__cta{flex:1;text-align:center;}
+  .job-card__view{width:22px;padding:0;border:0;background:transparent;color:var(--brand);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s ease;}
+  .job-card__view:hover{color:var(--leaf-dark);}
+
+  .job-detail-overlay{display:none;position:fixed;inset:0;z-index:220;background:rgba(4,15,26,.66);padding:1.25rem;align-items:center;justify-content:center;}
+  .job-detail-overlay.is-open{display:flex;}
+  .job-detail-modal{position:relative;width:min(680px,100%);max-height:min(760px,calc(100vh - 2.5rem));overflow:auto;background:var(--surface);color:var(--text);border-radius:var(--radius);box-shadow:0 24px 70px rgba(0,0,0,.35);padding:2rem;}
+  .job-detail-modal h2{font-size:1.45rem;padding-right:2rem;margin:.75rem 0;}
+  .job-detail-modal__meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.25rem;}
+  .job-detail-modal__section{margin-top:1.25rem;}
+  .job-detail-modal__section h3{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.35rem;}
+  .job-detail-modal__section p{white-space:pre-line;color:var(--text-muted);font-size:.94rem;}
+  .job-detail-modal__actions{display:flex;justify-content:flex-end;margin-top:1.6rem;}
 
   .jobs-footnote{text-align:center;margin-top:2rem;font-size:0.88rem;color:var(--text-muted);}
   .jobs-footnote strong{color:var(--text);}
@@ -531,6 +550,18 @@
   </div><!-- /content-overlay -->
 </main>
 
+<div class="job-detail-overlay" id="job-detail-overlay" aria-hidden="true">
+  <div class="job-detail-modal" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
+    <button type="button" class="auth-modal__close" id="job-detail-close" aria-label="Fechar">✕</button>
+    <div class="job-detail-modal__meta" id="job-detail-meta"></div>
+    <h2 id="job-detail-title">—</h2>
+    <div class="job-detail-modal__section"><h3>Sobre a oportunidade</h3><p id="job-detail-description">—</p></div>
+    <div class="job-detail-modal__section" id="job-detail-required-wrap" hidden><h3>Requisitos indispensáveis</h3><p id="job-detail-required"></p></div>
+    <div class="job-detail-modal__section" id="job-detail-desired-wrap" hidden><h3>Será um diferencial</h3><p id="job-detail-desired"></p></div>
+    <div class="job-detail-modal__actions"><button type="button" class="btn btn--leaf" id="job-detail-apply">Candidatar-se</button></div>
+  </div>
+</div>
+
 <div class="auth-overlay" id="auth-overlay" aria-hidden="true">
   <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
     <button type="button" class="auth-modal__close" aria-label="Fechar" onclick="closeAuthModal()">✕</button>
@@ -785,6 +816,8 @@
 
     var todasVagas = [];
     var filtroAtivo = '';
+    var detalheVagaAtual = null;
+    var detalheOverlay = document.getElementById('job-detail-overlay');
 
     function escapeHtml(str) {
       var div = document.createElement('div');
@@ -826,14 +859,21 @@
           '  <div class="job-card__main">' +
           '    <div class="job-card__mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + style.stroke + '" stroke-width="2">' + style.icon + '</svg></div>' +
           '    <div class="job-card__body">' +
-          '      <div class="job-card__meta"><span class="badge ' + style.badge + '">' + escapeHtml(v.area) + '</span><span class="badge">' + escapeHtml(v.tipo_contrato) + '</span><span class="badge">' + (v.quantidade || 1) + (v.quantidade === 1 ? ' vaga' : ' vagas') + '</span></div>' +
+          '      <div class="job-card__meta"><span class="badge ' + style.badge + '">' + escapeHtml(v.area) + '</span><button type="button" class="job-card__view" data-vaga-detalhes="' + v.id + '" aria-label="Visualizar vaga" title="Visualizar vaga"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="badge">' + escapeHtml(v.tipo_contrato) + '</span><span class="badge">' + (v.quantidade || 1) + (v.quantidade === 1 ? ' vaga' : ' vagas') + '</span></div>' +
           '      <h3>' + escapeHtml(v.titulo) + '</h3>' +
           '      <p class="job-card__desc">' + escapeHtml(v.descricao) + '</p>' +
           '    </div>' +
           '  </div>' +
-          '  <button type="button" class="btn btn--leaf job-card__cta" data-job-id="' + v.id + '" data-job-title="' + escapeHtml(v.titulo) + '" data-job-loc="' + escapeHtml(loc) + '" onclick="openAuthModal(this)">Candidatar-se</button>' +
+          '  <div class="job-card__actions"><button type="button" class="btn btn--leaf job-card__cta" data-job-id="' + v.id + '" data-job-title="' + escapeHtml(v.titulo) + '" data-job-loc="' + escapeHtml(loc) + '" onclick="openAuthModal(this)">Candidatar-se</button></div>' +
           '</article>';
       }).join('');
+
+      jobList.querySelectorAll('[data-vaga-detalhes]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var vaga = todasVagas.find(function (item) { return String(item.id) === btn.getAttribute('data-vaga-detalhes'); });
+          if (vaga) abrirDetalhesVaga(vaga);
+        });
+      });
 
       window.__observeReveal(jobList.querySelectorAll('.reveal'));
 
@@ -842,6 +882,42 @@
         headingEl.textContent = visiveis.length + (visiveis.length === 1 ? ' oportunidade em ' : ' oportunidades em ') + loc;
       }
     }
+
+    function abrirDetalhesVaga(vaga) {
+      detalheVagaAtual = vaga;
+      // A consulta completa da vaga pelo ícone de olho também é uma
+      // visualização relevante para o indicador do painel do recrutador.
+      fetch(API_BASE + '/vagas/' + vaga.id + '/visualizar', { method: 'POST' }).catch(function () {});
+      document.getElementById('job-detail-title').textContent = vaga.titulo;
+      document.getElementById('job-detail-meta').innerHTML = '<span class="badge">' + escapeHtml(vaga.area) + '</span><span class="badge">' + escapeHtml(vaga.tipo_contrato) + '</span><span class="badge">' + (vaga.quantidade || 1) + ((vaga.quantidade || 1) === 1 ? ' vaga' : ' vagas') + '</span>';
+      document.getElementById('job-detail-description').textContent = vaga.descricao || 'Descrição não informada.';
+      var obrigatorios = document.getElementById('job-detail-required-wrap');
+      obrigatorios.hidden = !vaga.requisitos_indispensaveis;
+      document.getElementById('job-detail-required').textContent = vaga.requisitos_indispensaveis || '';
+      var desejaveis = document.getElementById('job-detail-desired-wrap');
+      desejaveis.hidden = !vaga.requisitos_desejaveis;
+      document.getElementById('job-detail-desired').textContent = vaga.requisitos_desejaveis || '';
+      detalheOverlay.classList.add('is-open');
+      detalheOverlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function fecharDetalhesVaga() {
+      detalheOverlay.classList.remove('is-open');
+      detalheOverlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('job-detail-close').addEventListener('click', fecharDetalhesVaga);
+    document.getElementById('job-detail-apply').addEventListener('click', function () {
+      if (!detalheVagaAtual) return;
+      fecharDetalhesVaga();
+      var botao = document.createElement('button');
+      botao.setAttribute('data-job-id', detalheVagaAtual.id);
+      botao.setAttribute('data-job-title', detalheVagaAtual.titulo);
+      botao.setAttribute('data-job-loc', detalheVagaAtual.localizacao || 'Boituva - SP');
+      openAuthModal(botao);
+    });
 
     function carregarVagas() {
       fetch(API_BASE + '/vagas')
