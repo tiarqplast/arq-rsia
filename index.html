@@ -506,11 +506,14 @@
   .kanban-column--integracao .kanban-column__header{background:rgba(16,185,129,0.1);}
   .kanban-column--aprovado .kanban-column__header,
   .kanban-column--em_admissao .kanban-column__header{background:rgba(59,130,246,0.1);}
+  .kanban-column--analisados_iaap .kanban-column__header{background:linear-gradient(105deg,rgba(7,60,109,.88) 0%,rgba(11,82,148,.88) 68%,rgba(111,180,69,.88) 100%);}
+  .kanban-column--analisados_iaap .kanban-column__title{color:#fff;}
+  .kanban-column--analisados_iaap .kanban-column__count{background:rgba(255,255,255,0.22);color:#fff;}
   .kanban-column--analisados .kanban-column__header,
   .kanban-column--entrevista .kanban-column__header,
   .kanban-column--proposta .kanban-column__header{background:rgba(245,158,11,0.14);}
   .badge--aderencia-aderente{background:rgba(16,185,129,0.14);color:var(--success-strong);}
-  .badge--aderencia-parcial{background:rgba(249,115,22,0.14);color:#c2410c;}
+  .badge--aderencia-parcial{background:rgba(245,158,11,0.16);color:#92400e;}
   .badge--aderencia-nao_aderente{background:rgba(220,38,38,0.1);color:var(--danger);}
   .kanban-column__list{flex:1;min-height:70px;overflow-y:auto;padding:0.6rem;display:flex;flex-direction:column;gap:0.5rem;transition:background-color .1s ease;}
   .kanban-column__list.is-dragover{background:rgba(59,130,246,0.09);}
@@ -521,8 +524,21 @@
   .kanban-card__nome{font-size:0.83rem;font-weight:600;color:var(--ink-800);margin-bottom:0.15rem;}
   .kanban-card__meta{font-size:0.71rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
+  #candidato-detalhe-curriculo-status.is-empty{color:#b85c5c;}
   .kanban-column__empty{font-size:0.74rem;color:var(--ink-500);text-align:center;padding:0.9rem 0.4rem;}
   @media (max-width:700px){.pipeline-toolbar__field select{min-width:0;width:100%;}}
+
+  .access-profiles{margin-top:1.25rem;padding:1.25rem 1.4rem;}
+  .access-profiles__head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;}
+  .access-profiles__head p{font-size:.82rem;color:var(--ink-500);}
+  .permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem 1rem;margin:.8rem 0 1rem;}
+  .permission-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--line-soft);border-radius:8px;font-size:.82rem;}
+  .permission-actions{display:flex;gap:.5rem;align-items:center;white-space:nowrap;font-size:.75rem;color:var(--ink-500);}
+  .permission-actions label{display:flex;gap:.22rem;align-items:center;cursor:pointer;}
+  .access-profile-list{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem;}
+  .access-profile-chip{display:flex;align-items:center;gap:.45rem;padding:.4rem .65rem;border:1px solid var(--line-soft);border-radius:999px;font-size:.8rem;background:#fff;}
+  .access-profile-chip button{border:0;background:none;color:var(--brand-700);font:inherit;cursor:pointer;padding:0;}
+  @media (max-width:800px){.permission-grid{grid-template-columns:1fr;}}
 
   /* ---- Banco de Talentos ---- */
   .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
@@ -1374,7 +1390,6 @@ Vale Transporte para Boituva</textarea>
                 <div class="field">
                   <label for="recrutador-perfil">Perfil</label>
                   <select id="recrutador-perfil">
-                    <option value="recrutador">Recrutador</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
@@ -1401,6 +1416,19 @@ Vale Transporte para Boituva</textarea>
             <div id="recrutadores-list"></div>
           </div>
         </div>
+        <section class="card access-profiles">
+          <div class="access-profiles__head">
+            <div><h2 id="perfil-acesso-form-title">Perfis de acesso</h2><p>Defina quais telas cada perfil pode visualizar ou editar.</p></div>
+            <div id="perfil-acesso-error" class="form-error" hidden></div>
+          </div>
+          <form id="perfil-acesso-form">
+            <input type="hidden" id="perfil-acesso-id">
+            <div class="field" style="max-width:360px;"><label for="perfil-acesso-nome">Nome do perfil *</label><input id="perfil-acesso-nome" required placeholder="Ex.: Recrutador"></div>
+            <div class="permission-grid" id="perfil-acesso-permissoes"></div>
+            <div class="form-actions"><button type="submit" class="btn btn--primary" id="btn-salvar-perfil-acesso">Criar perfil</button><button type="button" class="btn btn--ghost" id="btn-cancelar-perfil-acesso" hidden>Cancelar edição</button></div>
+          </form>
+          <div class="access-profile-list" id="perfis-acesso-list"></div>
+        </section>
       </div>
     </main>
   </div>
@@ -1495,6 +1523,7 @@ Vale Transporte para Boituva</textarea>
     }
     if (nome === 'pipeline') carregarPipelineVagas();
     if (nome === 'banco-talentos') carregarBancoTalentos();
+    if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var itemSubview = item.getAttribute('data-subview-cadastro');
       var ativo = item.getAttribute('data-nav') === nome && (itemSubview === null || itemSubview === subview);
@@ -1556,7 +1585,7 @@ Vale Transporte para Boituva</textarea>
 
     carregarVagas();
     carregarPerfisVaga();
-    if (perfilAtual === 'admin') carregarRecrutadores();
+    if (perfilAtual === 'admin') { carregarPerfisAcesso().then(carregarRecrutadores); }
   }
 
   loginForm.addEventListener('submit', function (evt) {
@@ -2588,7 +2617,9 @@ Vale Transporte para Boituva</textarea>
         pipelineVagaSelect.innerHTML = '<option value="">Selecione uma vaga</option>' +
           vagas.map(function (v) {
             var candidatosLabel = v.total_candidatos === 1 ? '1 candidato' : v.total_candidatos + ' candidatos';
-            return '<option value="' + v.vaga_id + '">' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ')</option>';
+            var vagasLabel = v.quantidade_disponivel === 1 ? '1 vaga disponível' : v.quantidade_disponivel + ' vagas disponíveis';
+            if (v.status === 'encerrada') vagasLabel = 'vaga encerrada';
+            return '<option value="' + v.vaga_id + '">' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ' · ' + vagasLabel + ')</option>';
           }).join('');
         var aindaExiste = selecaoAtual && vagas.some(function (v) { return String(v.vaga_id) === String(selecaoAtual); });
         if (aindaExiste) {
@@ -2597,12 +2628,16 @@ Vale Transporte para Boituva</textarea>
           carregarPipeline(selecaoAtual);
         } else {
           pipelineVagaAtual = '';
-          mostrarPipelineVazio();
+          var mensagem = selecaoAtual
+            ? 'Esta vaga foi encerrada. Os candidatos permanecem no Banco de Talentos para futuras oportunidades.'
+            : undefined;
+          mostrarPipelineVazio(mensagem);
         }
       });
   }
 
-  function mostrarPipelineVazio() {
+  function mostrarPipelineVazio(mensagem) {
+    pipelineEmpty.textContent = mensagem || 'Selecione uma vaga acima para ver o pipeline de candidatos.';
     pipelineEmpty.hidden = false;
     pipelineBoard.hidden = true;
     pipelineStats.hidden = true;
@@ -2716,6 +2751,15 @@ Vale Transporte para Boituva</textarea>
     apiFetch('/candidaturas/' + candidaturaId, { method: 'PUT', body: JSON.stringify({ status: novoStatus }) })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao mover candidato'); });
+        // Atualiza as telas que exibem quantidade/status da vaga. Se a
+        // aprovação preencheu a última posição, ela passa a constar como
+        // encerrada imediatamente no cadastro de vagas e no Dashboard.
+        carregarVagas();
+        carregarDashboard();
+        carregarBancoTalentos();
+        // Uma falha eventual ao recarregar a tela não pode desfazer no
+        // navegador uma aprovação já confirmada pela API.
+        carregarPipelineVagas().catch(function () {});
       })
       .catch(function (err) {
         candidatura.status = statusAnterior;
@@ -3005,12 +3049,15 @@ Vale Transporte para Boituva</textarea>
     renderizarProcessosCandidato(c);
 
     var btnBaixar = document.getElementById('btn-baixar-curriculo-detalhe');
+    var statusCurriculo = document.getElementById('candidato-detalhe-curriculo-status');
     if (c.tem_curriculo) {
-      document.getElementById('candidato-detalhe-curriculo-status').textContent = 'Anexado: ' + (c.curriculo_nome_original || 'currículo');
+      statusCurriculo.textContent = 'Anexado: ' + (c.curriculo_nome_original || 'currículo');
+      statusCurriculo.classList.remove('is-empty');
       btnBaixar.hidden = false;
       btnBaixar.onclick = function () { baixarCurriculoCandidato(c.id, c.curriculo_nome_original, btnBaixar); };
     } else {
-      document.getElementById('candidato-detalhe-curriculo-status').textContent = 'Nenhum currículo anexado.';
+      statusCurriculo.textContent = 'Nenhum currículo anexado.';
+      statusCurriculo.classList.add('is-empty');
       btnBaixar.hidden = true;
       btnBaixar.onclick = null;
     }
@@ -3106,6 +3153,107 @@ Vale Transporte para Boituva</textarea>
   });
 
   // ---- Gestão de recrutadores (somente admin) ----
+  var TELAS_PERFIL_ACESSO = [
+    ['dashboard', 'Dashboard'], ['vagas', 'Vagas cadastradas'], ['perfis_vaga', 'Cadastro e perfis de vaga'],
+    ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos']
+  ];
+  var perfisAcessoCache = [];
+  var perfilAcessoForm = document.getElementById('perfil-acesso-form');
+  var perfilAcessoPermissoes = document.getElementById('perfil-acesso-permissoes');
+  var perfilAcessoError = document.getElementById('perfil-acesso-error');
+
+  function renderizarTogglesPerfil(permissoes) {
+    permissoes = permissoes || {};
+    perfilAcessoPermissoes.innerHTML = TELAS_PERFIL_ACESSO.map(function (item) {
+      var nivel = permissoes[item[0]] || 'nenhum';
+      return '<div class="permission-row"><span>' + item[1] + '</span><span class="permission-actions">' +
+        '<label><input type="checkbox" data-permissao-ver="' + item[0] + '"' + (nivel !== 'nenhum' ? ' checked' : '') + '> Ver</label>' +
+        '<label><input type="checkbox" data-permissao-editar="' + item[0] + '"' + (nivel === 'editar' ? ' checked' : '') + '> Editar</label>' +
+      '</span></div>';
+    }).join('');
+    perfilAcessoPermissoes.querySelectorAll('[data-permissao-editar]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (input.checked) perfilAcessoPermissoes.querySelector('[data-permissao-ver="' + input.getAttribute('data-permissao-editar') + '"]').checked = true;
+      });
+    });
+    perfilAcessoPermissoes.querySelectorAll('[data-permissao-ver]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (!input.checked) perfilAcessoPermissoes.querySelector('[data-permissao-editar="' + input.getAttribute('data-permissao-ver') + '"]').checked = false;
+      });
+    });
+  }
+
+  function permissoesDoFormulario() {
+    var permissoes = {};
+    TELAS_PERFIL_ACESSO.forEach(function (item) {
+      var chave = item[0];
+      var editar = perfilAcessoPermissoes.querySelector('[data-permissao-editar="' + chave + '"]').checked;
+      var ver = perfilAcessoPermissoes.querySelector('[data-permissao-ver="' + chave + '"]').checked;
+      permissoes[chave] = editar ? 'editar' : (ver ? 'visualizar' : 'nenhum');
+    });
+    return permissoes;
+  }
+
+  function limparFormularioPerfilAcesso() {
+    perfilAcessoForm.reset();
+    document.getElementById('perfil-acesso-id').value = '';
+    document.getElementById('perfil-acesso-form-title').textContent = 'Perfis de acesso';
+    document.getElementById('btn-salvar-perfil-acesso').textContent = 'Criar perfil';
+    document.getElementById('btn-cancelar-perfil-acesso').hidden = true;
+    perfilAcessoError.hidden = true;
+    renderizarTogglesPerfil();
+  }
+
+  function preencherPerfilAcessoParaEdicao(perfil) {
+    document.getElementById('perfil-acesso-id').value = perfil.id;
+    document.getElementById('perfil-acesso-nome').value = perfil.nome;
+    document.getElementById('perfil-acesso-form-title').textContent = 'Editar perfil: ' + perfil.nome;
+    document.getElementById('btn-salvar-perfil-acesso').textContent = 'Salvar permissões';
+    document.getElementById('btn-cancelar-perfil-acesso').hidden = false;
+    renderizarTogglesPerfil(perfil.permissoes);
+  }
+
+  function carregarPerfisAcesso() {
+    return apiFetch('/recrutadores/perfis-acesso').then(function (res) {
+      if (!res.ok) throw new Error('Não foi possível carregar os perfis');
+      return res.json();
+    }).then(function (perfis) {
+      perfisAcessoCache = perfis;
+      var select = document.getElementById('recrutador-perfil');
+      var selecionado = select.value;
+      select.innerHTML = perfis.map(function (p) { return '<option value="' + escapeHtml(p.codigo) + '">' + escapeHtml(p.nome) + '</option>'; }).join('');
+      if (perfis.some(function (p) { return p.codigo === selecionado; })) select.value = selecionado;
+      var lista = document.getElementById('perfis-acesso-list');
+      lista.innerHTML = perfis.map(function (p) {
+        var resumo = TELAS_PERFIL_ACESSO.filter(function (t) { return p.permissoes[t[0]] !== 'nenhum'; }).length;
+        var editar = p.codigo === 'admin' ? '<span>Acesso total</span>' : '<button type="button" data-editar-perfil-acesso="' + p.id + '">Editar</button>';
+        return '<div class="access-profile-chip"><strong>' + escapeHtml(p.nome) + '</strong><span>' + resumo + ' telas</span>' + editar + '</div>';
+      }).join('') || '<span class="talent-table__vazio">Nenhum perfil criado.</span>';
+      lista.querySelectorAll('[data-editar-perfil-acesso]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var perfil = perfisAcessoCache.find(function (p) { return String(p.id) === btn.getAttribute('data-editar-perfil-acesso'); });
+          if (perfil) preencherPerfilAcessoParaEdicao(perfil);
+        });
+      });
+    }).catch(function (err) {
+      perfilAcessoError.textContent = err.message;
+      perfilAcessoError.hidden = false;
+    });
+  }
+
+  perfilAcessoForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    perfilAcessoError.hidden = true;
+    var id = document.getElementById('perfil-acesso-id').value;
+    var payload = { nome: document.getElementById('perfil-acesso-nome').value.trim(), permissoes: permissoesDoFormulario() };
+    apiFetch('/recrutadores/perfis-acesso' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) })
+      .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao salvar perfil'); }); return res.json(); })
+      .then(function () { limparFormularioPerfilAcesso(); return carregarPerfisAcesso(); })
+      .catch(function (err) { perfilAcessoError.textContent = err.message; perfilAcessoError.hidden = false; });
+  });
+  document.getElementById('btn-cancelar-perfil-acesso').addEventListener('click', limparFormularioPerfilAcesso);
+  renderizarTogglesPerfil();
+
   var recrutadorForm = document.getElementById('recrutador-form');
   var recrutadorError = document.getElementById('recrutador-error');
   var recrutadorFormTitle = document.getElementById('recrutador-form-title');
@@ -3180,12 +3328,14 @@ Vale Transporte para Boituva</textarea>
           return;
         }
         recrutadoresList.innerHTML = recrutadores.map(function (r) {
+          var perfil = perfisAcessoCache.find(function (p) { return p.codigo === r.perfil; });
+          var nomePerfil = perfil ? perfil.nome : r.perfil;
           return '' +
             '<div class="vaga-row">' +
             '  <div class="vaga-row__body">' +
             '    <div class="vaga-row__meta">' +
             '      <span class="badge">' + (r.login ? 'AD: ' + escapeHtml(r.login) : 'Login local') + '</span>' +
-            '      <span class="badge ' + (r.perfil === 'admin' ? 'badge--admin' : '') + '">' + (r.perfil === 'admin' ? 'Admin' : 'Recrutador') + '</span>' +
+            '      <span class="badge ' + (r.perfil === 'admin' ? 'badge--admin' : '') + '">' + escapeHtml(nomePerfil) + '</span>' +
             '      <span class="badge badge--status-' + (r.ativo ? 'aberta' : 'fechada') + '">' + (r.ativo ? 'Ativo' : 'Inativo') + '</span>' +
             '    </div>' +
             '    <h3>' + escapeHtml(r.nome) + '</h3>' +

@@ -128,7 +128,14 @@ def atualizar_status_candidatura(
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(get_recrutador_atual),
 ):
-    candidatura = db.get(Candidatura, candidatura_id)
+    # O lock evita que dois recrutadores aprovem simultaneamente candidatos
+    # da mesma vaga e consumam mais posições do que o disponível.
+    candidatura = (
+        db.query(Candidatura)
+        .filter(Candidatura.id == candidatura_id)
+        .with_for_update()
+        .first()
+    )
     if not candidatura:
         raise HTTPException(status_code=404, detail="Candidatura não encontrada")
     if payload.status not in STATUS_CANDIDATURA_VALIDOS:
@@ -138,6 +145,25 @@ def atualizar_status_candidatura(
         )
     _validar_transicao_status(candidatura.status, payload.status)
     status_mudou = candidatura.status != payload.status
+
+    if status_mudou and payload.status == "aprovado":
+        vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
+        if not vaga:
+            raise HTTPException(status_code=404, detail="Vaga não encontrada")
+        if vaga.quantidade < 1 or vaga.status == "encerrada":
+            raise HTTPException(
+                status_code=400,
+                detail="Esta vaga já foi preenchida e encerrada — não há mais posições disponíveis para aprovação.",
+            )
+
+        # `quantidade` representa as posições ainda disponíveis. Cada
+        # aprovação consome uma posição; ao chegar a zero, a publicação é
+        # encerrada e deixa de aparecer automaticamente no site público.
+        vaga.quantidade -= 1
+        vaga.atualizado_em = datetime.utcnow()
+        if vaga.quantidade == 0:
+            vaga.status = "encerrada"
+
     candidatura.status = payload.status
     db.commit()
     db.refresh(candidatura)
@@ -268,19 +294,28 @@ def vagas_com_candidatos(
     db: Session = Depends(get_db),
     _recrutador: Recrutador = Depends(get_recrutador_atual),
 ):
-    """Vagas que já têm pelo menos uma candidatura, com a contagem total —
-    usado para popular o seletor de vaga do Pipeline de Contratações (só
-    faz sentido listar ali vagas que de fato têm alguém para acompanhar)."""
+    """Vagas ainda ativas que já têm pelo menos uma candidatura, com a
+    contagem total — usado para popular o seletor do Pipeline. Vagas
+    encerradas saem deste seletor; seus candidatos permanecem disponíveis no
+    Banco de Talentos para futuras oportunidades."""
     linhas = (
-        db.query(Vaga.id, Vaga.codigo, Vaga.titulo, func.count(Candidatura.id))
+        db.query(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.status, func.count(Candidatura.id))
         .join(Candidatura, Candidatura.vaga_id == Vaga.id)
-        .group_by(Vaga.id, Vaga.codigo, Vaga.titulo)
+        .filter(Vaga.status != "encerrada")
+        .group_by(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.status)
         .order_by(Vaga.id)
         .all()
     )
     return [
-        {"vaga_id": vaga_id, "codigo": codigo, "titulo": titulo, "total_candidatos": total}
-        for vaga_id, codigo, titulo, total in linhas
+        {
+            "vaga_id": vaga_id,
+            "codigo": codigo,
+            "titulo": titulo,
+            "quantidade_disponivel": quantidade,
+            "status": status,
+            "total_candidatos": total,
+        }
+        for vaga_id, codigo, titulo, quantidade, status, total in linhas
     ]
 
 

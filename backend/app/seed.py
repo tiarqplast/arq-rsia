@@ -1,9 +1,10 @@
+import json
 import os
 import secrets
 
 from sqlalchemy.orm import Session
 
-from .models import PerfilVaga, Recrutador, Vaga
+from .models import PerfilAcesso, PerfilVaga, Recrutador, Vaga
 from .security import hash_senha
 
 # Perfis de cargo reaproveitáveis — pré-cadastrados a partir das vagas já
@@ -73,6 +74,21 @@ def seed_perfis_vaga_if_empty(db: Session):
         return
     for data in SEED_PERFIS_VAGA:
         db.add(PerfilVaga(**data))
+    db.commit()
+
+
+def seed_perfil_admin_if_empty(db: Session):
+    """O Admin é o único perfil obrigatório e sempre tem acesso total."""
+    if db.query(PerfilAcesso).filter(PerfilAcesso.codigo == "admin").first():
+        return
+    db.add(PerfilAcesso(
+        codigo="admin",
+        nome="Admin",
+        permissoes=json.dumps({
+            "dashboard": "editar", "vagas": "editar", "perfis_vaga": "editar",
+            "pipeline": "editar", "banco_talentos": "editar",
+        }),
+    ))
     db.commit()
 
 

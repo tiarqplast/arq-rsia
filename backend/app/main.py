@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .config import SEED_DADOS_INICIAIS
 from .database import Base, SessionLocal, engine
 from .routers import auth, candidaturas, candidatos, perfis_vaga, recrutadores, vagas
-from .seed import seed_admin_ldap, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
+from .seed import seed_admin_ldap, seed_perfil_admin_if_empty, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
 
 Base.metadata.create_all(bind=engine)
 
@@ -19,6 +20,7 @@ app.add_middleware(
 app.include_router(vagas.router)
 app.include_router(perfis_vaga.router)
 app.include_router(auth.router)
+app.include_router(recrutadores.perfis_router)
 app.include_router(recrutadores.router)
 app.include_router(candidatos.router)
 app.include_router(candidaturas.router)
@@ -28,8 +30,10 @@ app.include_router(candidaturas.router)
 def on_startup():
     db = SessionLocal()
     try:
-        seed_vagas_if_empty(db)
-        seed_perfis_vaga_if_empty(db)
+        seed_perfil_admin_if_empty(db)
+        if SEED_DADOS_INICIAIS:
+            seed_vagas_if_empty(db)
+            seed_perfis_vaga_if_empty(db)
         seed_recrutador_if_empty(db)
         seed_admin_ldap(db)
     finally:

@@ -62,6 +62,10 @@ uvicorn app.main:app --reload --port 8001
 altera colunas de tabelas já criadas. Qualquer mudança de schema em produção
 exige `ALTER TABLE` manual no Postgres.
 
+Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
+banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
+limpeza, configure `SEED_DADOS_INICIAIS=false` no `backend/.env`.
+
 Front-end (arquivos estáticos, sem build) — **use `servidor_site.py`, não
 `python3 -m http.server` puro**, já que este último serviria também
 `backend/.env` e outros arquivos sensíveis:
@@ -108,6 +112,14 @@ duas tabelas — ambas usam IDs autoincrementais a partir de 1):
   público: identificado por e-mail/CPF; uma segunda candidatura com os mesmos
   dados atualiza o cadastro existente em vez de duplicar.
 
+### Perfis de acesso
+
+Em **Gerenciar usuários**, o admin pode criar perfis de acesso e atribuí-los
+aos usuários. Cada perfil tem toggles de **Ver** e **Editar** para Dashboard,
+Vagas, Perfis de Vaga, Pipeline e Banco de Talentos; marcar Editar também
+habilita automaticamente a visualização. O perfil Admin é criado pelo sistema
+com acesso total e não pode ser alterado.
+
 ## Principais endpoints da API
 
 | Recurso | Rotas |
@@ -151,6 +163,14 @@ Inscritos → Analisados IAAP → Analisados → Entrevista → Proposta → Apr
 aderência de currículo com IA a partir de "Inscritos" (ver abaixo) — também
 pode ser alcançada manualmente por arraste no Kanban, como qualquer outra
 etapa.
+
+Ao mover um candidato para "Aprovado", o sistema consome uma posição da
+quantidade disponível na vaga. Ao consumir a última posição, a vaga muda
+automaticamente para `encerrada`, deixa de aceitar novas candidaturas e não é
+mais exibida no site público nem no seletor do Pipeline. Os candidatos e seus
+currículos permanecem no Banco de Talentos para futuras oportunidades. O
+seletor do Pipeline mostra tanto a quantidade de candidatos quanto as vagas
+ainda disponíveis.
 
 ## Site público de vagas (`vagas.html`)
 

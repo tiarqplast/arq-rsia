@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 
 from .database import Base
 
@@ -92,6 +92,21 @@ class Recrutador(Base):
     senha_hash = Column(String, nullable=True)
     perfil = Column(String, nullable=False, default="recrutador")  # "recrutador" | "admin"
     ativo = Column(Boolean, nullable=False, default=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+
+
+class PerfilAcesso(Base):
+    """Perfil configurável atribuído por código a ``Recrutador.perfil``.
+    Mantemos o código na tabela de recrutadores para não exigir migração na
+    base existente; as permissões ficam serializadas em JSON neste cadastro.
+    """
+
+    __tablename__ = "perfis_acesso"
+
+    id = Column(Integer, primary_key=True, index=True)
+    codigo = Column(String, nullable=False, unique=True, index=True)
+    nome = Column(String, nullable=False, unique=True)
+    permissoes = Column(Text, nullable=False, default="{}")
     criado_em = Column(DateTime, default=datetime.utcnow)
 
 

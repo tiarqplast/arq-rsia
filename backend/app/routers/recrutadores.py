@@ -1,20 +1,44 @@
+import json
+import re
+import unicodedata
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Recrutador
-from ..schemas import RecrutadorCreate, RecrutadorOut, RecrutadorUpdate
+from ..models import PerfilAcesso, Recrutador
+from ..schemas import PerfilAcessoCreate, PerfilAcessoOut, PerfilAcessoUpdate, RecrutadorCreate, RecrutadorOut, RecrutadorUpdate
 from ..security import get_admin_atual, hash_senha
 
 router = APIRouter(prefix="/api/recrutadores", tags=["recrutadores"])
+perfis_router = APIRouter(prefix="/api/recrutadores/perfis-acesso", tags=["perfis-acesso"])
 
-PERFIS_VALIDOS = {"recrutador", "admin"}
+TELAS_PERMISSOES = {"dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos"}
+NIVEIS_PERMISSAO = {"nenhum", "visualizar", "editar"}
 
 
-def _validar_perfil(perfil: str):
-    if perfil not in PERFIS_VALIDOS:
-        raise HTTPException(status_code=400, detail="Perfil inválido — use 'recrutador' ou 'admin'")
+def _serializar_perfil(perfil: PerfilAcesso) -> dict:
+    return {"id": perfil.id, "codigo": perfil.codigo, "nome": perfil.nome, "permissoes": json.loads(perfil.permissoes), "criado_em": perfil.criado_em}
+
+
+def _validar_perfil(db: Session, codigo: str):
+    if not db.query(PerfilAcesso).filter(PerfilAcesso.codigo == codigo).first():
+        raise HTTPException(status_code=400, detail="Perfil inválido ou inexistente")
+
+
+def _validar_permissoes(permissoes: dict) -> dict:
+    resultado = {tela: "nenhum" for tela in TELAS_PERMISSOES}
+    for tela, nivel in permissoes.items():
+        if tela not in TELAS_PERMISSOES or nivel not in NIVEIS_PERMISSAO:
+            raise HTTPException(status_code=400, detail="Permissões inválidas")
+        resultado[tela] = nivel
+    return resultado
+
+
+def _codigo_perfil(nome: str) -> str:
+    normalizado = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "_", normalizado).strip("_")
 
 
 def _admins_ativos_restantes(db: Session, ignorar_id: int) -> int:
@@ -36,7 +60,7 @@ def criar_recrutador(
     db: Session = Depends(get_db),
     _admin: Recrutador = Depends(get_admin_atual),
 ):
-    _validar_perfil(payload.perfil)
+    _validar_perfil(db, payload.perfil)
     if not payload.login and not payload.senha:
         raise HTTPException(status_code=400, detail="Informe um login do AD ou uma senha local")
 
@@ -73,7 +97,7 @@ def atualizar_recrutador(
 
     dados = payload.dict(exclude_unset=True)
     if "perfil" in dados:
-        _validar_perfil(dados["perfil"])
+        _validar_perfil(db, dados["perfil"])
 
     rebaixando = dados.get("perfil") not in (None, "admin") and recrutador.perfil == "admin"
     desativando = dados.get("ativo") is False and recrutador.perfil == "admin"
@@ -107,3 +131,44 @@ def remover_recrutador(
 
     db.delete(recrutador)
     db.commit()
+
+
+@perfis_router.get("", response_model=list[PerfilAcessoOut])
+def listar_perfis_acesso(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    return [_serializar_perfil(p) for p in db.query(PerfilAcesso).order_by(PerfilAcesso.nome).all()]
+
+
+@perfis_router.post("", response_model=PerfilAcessoOut, status_code=201)
+def criar_perfil_acesso(payload: PerfilAcessoCreate, db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    nome = payload.nome.strip()
+    codigo = _codigo_perfil(nome)
+    if not codigo:
+        raise HTTPException(status_code=400, detail="Informe um nome de perfil válido")
+    if db.query(PerfilAcesso).filter((PerfilAcesso.codigo == codigo) | (PerfilAcesso.nome == nome)).first():
+        raise HTTPException(status_code=409, detail="Já existe um perfil com esse nome")
+    perfil = PerfilAcesso(codigo=codigo, nome=nome, permissoes=json.dumps(_validar_permissoes(payload.permissoes)))
+    db.add(perfil)
+    db.commit()
+    db.refresh(perfil)
+    return _serializar_perfil(perfil)
+
+
+@perfis_router.put("/{perfil_id}", response_model=PerfilAcessoOut)
+def atualizar_perfil_acesso(perfil_id: int, payload: PerfilAcessoUpdate, db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    perfil = db.get(PerfilAcesso, perfil_id)
+    if not perfil:
+        raise HTTPException(status_code=404, detail="Perfil não encontrado")
+    if perfil.codigo == "admin":
+        raise HTTPException(status_code=400, detail="O perfil Admin é fixo e não pode ser alterado")
+    if payload.nome is not None:
+        nome = payload.nome.strip()
+        if not nome:
+            raise HTTPException(status_code=400, detail="Informe um nome de perfil válido")
+        if db.query(PerfilAcesso).filter(PerfilAcesso.nome == nome, PerfilAcesso.id != perfil_id).first():
+            raise HTTPException(status_code=409, detail="Já existe um perfil com esse nome")
+        perfil.nome = nome
+    if payload.permissoes is not None:
+        perfil.permissoes = json.dumps(_validar_permissoes(payload.permissoes))
+    db.commit()
+    db.refresh(perfil)
+    return _serializar_perfil(perfil)

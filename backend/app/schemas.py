@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Dict, Optional
 
 from pydantic import BaseModel
 
@@ -136,6 +136,26 @@ class RecrutadorUpdate(BaseModel):
     perfil: Optional[str] = None
     ativo: Optional[bool] = None
     senha: Optional[str] = None
+
+
+class PerfilAcessoBase(BaseModel):
+    nome: str
+    permissoes: Dict[str, str] = {}
+
+
+class PerfilAcessoCreate(PerfilAcessoBase):
+    pass
+
+
+class PerfilAcessoUpdate(BaseModel):
+    nome: Optional[str] = None
+    permissoes: Optional[Dict[str, str]] = None
+
+
+class PerfilAcessoOut(PerfilAcessoBase):
+    id: int
+    codigo: str
+    criado_em: datetime
 
 
 class CandidatoLogin(BaseModel):

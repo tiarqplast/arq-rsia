@@ -16,6 +16,9 @@ CURRICULO_EXTENSOES_PERMITIDAS = {".pdf", ".doc", ".docx"}
 JWT_SECRET = os.getenv("JWT_SECRET")
 JWT_ALGORITHM = "HS256"
 JWT_EXP_MINUTES = int(os.getenv("JWT_EXP_MINUTES", "480"))
+# Dados demonstrativos só devem ser criados explicitamente. Isso permite
+# manter ambientes de teste vazios após uma limpeza de dados.
+SEED_DADOS_INICIAIS = os.getenv("SEED_DADOS_INICIAIS", "true").lower() in {"1", "true", "yes", "sim"}
 
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET não definido — configure backend/.env (ver .env.example)")
