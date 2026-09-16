@@ -321,7 +321,10 @@
   }
   .vf-control[aria-invalid=true]{border-color:var(--danger);background-color:#fffdfd;}
   .vf-field-hint{color:var(--ink-500);font-size:11px;margin-top:5px;line-height:1.5;}
+  .vf-field-hint--full-row{grid-column:1/-1;margin:-4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .vf-field-error{color:var(--danger);font-size:11px;line-height:1.4;margin-top:4px;}
+  .link-button{background:none;border:none;padding:0;margin:0;font:inherit;font-size:11px;color:var(--brand,#0b5294);text-decoration:underline;cursor:pointer;white-space:nowrap;}
+  .link-button:hover{color:var(--brand-strong,#073c6d);}
 
   .vf-row{display:grid;gap:10px;}
   .vf-row-contract{grid-template-columns:1.1fr .85fr 1fr;}
@@ -820,6 +823,9 @@
                       <option>Outro</option>
                     </select>
                   </div>
+                  <p class="vf-field-hint vf-field-hint--full-row" id="vaga-area-banco-talentos-hint" hidden>
+                    <button type="button" class="link-button" id="btn-ver-banco-talentos-area"></button>
+                  </p>
                 </div>
                 <div class="vf-field vf-field--grow">
                   <div class="vf-field-label-row">
@@ -1330,6 +1336,10 @@ Vale Transporte para Boituva</textarea>
               <select id="banco-talentos-filtro-processo"><option value="">Todos</option></select>
             </div>
             <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-area">Área de interesse</label>
+              <select id="banco-talentos-filtro-area"><option value="">Todas</option></select>
+            </div>
+            <div class="talent-filters__field">
               <label for="banco-talentos-filtro-genero">Gênero</label>
               <select id="banco-talentos-filtro-genero"><option value="">Todos</option></select>
             </div>
@@ -1679,6 +1689,48 @@ Vale Transporte para Boituva</textarea>
   var vagaDirty = false;
   var vagaToastTimer;
 
+  // ---- Atalho "Ver candidatos do Banco de Talentos nesta área" (cadastro de vaga) ----
+  var vagaAreaHint = document.getElementById('vaga-area-banco-talentos-hint');
+  var btnVerBancoTalentosArea = document.getElementById('btn-ver-banco-talentos-area');
+  var contagemCandidatosPorAreaCache = null;
+
+  function contagemCandidatosPorArea() {
+    if (contagemCandidatosPorAreaCache) return contagemCandidatosPorAreaCache;
+    contagemCandidatosPorAreaCache = apiFetch('/candidatos/contagem-por-area')
+      .then(function (res) { return res.ok ? res.json() : []; })
+      .catch(function () { return []; });
+    return contagemCandidatosPorAreaCache;
+  }
+
+  function atualizarHintBancoTalentosArea() {
+    var area = document.getElementById('vaga-area').value.trim();
+    // Só faz sentido oferecer o atalho para quem também enxerga o Banco de
+    // Talentos — sem essa permissão, a navegação levaria a uma tela vazia
+    // (ou oculta no menu).
+    if (!area || !['visualizar', 'editar'].includes(permissoesAtuais.banco_talentos)) {
+      vagaAreaHint.hidden = true;
+      return;
+    }
+    contagemCandidatosPorArea().then(function (linhas) {
+      var linha = linhas.find(function (l) { return l.area === area; });
+      var total = linha ? linha.total : 0;
+      if (!total) {
+        vagaAreaHint.hidden = true;
+        return;
+      }
+      btnVerBancoTalentosArea.textContent = 'Ver ' + total + (total === 1 ? ' candidato' : ' candidatos') + ' do Banco de Talentos nesta área';
+      btnVerBancoTalentosArea.setAttribute('data-area', area);
+      vagaAreaHint.hidden = false;
+    });
+  }
+
+  document.getElementById('vaga-area').addEventListener('change', atualizarHintBancoTalentosArea);
+
+  btnVerBancoTalentosArea.addEventListener('click', function () {
+    var area = btnVerBancoTalentosArea.getAttribute('data-area');
+    if (area) abrirBancoTalentosPorArea(area);
+  });
+
   function vagaLines(value) {
     return String(value || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
   }
@@ -1803,6 +1855,7 @@ Vale Transporte para Boituva</textarea>
     limparErrosVaga();
     atualizarStatusTagEContadores();
     vagaDirty = false;
+    atualizarHintBancoTalentosArea();
   }
 
   function preencherParaEdicao(vaga) {
@@ -1837,6 +1890,7 @@ Vale Transporte para Boituva</textarea>
     atualizarStatusTagEContadores();
     vagaDirty = false;
     mostrarView('vagas-cadastro');
+    atualizarHintBancoTalentosArea();
   }
 
   btnCancelarEdicao.addEventListener('click', limparFormulario);
@@ -1973,6 +2027,7 @@ Vale Transporte para Boituva</textarea>
     atualizarStatusTagEContadores();
     marcarVagaSuja();
     mostrarVagaToast('Exemplo preenchido. Use "Visualizar anúncio" para conferir, ou ajuste e salve.');
+    atualizarHintBancoTalentosArea();
   }
   document.getElementById('btn-fill-example').addEventListener('click', function () {
     if (vagaDirty || document.getElementById('vaga-id').value) document.getElementById('vaga-example-dialog').showModal();
@@ -2795,6 +2850,7 @@ Vale Transporte para Boituva</textarea>
   var bancoTalentosCache = [];
   var bancoTalentosBusca = document.getElementById('banco-talentos-busca');
   var bancoTalentosFiltroProcesso = document.getElementById('banco-talentos-filtro-processo');
+  var bancoTalentosFiltroArea = document.getElementById('banco-talentos-filtro-area');
   var bancoTalentosFiltroGenero = document.getElementById('banco-talentos-filtro-genero');
   var bancoTalentosFiltroEstadoCivil = document.getElementById('banco-talentos-filtro-estado-civil');
   var bancoTalentosFiltroCidade = document.getElementById('banco-talentos-filtro-cidade');
@@ -2817,7 +2873,13 @@ Vale Transporte para Boituva</textarea>
     return idade >= 0 && idade < 130 ? idade : null;
   }
 
+  function abrirBancoTalentosPorArea(area) {
+    bancoTalentosFiltroArea.value = area;
+    mostrarView('banco-talentos');
+  }
+
   function carregarBancoTalentos() {
+    contagemCandidatosPorAreaCache = null;
     return apiFetch('/candidatos')
       .then(function (res) { return res.json(); })
       .then(function (candidatos) {
@@ -2847,8 +2909,15 @@ Vale Transporte para Boituva</textarea>
     }
 
     var processos = [];
-    candidatos.forEach(function (c) { (c.processos || []).forEach(function (p) { processos.push(p.vaga_titulo); }); });
+    var areas = [];
+    candidatos.forEach(function (c) {
+      (c.processos || []).forEach(function (p) {
+        processos.push(p.vaga_titulo);
+        areas.push(p.vaga_area);
+      });
+    });
     preencherSelect(bancoTalentosFiltroProcesso, opcoesDistintas(processos), 'Todos');
+    preencherSelect(bancoTalentosFiltroArea, opcoesDistintas(areas), 'Todas');
     preencherSelect(bancoTalentosFiltroGenero, opcoesDistintas(candidatos.map(function (c) { return c.genero; })), 'Todos');
     preencherSelect(bancoTalentosFiltroEstadoCivil, opcoesDistintas(candidatos.map(function (c) { return c.estado_civil; })), 'Todos');
     preencherSelect(bancoTalentosFiltroCidade, opcoesDistintas(candidatos.map(function (c) { return c.cidade; })), 'Todas');
@@ -2857,6 +2926,7 @@ Vale Transporte para Boituva</textarea>
   function aplicarFiltrosBancoTalentos() {
     var busca = bancoTalentosBusca.value.trim().toLowerCase();
     var processo = bancoTalentosFiltroProcesso.value;
+    var area = bancoTalentosFiltroArea.value;
     var genero = bancoTalentosFiltroGenero.value;
     var estadoCivil = bancoTalentosFiltroEstadoCivil.value;
     var cidade = bancoTalentosFiltroCidade.value;
@@ -2866,6 +2936,7 @@ Vale Transporte para Boituva</textarea>
     var filtrados = bancoTalentosCache.filter(function (c) {
       if (busca && c.nome.toLowerCase().indexOf(busca) === -1) return false;
       if (processo && !(c.processos || []).some(function (p) { return p.vaga_titulo === processo; })) return false;
+      if (area && !(c.processos || []).some(function (p) { return p.vaga_area === area; })) return false;
       if (genero && c.genero !== genero) return false;
       if (estadoCivil && c.estado_civil !== estadoCivil) return false;
       if (cidade && c.cidade !== cidade) return false;
@@ -2884,7 +2955,7 @@ Vale Transporte para Boituva</textarea>
   [bancoTalentosBusca, bancoTalentosFiltroIdadeMin, bancoTalentosFiltroIdadeMax].forEach(function (el) {
     el.addEventListener('input', aplicarFiltrosBancoTalentos);
   });
-  [bancoTalentosFiltroProcesso, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade].forEach(function (el) {
+  [bancoTalentosFiltroProcesso, bancoTalentosFiltroArea, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade].forEach(function (el) {
     el.addEventListener('change', aplicarFiltrosBancoTalentos);
   });
 

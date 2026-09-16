@@ -44,11 +44,16 @@ retroativamente, então nenhuma vaga teve o status alterado pela migração em
 si (a reabertura automática vale a partir de agora, para reprovações
 futuras).
 
-### 3. Banco de Talentos por área
+### ~~3. Banco de Talentos por área~~ (concluído)
 
-Ao encerrar uma vaga, os candidatos já permanecem no Banco de Talentos. Criar
-uma regra explícita para relacionar o candidato à área/cargo de interesse e
-permitir filtrar ou sugerir esses candidatos ao abrir uma nova vaga compatível.
+A "área de interesse" do candidato é derivada automaticamente das áreas das
+vagas às quais ele já se candidatou (sem novo campo de cadastro): cada
+processo seletivo retornado pela API (`ProcessoSeletivoOut`) agora inclui
+`vaga_area`. O Banco de Talentos ganhou um filtro por "Área de interesse", e o
+formulário de Cadastro de Vagas mostra um atalho ("Ver N candidatos do Banco
+de Talentos nesta área") assim que uma área é selecionada, levando direto para
+a tela já filtrada — visível apenas para quem também tem permissão de
+visualização do Banco de Talentos.
 
 ### 4. Invalidar tokens de contas inativas
 

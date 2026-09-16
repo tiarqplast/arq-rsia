@@ -198,6 +198,7 @@ class ProcessoSeletivoOut(BaseModel):
     candidatura_id: int
     vaga_id: int
     vaga_titulo: str
+    vaga_area: str
     status_atual: str
     historico: list[CandidaturaHistoricoOut] = []
     analise_aderencia_veredito: Optional[str] = None

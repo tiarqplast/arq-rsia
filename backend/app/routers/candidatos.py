@@ -4,7 +4,7 @@ from typing import Optional, Tuple
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -230,6 +230,7 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
                 candidatura_id=candidatura.id,
                 vaga_id=vaga.id,
                 vaga_titulo=vaga.titulo,
+                vaga_area=vaga.area,
                 status_atual=candidatura.status,
                 historico=historico_por_candidatura.get(candidatura.id, []),
                 analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
@@ -271,6 +272,24 @@ def listar_banco_talentos(
     candidatos = db.query(Candidato).order_by(Candidato.id.desc()).all()
     processos_por_candidato = _processos_por_candidato(db)
     return [_montar_candidato_banco(c, processos_por_candidato.get(c.id, [])) for c in candidatos]
+
+
+@router.get("/contagem-por-area")
+def contagem_candidatos_por_area(
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos")),
+):
+    """Quantos candidatos distintos do Banco de Talentos já se candidataram a
+    alguma vaga de cada área — usado no atalho "Ver candidatos desta área" ao
+    cadastrar uma vaga nova. Precisa vir antes de /{candidato_id} na ordem das
+    rotas, senão "contagem-por-area" seria capturado por esse path param."""
+    linhas = (
+        db.query(Vaga.area, func.count(func.distinct(Candidatura.candidato_id)))
+        .join(Candidatura, Candidatura.vaga_id == Vaga.id)
+        .group_by(Vaga.area)
+        .all()
+    )
+    return [{"area": area, "total": total} for area, total in linhas]
 
 
 @router.get("/{candidato_id}", response_model=CandidatoBancoOut)
