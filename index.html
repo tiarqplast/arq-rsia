@@ -553,6 +553,11 @@
   .talent-table__processos{display:flex;flex-wrap:wrap;gap:0.3rem;max-width:260px;}
   .talent-table__processos .badge{font-weight:500;}
   .talent-table__vazio{color:var(--ink-500);font-size:0.82rem;}
+  .talent-table__recorrente{background:rgba(99,102,241,0.14);color:#4338ca;font-weight:700;}
+  .badge--status-reprovado{background:rgba(220,38,38,0.1);color:var(--danger);}
+  .badge--status-aprovado,.badge--status-em_admissao{background:rgba(59,130,246,0.12);color:#1d4ed8;}
+  .badge--status-integracao{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .badge--status-analisados,.badge--status-analisados_iaap,.badge--status-entrevista,.badge--status-proposta{background:rgba(245,158,11,0.16);color:#92400e;}
   .talent-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.7rem;padding:1rem 1.4rem 1rem;flex:0 0 auto;}
   .talent-filters__field{display:flex;flex-direction:column;gap:0.25rem;}
   .talent-filters__field label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);}
@@ -1349,12 +1354,14 @@ Vale Transporte para Boituva</textarea>
             <table class="talent-table">
               <thead>
                 <tr>
+                  <th>ID</th>
                   <th>Nome</th>
                   <th>Idade</th>
                   <th>Último cargo</th>
                   <th>Telefone</th>
                   <th>E-mail</th>
                   <th>Processo seletivo</th>
+                  <th>Última movimentação</th>
                   <th>Currículo</th>
                 </tr>
               </thead>
@@ -2881,31 +2888,63 @@ Vale Transporte para Boituva</textarea>
     el.addEventListener('change', aplicarFiltrosBancoTalentos);
   });
 
+  // Classe de cor por etapa — mesma linguagem visual das colunas do Kanban do
+  // Pipeline, aplicada aqui ao badge de cada processo anterior do candidato
+  // (reprovado em vermelho, aprovado/em admissão/integração em azul/verde,
+  // etapas intermediárias em âmbar) para o recrutador reconhecer de relance
+  // se esse candidato já passou por um processo seletivo e como ele terminou.
+  function classeBadgeStatusProcesso(status) {
+    var comCor = ['reprovado', 'aprovado', 'em_admissao', 'integracao', 'analisados', 'analisados_iaap', 'entrevista', 'proposta'];
+    return comCor.indexOf(status) !== -1 ? ' badge--status-' + status : '';
+  }
+
+  // Data/hora da mudança de etapa mais recente entre todos os processos
+  // seletivos do candidato (cada processo carrega seu próprio histórico).
+  function ultimaMovimentacaoCandidato(c) {
+    var maisRecente = null;
+    (c.processos || []).forEach(function (p) {
+      (p.historico || []).forEach(function (h) {
+        if (!maisRecente || new Date(h.alterado_em) > new Date(maisRecente)) maisRecente = h.alterado_em;
+      });
+    });
+    return maisRecente;
+  }
+
   function renderizarBancoTalentosTabela(candidatos) {
     if (!bancoTalentosCache.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
       return;
     }
     if (!candidatos.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
       return;
     }
     bancoTalentosTbody.innerHTML = candidatos.map(function (c) {
-      var processosHtml = c.processos && c.processos.length
-        ? '<div class="talent-table__processos">' + c.processos.map(function (p) { return '<span class="badge">' + escapeHtml(p.vaga_titulo) + '</span>'; }).join('') + '</div>'
+      var processos = c.processos || [];
+      var avisoRecorrente = processos.length > 1
+        ? '<span class="badge talent-table__recorrente" title="Já participou de mais de um processo seletivo">🔁 ' + processos.length + ' processos</span>'
+        : '';
+      var processosHtml = processos.length
+        ? '<div class="talent-table__processos">' + avisoRecorrente + processos.map(function (p) {
+            var statusLabel = PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual;
+            return '<span class="badge' + classeBadgeStatusProcesso(p.status_atual) + '">' + escapeHtml(p.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
+          }).join('') + '</div>'
         : '<span class="talent-table__vazio">—</span>';
       var curriculoHtml = c.tem_curriculo
         ? '<button type="button" class="btn btn--ghost btn--small" data-baixar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '">Baixar currículo</button>'
         : '<span class="badge">Sem anexo</span>';
       var idade = calcularIdade(c.nascimento);
+      var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       return '' +
         '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos">' +
+        '  <td>' + c.id + '</td>' +
         '  <td class="talent-table__nome">' + escapeHtml(c.nome) + '</td>' +
         '  <td>' + (idade !== null ? idade : '—') + '</td>' +
         '  <td>' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
         '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
         '  <td>' + escapeHtml(c.email) + '</td>' +
         '  <td>' + processosHtml + '</td>' +
+        '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
         '  <td>' + curriculoHtml + '</td>' +
         '</tr>';
     }).join('');
