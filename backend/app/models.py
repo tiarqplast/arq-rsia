@@ -151,6 +151,10 @@ class Candidato(Base):
     criado_em = Column(DateTime, default=datetime.utcnow)
 
 
+# Modalidade e status de uma entrevista agendada — ver classe Entrevista.
+MODALIDADES_ENTREVISTA_VALIDAS = ["presencial", "online"]
+STATUS_ENTREVISTA_VALIDOS = ["agendada", "realizada", "cancelada", "nao_compareceu"]
+
 # Etapas do pipeline de contratação (tela "Pipeline de Contratações", Kanban
 # por vaga). Ordem representa o fluxo esperado; "reprovado" é terminal e pode
 # ser alcançado a partir de qualquer etapa.
@@ -205,3 +209,27 @@ class CandidaturaHistorico(Base):
     # Nome do recrutador que moveu a etapa; nulo quando o próprio candidato
     # gerou o registro inicial (candidatura recém-criada).
     alterado_por = Column(String, nullable=True)
+
+
+class Entrevista(Base):
+    """Agendamento de entrevista para uma candidatura — uma candidatura pode
+    ter várias (ex.: 1ª fase com RH, 2ª fase técnica). A primeira é criada
+    junto com a transição da candidatura para "entrevista" (ver
+    routers/candidaturas.py); entrevistas seguintes são adicionadas à parte
+    pela tela Agenda de Entrevistas (ver routers/entrevistas.py)."""
+
+    __tablename__ = "entrevistas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    candidatura_id = Column(Integer, ForeignKey("candidaturas.id"), nullable=False, index=True)
+    data_hora = Column(DateTime, nullable=False)
+    entrevistador = Column(String, nullable=False)
+    modalidade = Column(String, nullable=False)
+    local_ou_link = Column(String, nullable=True)
+    # "agendada" | "realizada" | "cancelada" | "nao_compareceu" — realizada
+    # pode (a pedido do recrutador) avançar a candidatura para "proposta";
+    # cancelada/nao_compareceu devolve a candidatura para "analisados" se ela
+    # ainda estiver em "entrevista" (ver routers/entrevistas.py).
+    status = Column(String, nullable=False, default="agendada")
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, nullable=True)

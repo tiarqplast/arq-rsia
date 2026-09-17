@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import CORS_ALLOWED_ORIGINS, SEED_DADOS_INICIAIS
 from .database import Base, SessionLocal, engine
-from .routers import auth, candidaturas, candidatos, perfis_vaga, recrutadores, vagas
+from .routers import auth, candidaturas, candidatos, entrevistas, perfis_vaga, recrutadores, vagas
 from .seed import seed_admin_ldap, seed_perfil_admin_if_empty, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
 
 Base.metadata.create_all(bind=engine)
@@ -24,6 +24,7 @@ app.include_router(recrutadores.perfis_router)
 app.include_router(recrutadores.router)
 app.include_router(candidatos.router)
 app.include_router(candidaturas.router)
+app.include_router(entrevistas.router)
 
 
 @app.on_event("startup")

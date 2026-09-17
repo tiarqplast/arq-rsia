@@ -1,0 +1,185 @@
+from datetime import datetime
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
+from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
+from ..security import exigir_permissao
+from .candidaturas import _validar_transicao_status, agora_horario_local, registrar_historico
+
+router = APIRouter(prefix="/api/entrevistas", tags=["entrevistas"])
+
+
+def _montar_entrevista_out(entrevista: Entrevista, candidatura: Candidatura, candidato: Candidato, vaga: Vaga) -> EntrevistaOut:
+    return EntrevistaOut(
+        id=entrevista.id,
+        candidatura_id=entrevista.candidatura_id,
+        data_hora=entrevista.data_hora,
+        entrevistador=entrevista.entrevistador,
+        modalidade=entrevista.modalidade,
+        local_ou_link=entrevista.local_ou_link,
+        status=entrevista.status,
+        criado_em=entrevista.criado_em,
+        candidato_id=candidato.id,
+        candidato_nome=candidato.nome,
+        vaga_id=vaga.id,
+        vaga_titulo=vaga.titulo,
+    )
+
+
+def _buscar_com_join(db: Session, entrevista_id: int):
+    """Devolve (entrevista, candidatura, candidato, vaga) ou None — usado
+    tanto na listagem quanto para montar a resposta após criar/editar."""
+    linha = (
+        db.query(Entrevista, Candidatura, Candidato, Vaga)
+        .join(Candidatura, Entrevista.candidatura_id == Candidatura.id)
+        .join(Candidato, Candidatura.candidato_id == Candidato.id)
+        .join(Vaga, Candidatura.vaga_id == Vaga.id)
+        .filter(Entrevista.id == entrevista_id)
+        .first()
+    )
+    return linha
+
+
+@router.get("", response_model=list[EntrevistaOut])
+def listar_entrevistas(
+    inicio: Optional[datetime] = None,
+    fim: Optional[datetime] = None,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas")),
+):
+    """Lista para popular a Agenda de Entrevistas — `inicio`/`fim` (ISO 8601)
+    filtram por `data_hora`, opcionais (sem eles, traz tudo)."""
+    query = (
+        db.query(Entrevista, Candidatura, Candidato, Vaga)
+        .join(Candidatura, Entrevista.candidatura_id == Candidatura.id)
+        .join(Candidato, Candidatura.candidato_id == Candidato.id)
+        .join(Vaga, Candidatura.vaga_id == Vaga.id)
+    )
+    if inicio is not None:
+        query = query.filter(Entrevista.data_hora >= inicio)
+    if fim is not None:
+        query = query.filter(Entrevista.data_hora <= fim)
+    linhas = query.order_by(Entrevista.data_hora).all()
+    return [_montar_entrevista_out(e, c, cand, v) for e, c, cand, v in linhas]
+
+
+@router.post("", response_model=EntrevistaOut, status_code=201)
+def criar_entrevista(
+    payload: EntrevistaCreate,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
+):
+    """Entrevista adicional para uma candidatura que já está na etapa
+    "entrevista" (ex.: 2ª fase técnica) — a primeira entrevista é criada
+    junto com a transição de etapa, em PUT /api/candidaturas/{id}."""
+    candidatura = db.get(Candidatura, payload.candidatura_id)
+    if not candidatura:
+        raise HTTPException(status_code=404, detail="Candidatura não encontrada")
+    if candidatura.status != "entrevista":
+        raise HTTPException(
+            status_code=400,
+            detail="Só é possível agendar uma nova entrevista para um candidato que está na etapa Entrevista.",
+        )
+    if payload.modalidade not in MODALIDADES_ENTREVISTA_VALIDAS:
+        raise HTTPException(
+            status_code=400,
+            detail="Modalidade inválida — valores aceitos: " + ", ".join(MODALIDADES_ENTREVISTA_VALIDAS),
+        )
+    if payload.data_hora < agora_horario_local():
+        raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista no passado.")
+
+    entrevista = Entrevista(
+        candidatura_id=candidatura.id,
+        data_hora=payload.data_hora,
+        entrevistador=payload.entrevistador.strip(),
+        modalidade=payload.modalidade,
+        local_ou_link=(payload.local_ou_link or "").strip() or None,
+    )
+    db.add(entrevista)
+    db.commit()
+    db.refresh(entrevista)
+
+    candidato = db.get(Candidato, candidatura.candidato_id)
+    vaga = db.get(Vaga, candidatura.vaga_id)
+    return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
+
+
+@router.put("/{entrevista_id}", response_model=EntrevistaOut)
+def reagendar_entrevista(
+    entrevista_id: int,
+    payload: EntrevistaUpdate,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
+):
+    linha = _buscar_com_join(db, entrevista_id)
+    if not linha:
+        raise HTTPException(status_code=404, detail="Entrevista não encontrada")
+    entrevista, candidatura, candidato, vaga = linha
+    if entrevista.status != "agendada":
+        raise HTTPException(
+            status_code=400,
+            detail="Só é possível reagendar uma entrevista que ainda está com status 'agendada'.",
+        )
+
+    dados = payload.dict(exclude_unset=True)
+    if "modalidade" in dados and dados["modalidade"] not in MODALIDADES_ENTREVISTA_VALIDAS:
+        raise HTTPException(
+            status_code=400,
+            detail="Modalidade inválida — valores aceitos: " + ", ".join(MODALIDADES_ENTREVISTA_VALIDAS),
+        )
+    if "data_hora" in dados and dados["data_hora"] < agora_horario_local():
+        raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista no passado.")
+    for campo, valor in dados.items():
+        setattr(entrevista, campo, valor.strip() if isinstance(valor, str) else valor)
+    entrevista.atualizado_em = datetime.utcnow()
+    db.commit()
+    db.refresh(entrevista)
+    return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
+
+
+@router.put("/{entrevista_id}/status", response_model=EntrevistaOut)
+def atualizar_status_entrevista(
+    entrevista_id: int,
+    payload: EntrevistaStatusUpdate,
+    db: Session = Depends(get_db),
+    recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
+):
+    if payload.status not in STATUS_ENTREVISTA_VALIDOS:
+        raise HTTPException(
+            status_code=400,
+            detail="Status inválido — valores aceitos: " + ", ".join(STATUS_ENTREVISTA_VALIDOS),
+        )
+    entrevista = db.query(Entrevista).filter(Entrevista.id == entrevista_id).with_for_update().first()
+    if not entrevista:
+        raise HTTPException(status_code=404, detail="Entrevista não encontrada")
+    candidatura = db.query(Candidatura).filter(Candidatura.id == entrevista.candidatura_id).with_for_update().first()
+    candidato = db.get(Candidato, candidatura.candidato_id)
+    vaga = db.get(Vaga, candidatura.vaga_id)
+    if entrevista.status != "agendada":
+        raise HTTPException(status_code=400, detail="Esta entrevista já foi finalizada (não está mais 'agendada').")
+
+    entrevista.status = payload.status
+    entrevista.atualizado_em = datetime.utcnow()
+
+    if payload.status == "realizada" and payload.avancar_pipeline and candidatura.status == "entrevista":
+        # Mesma validação de sequência usada no Pipeline (entrevista→proposta
+        # já é o próximo passo válido) — mantém as duas telas consistentes.
+        _validar_transicao_status(candidatura.status, "proposta")
+        candidatura.status = "proposta"
+        db.commit()
+        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
+    elif payload.status in {"cancelada", "nao_compareceu"} and candidatura.status == "entrevista":
+        # Devolve para "Analisados" só quando o candidato ainda está na etapa
+        # Entrevista — se ele já foi movido por outro caminho, não mexe.
+        candidatura.status = "analisados"
+        db.commit()
+        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
+    else:
+        db.commit()
+
+    db.refresh(entrevista)
+    return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)

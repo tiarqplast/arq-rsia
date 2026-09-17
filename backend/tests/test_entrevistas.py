@@ -1,0 +1,247 @@
+"""Agenda de Entrevistas: criação junto com a transição de etapa, entrevista
+extra, marcar realizada (com/sem avanço de etapa), cancelar/falta revertendo
+a etapa, bloqueio de agendamento no passado, e permissão da tela nova."""
+
+
+def _headers_admin(criar_recrutador, token_recrutador):
+    admin = criar_recrutador()
+    return token_recrutador(admin)
+
+
+def _payload_entrevista(data_hora, **overrides):
+    dados = {
+        "status": "entrevista",
+        "entrevista_data_hora": data_hora,
+        "entrevista_entrevistador": "Maria Recrutadora",
+        "entrevista_modalidade": "online",
+        "entrevista_local_ou_link": "https://meet.exemplo.com/abc",
+    }
+    dados.update(overrides)
+    return dados
+
+
+def test_mover_para_entrevista_sem_dados_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "entrevista"}, headers=headers)
+
+    assert resposta.status_code == 400
+
+
+def test_mover_para_entrevista_no_passado_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json=_payload_entrevista(data_futura_iso(dias=-1)),
+        headers=headers,
+    )
+
+    assert resposta.status_code == 400
+    assert "passado" in resposta.json()["detail"]
+
+
+def test_mover_para_entrevista_cria_a_entrevista(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "entrevista"
+
+    entrevistas = client.get("/api/entrevistas", headers=headers).json()
+    assert len(entrevistas) == 1
+    assert entrevistas[0]["candidatura_id"] == candidatura.id
+    assert entrevistas[0]["entrevistador"] == "Maria Recrutadora"
+    assert entrevistas[0]["modalidade"] == "online"
+    assert entrevistas[0]["status"] == "agendada"
+    assert entrevistas[0]["vaga_titulo"]
+    assert entrevistas[0]["candidato_nome"]
+
+
+def test_modalidade_invalida_e_rejeitada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json=_payload_entrevista(data_futura_iso(), entrevista_modalidade="hibrido"),
+        headers=headers,
+    )
+
+    assert resposta.status_code == 400
+
+
+def test_agendar_entrevista_extra_para_candidatura_em_entrevista(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.post(
+        "/api/entrevistas",
+        json={
+            "candidatura_id": candidatura.id,
+            "data_hora": data_futura_iso(dias=10),
+            "entrevistador": "João Técnico",
+            "modalidade": "presencial",
+            "local_ou_link": "Sala 3",
+        },
+        headers=headers,
+    )
+
+    assert resposta.status_code == 201
+    assert resposta.json()["modalidade"] == "presencial"
+
+
+def test_agendar_entrevista_extra_no_passado_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.post(
+        "/api/entrevistas",
+        json={
+            "candidatura_id": candidatura.id,
+            "data_hora": data_futura_iso(dias=-2),
+            "entrevistador": "João Técnico",
+            "modalidade": "presencial",
+        },
+        headers=headers,
+    )
+
+    assert resposta.status_code == 400
+    assert "passado" in resposta.json()["detail"]
+
+
+def test_agendar_entrevista_extra_fora_da_etapa_entrevista_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.post(
+        "/api/entrevistas",
+        json={
+            "candidatura_id": candidatura.id,
+            "data_hora": data_futura_iso(),
+            "entrevistador": "João Técnico",
+            "modalidade": "presencial",
+        },
+        headers=headers,
+    )
+
+    assert resposta.status_code == 400
+
+
+def test_marcar_realizada_sem_avancar_nao_muda_etapa(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "realizada"}, headers=headers)
+
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "realizada"
+    candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
+    assert candidatura_atualizada[0]["status"] == "entrevista"
+
+
+def test_marcar_realizada_com_avancar_move_para_proposta(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(
+        f"/api/entrevistas/{entrevista_id}/status",
+        json={"status": "realizada", "avancar_pipeline": True},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
+    assert candidatura_atualizada[0]["status"] == "proposta"
+
+
+def test_cancelar_entrevista_reverte_para_analisados(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "cancelada"}, headers=headers)
+
+    assert resposta.status_code == 200
+    candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
+    assert candidatura_atualizada[0]["status"] == "analisados"
+
+
+def test_nao_compareceu_tambem_reverte_para_analisados(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "nao_compareceu"}, headers=headers)
+
+    assert resposta.status_code == 200
+    candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
+    assert candidatura_atualizada[0]["status"] == "analisados"
+
+
+def test_reagendar_entrevista_agendada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+    nova_data = data_futura_iso(dias=15)
+
+    resposta = client.put(f"/api/entrevistas/{entrevista_id}", json={"data_hora": nova_data}, headers=headers)
+
+    assert resposta.status_code == 200
+    assert resposta.json()["data_hora"].startswith(nova_data)
+
+
+def test_reagendar_entrevista_para_o_passado_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(
+        f"/api/entrevistas/{entrevista_id}", json={"data_hora": data_futura_iso(dias=-3)}, headers=headers
+    )
+
+    assert resposta.status_code == 400
+    assert "passado" in resposta.json()["detail"]
+
+
+def test_reagendar_entrevista_ja_finalizada_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+    client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "realizada"}, headers=headers)
+
+    resposta = client.put(
+        f"/api/entrevistas/{entrevista_id}", json={"data_hora": data_futura_iso(dias=20)}, headers=headers
+    )
+
+    assert resposta.status_code == 400
+
+
+def test_permissao_agenda_entrevistas_bloqueia_sem_acesso(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("sem_agenda", pipeline="editar")
+    recrutador = criar_recrutador(perfil="sem_agenda")
+
+    resposta = client.get("/api/entrevistas", headers=token_recrutador(recrutador))
+
+    assert resposta.status_code == 403
+
+
+def test_permissao_agenda_entrevistas_visualizar_permite_listar(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("ve_agenda", agenda_entrevistas="visualizar")
+    recrutador = criar_recrutador(perfil="ve_agenda")
+
+    resposta = client.get("/api/entrevistas", headers=token_recrutador(recrutador))
+
+    assert resposta.status_code == 200

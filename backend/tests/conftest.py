@@ -40,6 +40,8 @@ os.environ["AD_DOMAIN"] = ""
 os.environ["AD_BASE_DN"] = ""
 os.environ["OLLAMA_URL"] = "http://ollama-nao-usado-nos-testes.invalid"
 
+from datetime import datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -48,9 +50,7 @@ from sqlalchemy.orm import sessionmaker
 from app.database import Base, get_db
 from app.main import app
 from app.models import Candidato, Candidatura, PerfilAcesso, Recrutador, Vaga
-from app.security import criar_token, criar_token_candidato, hash_senha
-
-TELAS_ACESSO = ("dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos")
+from app.security import TELAS_ACESSO, criar_token, criar_token_candidato, hash_senha
 
 
 @pytest.fixture()
@@ -239,3 +239,15 @@ def token_candidato():
         return _auth_header(criar_token_candidato(candidato))
 
     return _token
+
+
+@pytest.fixture()
+def data_futura_iso():
+    """Data/hora sempre no futuro relativo ao momento do teste — evita testes
+    de agendamento de entrevista quebrarem com o tempo (ver bloqueio de
+    agendar no passado em routers/candidaturas.py e routers/entrevistas.py)."""
+
+    def _gerar(dias: int = 7) -> str:
+        return (datetime.utcnow() + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%S")
+
+    return _gerar

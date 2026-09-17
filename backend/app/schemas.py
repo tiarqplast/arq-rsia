@@ -247,6 +247,12 @@ class CandidaturaUpdate(BaseModel):
     status: str
     # Obrigatório quando status="reprovado" (ver routers/candidaturas.py).
     motivo_reprovacao: Optional[str] = None
+    # Obrigatórios quando status="entrevista" (criam a primeira Entrevista da
+    # candidatura junto com a transição — ver routers/candidaturas.py).
+    entrevista_data_hora: Optional[datetime] = None
+    entrevista_entrevistador: Optional[str] = None
+    entrevista_modalidade: Optional[str] = None
+    entrevista_local_ou_link: Optional[str] = None
 
 
 class CandidaturaOut(BaseModel):
@@ -262,6 +268,48 @@ class CandidaturaOut(BaseModel):
     candidato_telefone: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class EntrevistaCreate(BaseModel):
+    candidatura_id: int
+    data_hora: datetime
+    entrevistador: str
+    modalidade: str
+    local_ou_link: Optional[str] = None
+
+
+class EntrevistaUpdate(BaseModel):
+    data_hora: Optional[datetime] = None
+    entrevistador: Optional[str] = None
+    modalidade: Optional[str] = None
+    local_ou_link: Optional[str] = None
+
+
+class EntrevistaStatusUpdate(BaseModel):
+    status: str
+    # Só considerado quando status="realizada" — pede confirmação explícita
+    # antes de avançar a candidatura para "proposta" (ver routers/entrevistas.py).
+    avancar_pipeline: bool = False
+
+
+class EntrevistaOut(BaseModel):
+    id: int
+    candidatura_id: int
+    data_hora: datetime
+    entrevistador: str
+    modalidade: str
+    local_ou_link: Optional[str] = None
+    status: str
+    criado_em: datetime
+    # Dados do candidato/vaga juntados na consulta — evita o front ter que
+    # cruzar com outras telas só para saber quem/qual vaga é a entrevista.
+    candidato_id: Optional[int] = None
+    candidato_nome: Optional[str] = None
+    vaga_id: Optional[int] = None
+    vaga_titulo: Optional[str] = None
 
     class Config:
         from_attributes = True

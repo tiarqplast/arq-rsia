@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,7 +10,16 @@ from sqlalchemy.orm import Session
 from ..config import CURRICULOS_DIR
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama
-from ..models import STATUS_CANDIDATURA_VALIDOS, Candidato, Candidatura, CandidaturaHistorico, Recrutador, Vaga
+from ..models import (
+    MODALIDADES_ENTREVISTA_VALIDAS,
+    STATUS_CANDIDATURA_VALIDOS,
+    Candidato,
+    Candidatura,
+    CandidaturaHistorico,
+    Entrevista,
+    Recrutador,
+    Vaga,
+)
 from ..schemas import CandidaturaCreate, CandidaturaOut, CandidaturaUpdate
 from ..security import exigir_permissao, get_candidato_atual, get_recrutador_atual
 from .vagas import STATUS_PUBLICO_PADRAO
@@ -25,6 +34,16 @@ _SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s != "reprovado
 # `Vaga.quantidade_preenchida`) — usado para liberar a posição automaticamente
 # se o candidato for reprovado depois de já ter sido aprovado.
 _ESTADOS_QUE_OCUPAM_POSICAO = {"aprovado", "em_admissao", "integracao"}
+
+
+def agora_horario_local() -> datetime:
+    """"Agora" no horário do recrutador (Boituva-SP, sempre UTC-3 — Brasil
+    não tem mais horário de verão desde 2019), usado para validar que uma
+    entrevista não seja agendada no passado. Os campos de data/hora do
+    agendamento vêm do <input type="date">/"time"> do navegador como horário
+    local "ingênuo" (sem fuso); comparar com datetime.utcnow() diretamente
+    rejeitaria incorretamente horários válidos nas ~3h em torno da meia-noite."""
+    return datetime.utcnow() - timedelta(hours=3)
 
 
 def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap_automatico: bool = False) -> None:
@@ -164,6 +183,32 @@ def atualizar_status_candidatura(
         if not motivo:
             raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
         candidatura.motivo_reprovacao = motivo
+
+    if status_mudou and payload.status == "entrevista":
+        entrevistador = (payload.entrevista_entrevistador or "").strip()
+        modalidade = (payload.entrevista_modalidade or "").strip()
+        local_ou_link = (payload.entrevista_local_ou_link or "").strip() or None
+        if not payload.entrevista_data_hora or not entrevistador or not modalidade:
+            raise HTTPException(
+                status_code=400,
+                detail="Informe data/horário, entrevistador e modalidade para agendar a entrevista.",
+            )
+        if payload.entrevista_data_hora < agora_horario_local():
+            raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista no passado.")
+        if modalidade not in MODALIDADES_ENTREVISTA_VALIDAS:
+            raise HTTPException(
+                status_code=400,
+                detail="Modalidade inválida — valores aceitos: " + ", ".join(MODALIDADES_ENTREVISTA_VALIDAS),
+            )
+        db.add(
+            Entrevista(
+                candidatura_id=candidatura.id,
+                data_hora=payload.entrevista_data_hora,
+                entrevistador=entrevistador,
+                modalidade=modalidade,
+                local_ou_link=local_ou_link,
+            )
+        )
 
     if status_mudou and payload.status == "aprovado":
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()

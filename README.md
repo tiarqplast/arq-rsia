@@ -19,17 +19,21 @@ arq-rsia/
   arqplast-hero-v2.mp4       # Vídeo de fundo do hero do site público
   backend/
     requirements.txt
-    .env.example             # Template de variáveis de ambiente
+    requirements-dev.txt      # requirements.txt + pytest (só para rodar os testes)
+    pytest.ini
+    .env.example              # Template de variáveis de ambiente
     storage/curriculos/       # Currículos anexados na candidatura (nunca versionado)
     backups/                   # Backups pontuais do banco, feitos antes de operações
                                  # destrutivas (nunca versionado)
+    tests/                      # Suíte pytest (ver "Testes automatizados" abaixo)
     app/
       main.py                # App FastAPI, CORS, seed inicial
-      config.py               # Leitura do .env (DB, JWT, AD, Ollama)
+      config.py               # Leitura do .env (DB, JWT, AD, Ollama, CORS)
       database.py             # Engine/Session SQLAlchemy
-      models.py                # Vaga, PerfilVaga, Recrutador, Candidato, Candidatura, CandidaturaHistorico
+      models.py                # Vaga, PerfilVaga, Recrutador, Candidato, Candidatura,
+                                 # CandidaturaHistorico, Entrevista
       schemas.py                # Schemas Pydantic (request/response)
-      security.py                # JWT, hash de senha, dependências de auth
+      security.py                # JWT, hash de senha, dependências de auth, permissões
       auth_service.py             # Login local + AD, troca de senha
       ad_auth.py                   # Bind LDAP/Active Directory
       ia_utils.py                   # Chamada de streaming ao Ollama (IAAP) + extração de
@@ -40,10 +44,12 @@ arq-rsia/
         perfis_vaga.py            # Perfis de vaga (templates reaproveitáveis) + geração
                                     # de descrição de cargo com IA ("IAAP")
         auth.py                     # Login/me/trocar-senha do recrutador
-        recrutadores.py               # CRUD de contas de recrutador (admin)
+        recrutadores.py               # CRUD de contas de recrutador (admin) + perfis de acesso
         candidatos.py                  # Cadastro (sem senha) do candidato, Banco de Talentos
         candidaturas.py                 # Candidatura (candidato ↔ vaga), Pipeline, análise
                                           # de aderência de currículo com IA
+        entrevistas.py                   # Agenda de Entrevistas (agendar, reagendar,
+                                           # marcar realizada/cancelada/não compareceu)
 ```
 
 ## Como rodar localmente
@@ -54,13 +60,14 @@ Backend (API):
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # preencha DATABASE_URL, JWT_SECRET, config de AD e Ollama
+cp .env.example .env   # preencha DATABASE_URL, JWT_SECRET, config de AD, Ollama e CORS
 uvicorn app.main:app --reload --port 8001
 ```
 
 `Base.metadata.create_all()` só cria tabelas que ainda não existem — nunca
 altera colunas de tabelas já criadas. Qualquer mudança de schema em produção
-exige `ALTER TABLE` manual no Postgres.
+exige `ALTER TABLE`/`CREATE TABLE` manual no Postgres (com backup — `pg_dump`
+— antes de cada alteração).
 
 Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
 banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
@@ -81,7 +88,9 @@ são desligados/mockados via `backend/tests/conftest.py`). Cobre: permissões de
 Ver/Editar e bloqueio de acesso direto à API, visibilidade pública versus
 administrativa de vagas, fechamento/reabertura/disponibilidade de posições,
 transições do Pipeline e a etapa "Analisados IAAP", candidatura/currículo/Banco
-de Talentos, e expiração/invalidação de sessão.
+de Talentos, expiração/invalidação de sessão, e a Agenda de Entrevistas
+(agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
+passado).
 
 Front-end (arquivos estáticos, sem build) — **use `servidor_site.py`, não
 `python3 -m http.server` puro**, já que este último serviria também
@@ -115,6 +124,11 @@ IA: servidor Ollama próprio na rede interna (`OLLAMA_URL` no `.env`), modelo
 `qwen3:4b-instruct` (ver seção "Integração de IA" abaixo — a variante
 `qwen3:4b` sem "-instruct" não é usada de propósito).
 
+CORS: `CORS_ALLOWED_ORIGINS` no `.env` — lista (separada por vírgula) das
+origens (protocolo+host+porta) autorizadas a chamar a API pelo navegador; sem
+isso, cai no padrão de desenvolvimento local (`localhost`/`127.0.0.1:8090`).
+Em produção está configurado com a origem real do painel/site de vagas.
+
 ## Autenticação
 
 Dois públicos completamente separados, cada um com seu próprio JWT (claim
@@ -124,7 +138,9 @@ duas tabelas — ambas usam IDs autoincrementais a partir de 1):
 - **Recrutador** (`/api/auth/*`) — login local (e-mail/senha) **ou** login
   corporativo via Active Directory (bind direto contra `192.168.2.250` /
   `ARQHV01`, domínio `arqplast.local`). Perfis: `recrutador` e `admin` (admin
-  acessa a tela "Gerenciar usuários" no painel).
+  acessa a tela "Gerenciar usuários" no painel). Desativar uma conta
+  (`Recrutador.ativo=false`) corta o acesso imediatamente, mesmo com um JWT
+  ainda válido.
 - **Candidato** (`/api/candidatos/*`) — cadastro **sem senha** no site
   público: identificado por e-mail/CPF; uma segunda candidatura com os mesmos
   dados atualiza o cadastro existente em vez de duplicar.
@@ -133,9 +149,12 @@ duas tabelas — ambas usam IDs autoincrementais a partir de 1):
 
 Em **Gerenciar usuários**, o admin pode criar perfis de acesso e atribuí-los
 aos usuários. Cada perfil tem toggles de **Ver** e **Editar** para Dashboard,
-Vagas, Perfis de Vaga, Pipeline e Banco de Talentos; marcar Editar também
-habilita automaticamente a visualização. O perfil Admin é criado pelo sistema
-com acesso total e não pode ser alterado.
+Vagas, Perfis de Vaga, Pipeline, Banco de Talentos e Agenda de Entrevistas;
+marcar Editar também habilita automaticamente a visualização. O perfil Admin
+é criado pelo sistema com acesso total e não pode ser alterado. Quem só tem
+Ver numa tela não vê os botões de criar/editar/excluir/arrastar/gerar IA
+daquela tela no painel (o backend já bloqueava a ação; a UI evita nem
+oferecer o botão).
 
 ## Principais endpoints da API
 
@@ -145,19 +164,26 @@ com acesso total e não pode ser alterado.
 | Perfis de vaga | `GET/POST /api/perfis-vaga`, `PUT/DELETE /api/perfis-vaga/{id}`, `POST /api/perfis-vaga/gerar-descricao` (IA, streaming) |
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
-| Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo` |
-| Candidaturas / Pipeline | `POST /api/candidaturas`, `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
+| Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
+| Candidaturas / Pipeline | `POST /api/candidaturas`, `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar e os dados da entrevista ao mover para "Entrevista"), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
+| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada/cancelada/não compareceu) |
+
+Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
+pública (sem token, ou `status` diferente do informado) sempre cai para
+`status=publicada` (ver `GET /api/vagas` e `GET /api/vagas/{id}`).
 
 ## Painel do recrutador (`index.html`)
 
 SPA de arquivo único (uma `<script>` grande, sem framework). Telas: Dashboard,
 Cadastro de Vagas (formulário completo com validação, preview de anúncio,
-Turno em seletor suspenso, botão "Divulgar" com WhatsApp/e-mail/copiar link),
+Turno em seletor suspenso, botão "Divulgar" com WhatsApp/e-mail/copiar link,
+atalho "Ver candidatos do Banco de Talentos nesta área" ao escolher a área),
 Perfis de Vaga (templates reaproveitáveis + botão "Sugerir com IAAP" para
 gerar a descrição do cargo com IA), Vagas Cadastradas (lista filtrável por
 status, com visualizações e contagem de candidatos), Pipeline de Contratações
-(Kanban por vaga) e Banco de Talentos (todos os candidatos já cadastrados,
-com filtros e download de currículo). Admin também vê "Gerenciar usuários".
+(Kanban por vaga), Agenda de Entrevistas (calendário — ver seção própria
+abaixo) e Banco de Talentos (todos os candidatos já cadastrados, com filtros
+e download de currículo). Admin também vê "Gerenciar usuários".
 
 Fluxo de status da vaga (`Vaga.status`):
 
@@ -165,7 +191,11 @@ Fluxo de status da vaga (`Vaga.status`):
 rascunho → aguardando_aprovacao → aprovada → publicada → pausada/encerrada/cancelada
 ```
 
-Somente vagas com status `publicada` aparecem no site público.
+Somente vagas com status `publicada` aparecem no site público. `Vaga.quantidade`
+é o total de posições originalmente aberto (editável); `quantidade_preenchida`
+conta quantas estão ocupadas por candidatos em aprovado/em admissão/integração;
+`quantidade_disponivel` (calculada) é a diferença entre as duas. Reduzir a
+quantidade total para um valor abaixo do já preenchido é bloqueado.
 
 Fluxo de etapas do Pipeline (`Candidatura.status`) — sequencial, sem pular
 etapas (validado tanto no backend quanto no front-end), exceto "Reprovado",
@@ -179,15 +209,55 @@ Inscritos → Analisados IAAP → Analisados → Entrevista → Proposta → Apr
 "Analisados IAAP" é preenchida automaticamente ao rodar a análise de
 aderência de currículo com IA a partir de "Inscritos" (ver abaixo) — também
 pode ser alcançada manualmente por arraste no Kanban, como qualquer outra
-etapa.
+etapa. Mover um candidato para "Entrevista" exige preencher o agendamento
+(data, horário, entrevistador, modalidade, local/link) num diálogo — isso
+cria a entrevista na Agenda (ver seção própria abaixo). Reprovar um candidato
+exige informar o motivo, que fica salvo na candidatura e visível no Banco de
+Talentos caso o mesmo candidato apareça numa vaga futura.
 
-Ao mover um candidato para "Aprovado", o sistema consome uma posição da
-quantidade disponível na vaga. Ao consumir a última posição, a vaga muda
-automaticamente para `encerrada`, deixa de aceitar novas candidaturas e não é
-mais exibida no site público nem no seletor do Pipeline. Os candidatos e seus
-currículos permanecem no Banco de Talentos para futuras oportunidades. O
-seletor do Pipeline mostra tanto a quantidade de candidatos quanto as vagas
-ainda disponíveis.
+Ao mover um candidato para "Aprovado", o sistema consome uma posição
+disponível da vaga (`quantidade_preenchida += 1`). Ao zerar a disponibilidade,
+a vaga muda automaticamente para `encerrada`, deixa de aceitar novas
+candidaturas e não é mais exibida no site público nem no seletor do Pipeline.
+Se um candidato que já estava aprovado/em admissão/integração for reprovado
+depois, a posição volta a ficar disponível automaticamente — e se a vaga
+estava `encerrada` só por falta de posição, ela é republicada (`publicada`)
+na hora. Os candidatos e seus currículos permanecem no Banco de Talentos para
+futuras oportunidades. O seletor do Pipeline mostra tanto a quantidade de
+candidatos quanto as vagas ainda disponíveis.
+
+### Agenda de Entrevistas
+
+Calendário (visões Mês e Semana, sem biblioteca externa) com as entrevistas
+agendadas de todos os processos seletivos — modelo `Entrevista`, uma
+candidatura pode ter várias (ex.: 1ª fase RH, 2ª fase técnica).
+
+- **Agendar**: a primeira entrevista de uma candidatura nasce ao arrastar o
+  card para "Entrevista" no Pipeline (diálogo obrigatório); entrevistas
+  adicionais para quem já está nessa etapa são criadas pelo botão
+  "+ Nova entrevista" da própria Agenda, ou clicando num dia (Mês) ou horário
+  vazio (Semana) do calendário.
+- **Reagendar**: arrastando o card para outro dia/horário no calendário, ou
+  editando a data/horário no diálogo de detalhe (clique no card).
+  Agendar/reagendar para uma data no passado é bloqueado (front e backend).
+- **Realizada**: marcar como realizada pergunta se deve avançar a candidatura
+  para "Proposta" — só avança se confirmado (permite múltiplas entrevistas
+  sem pular a etapa antes da hora).
+- **Cancelada / Não compareceu**: devolve a candidatura para "Analisados" se
+  ela ainda estiver em "Entrevista".
+- Cor por status (agendada/realizada/cancelada/não compareceu — mesma
+  legenda do calendário), tooltip customizado ao passar o mouse (candidato,
+  vaga, horário, entrevistador, modalidade/local, status).
+
+## Banco de Talentos
+
+Lista todo candidato que já se cadastrou pelo site, com os processos
+seletivos aos quais concorreu (histórico completo por processo, análise de
+aderência quando houver, e o motivo de uma eventual reprovação). A "área de
+interesse" do candidato é derivada das áreas das vagas às quais ele já se
+candidatou (sem cadastro à parte) — filtrável na tela, e usada no atalho "Ver
+candidatos desta área" do Cadastro de Vagas. Um selo destaca candidatos que já
+participaram de mais de um processo seletivo.
 
 ## Site público de vagas (`vagas.html`)
 

@@ -13,7 +13,7 @@ from .database import get_db
 from .models import Candidato, PerfilAcesso, Recrutador
 
 bearer_scheme = HTTPBearer(auto_error=False)
-TELAS_ACESSO = ("dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos")
+TELAS_ACESSO = ("dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas")
 
 
 def hash_senha(senha: str) -> str:

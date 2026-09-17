@@ -210,7 +210,7 @@
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
 
-  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
 
   .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
   @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
@@ -531,6 +531,88 @@
   .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
   #candidato-detalhe-curriculo-status.is-empty{color:#b85c5c;}
   .kanban-column__empty{font-size:0.74rem;color:var(--ink-500);text-align:center;padding:0.9rem 0.4rem;}
+
+  /* ---- Agenda de Entrevistas (calendário) ---- */
+  .agenda-cal{overflow:hidden;}
+  .agenda-cal__toolbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:0 1.4rem 0.9rem;}
+  .agenda-cal__nav{display:flex;align-items:center;gap:0.5rem;}
+  .agenda-cal__seta{width:28px;height:28px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;font-size:1rem;line-height:1;color:var(--ink-700);display:inline-flex;align-items:center;justify-content:center;}
+  .agenda-cal__seta:hover{background:var(--line-soft);}
+  .agenda-cal__titulo{font-size:1.05rem;font-weight:700;color:var(--ink-800);margin:0 0 0 0.3rem;text-transform:capitalize;}
+  .agenda-cal__acoes{display:flex;align-items:center;gap:0.7rem;flex-wrap:wrap;}
+  .agenda-cal__views{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;}
+  .agenda-cal__view-btn{border:none;background:#fff;padding:0.35rem 0.9rem;font-size:0.8rem;font-weight:600;color:var(--ink-600);cursor:pointer;}
+  .agenda-cal__view-btn+.agenda-cal__view-btn{border-left:1px solid var(--line);}
+  .agenda-cal__view-btn.is-active{background:var(--brand-700);color:#fff;}
+  .agenda-cal__legenda{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:1rem;padding:0 1.4rem 0.7rem;font-size:0.76rem;color:var(--ink-500);border-bottom:1px solid var(--line-soft);}
+  .agenda-cal__legenda span{display:inline-flex;align-items:center;gap:0.35rem;}
+  .agenda-cal__dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .agenda-cal__dot--agendada{background:var(--brand-700);}
+  .agenda-cal__dot--realizada{background:var(--success-strong);}
+  .agenda-cal__dot--nao_compareceu{background:var(--warning);}
+  .agenda-cal__dot--cancelada{background:var(--neutral);}
+
+  .agenda-evento--agendada{background:var(--brand-700);}
+  .agenda-evento--realizada{background:var(--success-strong);}
+  .agenda-evento--nao_compareceu{background:var(--warning);color:var(--ink-900) !important;}
+  .agenda-evento--cancelada{background:var(--neutral);}
+
+  /* Mesmo motivo do comentário na visão de Semana: cabeçalho e dias
+     compartilham um único contêiner de rolagem (cabeçalho sticky) pra barra
+     de rolagem não desalinhar as colunas entre os dois. */
+  .agenda-cal__mes{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;}
+  .agenda-cal__mes-cabecalho{display:grid;grid-template-columns:repeat(7,1fr);flex:0 0 auto;position:sticky;top:0;z-index:2;border-top:1px solid var(--line-soft);border-left:1px solid var(--line-soft);}
+  .agenda-cal__mes-cabecalho span{padding:0.5rem 0.6rem;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:#f8fafc;text-align:center;}
+  .agenda-cal__mes-dias{flex:0 0 auto;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(92px,1fr);border-left:1px solid var(--line-soft);}
+  .agenda-cal__dia{border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);padding:0.3rem;display:flex;flex-direction:column;gap:0.2rem;min-width:0;cursor:pointer;}
+  .agenda-cal__dia:hover{background:rgba(11,82,148,0.04);}
+  .agenda-cal__dia.is-fora-do-mes{background:#f8fafc;}
+  .agenda-cal__dia.is-passado{background:#f8fafc;}
+  .agenda-cal__dia.is-passado:hover{background:#f8fafc;}
+  .agenda-cal__dia.is-dragover{background:rgba(11,82,148,0.09);box-shadow:inset 0 0 0 2px var(--brand-500);}
+  .agenda-cal__dia-numero{align-self:flex-start;font-size:0.76rem;font-weight:700;color:var(--ink-700);width:21px;height:21px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+  .agenda-cal__dia.is-fora-do-mes .agenda-cal__dia-numero{color:var(--ink-500);font-weight:500;}
+  .agenda-cal__dia.is-hoje .agenda-cal__dia-numero{background:var(--brand-700);color:#fff;}
+  .agenda-cal__evento{border:none;border-radius:5px;padding:0.14rem 0.4rem;font-size:0.68rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;text-align:left;width:100%;display:block;}
+  .agenda-cal__evento.is-dragging{opacity:0.35;}
+  .agenda-cal__mais{font-size:0.66rem;color:var(--brand-700);font-weight:700;background:none;border:none;padding:0;text-align:left;cursor:pointer;}
+
+  /* Cabeçalho e corpo ficam no MESMO contêiner de rolagem (cabeçalho fixo via
+     sticky), em vez de cada um ter seu próprio scroll — assim a barra de
+     rolagem vertical desconta a mesma largura dos dois, e as colunas dos
+     dias sempre alinham entre header e grade (senão a barra de rolagem só
+     "roubava" espaço do corpo, deslocando as colunas). */
+  .agenda-cal__semana{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;}
+  .agenda-cal__semana-cabecalho{display:grid;grid-template-columns:56px repeat(7,1fr);flex:0 0 auto;position:sticky;top:0;z-index:2;border-top:1px solid var(--line-soft);border-left:1px solid var(--line-soft);}
+  .agenda-cal__semana-cabecalho > div{padding:0.4rem;text-align:center;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:#f8fafc;}
+  .agenda-cal__semana-dia-nome{font-size:0.65rem;text-transform:uppercase;color:var(--ink-500);font-weight:700;letter-spacing:.03em;}
+  .agenda-cal__semana-dia-num{font-size:0.92rem;font-weight:700;color:var(--ink-800);}
+  .agenda-cal__semana-cabecalho .is-hoje .agenda-cal__semana-dia-num{color:var(--brand-700);}
+  .agenda-cal__semana-corpo{flex:0 0 auto;display:grid;grid-template-columns:56px 1fr;}
+  .agenda-cal__semana-horas{display:flex;flex-direction:column;border-left:1px solid var(--line-soft);}
+  .agenda-cal__semana-hora{height:48px;flex:0 0 48px;font-size:0.64rem;color:var(--ink-500);text-align:right;padding:0 0.4rem;}
+  .agenda-cal__semana-hora span{display:block;transform:translateY(-0.6em);}
+  .agenda-cal__semana-grade{position:relative;display:grid;grid-template-columns:repeat(7,1fr);border-left:1px solid var(--line-soft);}
+  .agenda-cal__semana-col{position:relative;border-right:1px solid var(--line-soft);}
+  .agenda-cal__semana-slot{height:24px;border-bottom:1px solid var(--line-soft);cursor:pointer;}
+  .agenda-cal__semana-slot:hover{background:rgba(11,82,148,0.04);}
+  .agenda-cal__semana-slot.is-dragover{background:rgba(11,82,148,0.12);}
+  .agenda-cal__semana-slot.is-passado{background:#f8fafc;cursor:default;}
+  .agenda-cal__semana-slot.is-passado:hover{background:#f8fafc;}
+  .agenda-cal__semana-evento{position:absolute;left:2px;right:2px;border-radius:5px;padding:0.15rem 0.35rem;font-size:0.68rem;font-weight:600;color:#fff;overflow:hidden;cursor:grab;z-index:1;line-height:1.25;}
+  .agenda-cal__semana-evento.is-dragging{opacity:0.35;}
+  .agenda-cal__detalhe-linha{font-size:0.85rem;color:var(--ink-700);margin:0 0 0.4rem;}
+  .agenda-cal__detalhe-linha strong{color:var(--ink-800);}
+  .agenda-cal__detalhe-footer{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;}
+  #entrevista-detalhe-acoes{display:inline-flex;flex-wrap:wrap;gap:0.4rem;justify-content:flex-end;}
+
+  .agenda-cal__tooltip{position:fixed;z-index:60;width:250px;background:#fff;border:1px solid var(--line-soft);border-radius:var(--radius-card);box-shadow:var(--shadow-glass);padding:0.75rem 0.9rem;pointer-events:none;}
+  .agenda-cal__tooltip__nome{font-size:0.86rem;font-weight:700;color:var(--ink-800);margin:0 0 0.45rem;}
+  .agenda-cal__tooltip__linha{font-size:0.76rem;color:var(--ink-700);margin:0 0 0.22rem;line-height:1.4;}
+  .agenda-cal__tooltip__linha:last-of-type{margin-bottom:0;}
+  .agenda-cal__tooltip__linha strong{color:var(--ink-500);font-weight:600;text-transform:uppercase;font-size:0.64rem;letter-spacing:0.03em;display:block;}
+  .agenda-cal__tooltip__status{display:inline-flex;align-items:center;gap:0.35rem;font-weight:700;font-size:0.74rem;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--line-soft);width:100%;}
+  .agenda-cal__tooltip__vaga{display:inline-block;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:700;border-radius:999px;padding:0.1rem 0.55rem;}
   @media (max-width:700px){.pipeline-toolbar__field select{min-width:0;width:100%;}}
 
   .access-profiles{margin-top:1.25rem;padding:1.25rem 1.4rem;}
@@ -546,18 +628,24 @@
   @media (max-width:800px){.permission-grid{grid-template-columns:1fr;}}
 
   /* ---- Banco de Talentos ---- */
+  /* table-layout:fixed + colgroup (no HTML) dão a cada coluna uma largura
+     fixa em % — nunca cresce além de 100% (sem rolagem lateral) e nunca
+     quebra linha (overflow vira "…", com o valor completo no title e no
+     detalhe ao clicar na linha). */
   .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
-  .talent-table{width:100%;border-collapse:collapse;font-size:0.85rem;border:1px solid var(--line-soft);}
-  .talent-table th,.talent-table td{border:1px solid var(--line-soft);}
-  .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.6rem 1rem;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);white-space:nowrap;z-index:1;}
-  .talent-table tbody td{padding:0.6rem 1rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
+  .talent-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
+  .talent-table__btn-icone{padding:0.3rem;line-height:0;}
+  .talent-table th,.talent-table td{border:1px solid var(--line-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.5rem 0.6rem;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);z-index:1;}
+  .talent-table tbody td{padding:0.5rem 0.6rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
   .talent-table tbody tr{cursor:pointer;}
   .talent-table tbody tr:hover td{background:var(--line-soft);}
   .talent-table__nome{font-weight:600;color:var(--ink-800);}
-  .talent-table__processos{display:flex;flex-wrap:wrap;gap:0.3rem;max-width:260px;}
-  .talent-table__processos .badge{font-weight:500;}
+  .talent-table__processos{display:flex;flex-wrap:nowrap;gap:0.3rem;overflow:hidden;}
+  .talent-table__processos .badge{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:0;}
+  .talent-table__processos .talent-table__mais{flex-shrink:0;}
   .talent-table__vazio{color:var(--ink-500);font-size:0.82rem;}
-  .talent-table__recorrente{background:rgba(99,102,241,0.14);color:#4338ca;font-weight:700;}
+  .talent-table__recorrente{background:rgba(99,102,241,0.14);color:#4338ca;font-weight:700;flex-shrink:0;}
   .badge--status-reprovado{background:rgba(220,38,38,0.1);color:var(--danger);}
   .badge--status-aprovado,.badge--status-em_admissao{background:rgba(59,130,246,0.12);color:#1d4ed8;}
   .badge--status-integracao{background:rgba(16,185,129,0.14);color:var(--success-strong);}
@@ -585,7 +673,7 @@
   [hidden]{display:none!important;}
 
   /* Barra de rolagem fina — mesmo padrão visual do ArqFinance. */
-  #vagas-list,#recrutadores-list,#perfis-vaga-list,.kanban-board,.kanban-column__list,.talent-table-wrap,.app-main,.app-sidebar,.form-card,#perfil-descricao{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
+  #vagas-list,#recrutadores-list,#perfis-vaga-list,#agenda-cal-mes,#agenda-cal-semana,.kanban-board,.kanban-column__list,.talent-table-wrap,.app-main,.app-sidebar,.form-card,#perfil-descricao{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
   #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,#perfis-vaga-list::-webkit-scrollbar,.kanban-board::-webkit-scrollbar,.kanban-column__list::-webkit-scrollbar,.talent-table-wrap::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar,.form-card::-webkit-scrollbar,#perfil-descricao::-webkit-scrollbar{width:6px;height:6px;}
   #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,#perfis-vaga-list::-webkit-scrollbar-track,.kanban-board::-webkit-scrollbar-track,.kanban-column__list::-webkit-scrollbar-track,.talent-table-wrap::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track,.form-card::-webkit-scrollbar-track,#perfil-descricao::-webkit-scrollbar-track{background:transparent;}
   #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,#perfis-vaga-list::-webkit-scrollbar-thumb,.kanban-board::-webkit-scrollbar-thumb,.kanban-column__list::-webkit-scrollbar-thumb,.talent-table-wrap::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb,.form-card::-webkit-scrollbar-thumb,#perfil-descricao::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
@@ -616,6 +704,7 @@
 <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="16" y="4" width="5" height="16" rx="1.5"/></symbol>
 <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M11 6.5 12 5.5a4 4 0 0 1 5.66 5.66L16.5 12.3"/><path d="M13 17.5 12 18.5a4 4 0 0 1-5.66-5.66L7.5 11.7"/></symbol>
 <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-4-1L4 20l1-4.5a8.5 8.5 0 1 1 16-4Z"/><path d="M8.5 10.3c.4 2.6 2.5 4.6 5 5"/></symbol>
 </defs></svg>
@@ -697,6 +786,10 @@
           <button type="button" class="app-nav__item" data-nav="pipeline">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-columns"/></svg>
             <span class="app-nav__label">Pipeline de Contratações</span>
+          </button>
+          <button type="button" class="app-nav__item" data-nav="agenda-entrevistas">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg>
+            <span class="app-nav__label">Agenda de Entrevistas</span>
           </button>
           <button type="button" class="app-nav__item" data-nav="banco-talentos">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg>
@@ -1282,6 +1375,45 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <dialog class="vf-dialog vf-compact-modal" id="agendar-entrevista-dialog" aria-labelledby="agendarEntrevistaTitle">
+        <div class="vf-compact-content">
+          <h2 id="agendarEntrevistaTitle">Agendar entrevista</h2>
+          <p>Esses dados ficam salvos na Agenda de Entrevistas, vinculados a este candidato.</p>
+          <div class="vf-row vf-row-halves">
+            <div class="field">
+              <label for="agendar-entrevista-data">Data *</label>
+              <input type="date" id="agendar-entrevista-data">
+            </div>
+            <div class="field">
+              <label for="agendar-entrevista-hora">Horário *</label>
+              <input type="time" id="agendar-entrevista-hora">
+            </div>
+          </div>
+          <div class="field">
+            <label for="agendar-entrevista-entrevistador">Entrevistador *</label>
+            <input type="text" id="agendar-entrevista-entrevistador" placeholder="Nome de quem vai entrevistar">
+          </div>
+          <div class="vf-row vf-row-halves">
+            <div class="field">
+              <label for="agendar-entrevista-modalidade">Modalidade *</label>
+              <select id="agendar-entrevista-modalidade">
+                <option value="presencial">Presencial</option>
+                <option value="online">Online</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="agendar-entrevista-local">Local / link</label>
+              <input type="text" id="agendar-entrevista-local" placeholder="Endereço ou link da chamada">
+            </div>
+          </div>
+          <p class="vf-field-error" id="agendar-entrevista-erro" hidden>Preencha data, horário e entrevistador.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-agendar-entrevista">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-agendar-entrevista">Agendar</button>
+        </div>
+      </dialog>
+
       <div id="view-vagas-lista" hidden>
         <div class="page-head">
           <h1>Vagas Cadastradas<span class="dot"></span></h1>
@@ -1379,17 +1511,22 @@ Vale Transporte para Boituva</textarea>
           </div>
           <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
+              <colgroup>
+                <col style="width:4%;"><col style="width:13%;"><col style="width:5%;">
+                <col style="width:12%;"><col style="width:10%;"><col style="width:17%;">
+                <col style="width:21%;"><col style="width:12%;"><col style="width:6%;">
+              </colgroup>
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th style="text-align:center;">ID</th>
                   <th>Nome</th>
-                  <th>Idade</th>
+                  <th style="text-align:center;">Idade</th>
                   <th>Último cargo</th>
                   <th>Telefone</th>
                   <th>E-mail</th>
                   <th>Processo seletivo</th>
                   <th>Última movimentação</th>
-                  <th>Currículo</th>
+                  <th style="text-align:center;">Currículo</th>
                 </tr>
               </thead>
               <tbody id="banco-talentos-tbody"></tbody>
@@ -1397,6 +1534,106 @@ Vale Transporte para Boituva</textarea>
           </div>
         </div>
       </div>
+
+      <div id="agenda-cal-tooltip" class="agenda-cal__tooltip" hidden></div>
+
+      <div id="view-agenda-entrevistas" hidden>
+        <div class="page-head">
+          <h1>Agenda de Entrevistas<span class="dot"></span></h1>
+          <p>Entrevistas agendadas para candidatos em processo seletivo.</p>
+        </div>
+        <div class="card list-card agenda-cal">
+          <div class="agenda-cal__toolbar">
+            <div class="agenda-cal__nav">
+              <button type="button" class="btn btn--ghost btn--small" id="agenda-cal-hoje">Hoje</button>
+              <button type="button" class="agenda-cal__seta" id="agenda-cal-anterior" aria-label="Período anterior">‹</button>
+              <button type="button" class="agenda-cal__seta" id="agenda-cal-proximo" aria-label="Próximo período">›</button>
+              <h2 class="agenda-cal__titulo" id="agenda-cal-titulo"></h2>
+            </div>
+            <div class="agenda-cal__acoes">
+              <div class="agenda-cal__views" role="tablist">
+                <button type="button" class="agenda-cal__view-btn" data-cal-view="mes" role="tab">Mês</button>
+                <button type="button" class="agenda-cal__view-btn" data-cal-view="semana" role="tab">Semana</button>
+              </div>
+              <button type="button" class="btn btn--primary btn--small" id="btn-nova-entrevista-extra">+ Nova entrevista</button>
+            </div>
+          </div>
+          <div class="agenda-cal__legenda">
+            <span><i class="agenda-cal__dot agenda-cal__dot--agendada"></i>Agendada</span>
+            <span><i class="agenda-cal__dot agenda-cal__dot--realizada"></i>Realizada</span>
+            <span><i class="agenda-cal__dot agenda-cal__dot--nao_compareceu"></i>Não compareceu</span>
+            <span><i class="agenda-cal__dot agenda-cal__dot--cancelada"></i>Cancelada</span>
+          </div>
+          <div id="agenda-cal-mes" class="agenda-cal__mes"></div>
+          <div id="agenda-cal-semana" class="agenda-cal__semana" hidden></div>
+        </div>
+      </div>
+
+      <dialog class="vf-dialog vf-compact-modal" id="entrevista-detalhe-dialog" aria-labelledby="entrevistaDetalheTitle">
+        <div class="vf-compact-content">
+          <h2 id="entrevistaDetalheTitle">Entrevista</h2>
+          <div id="entrevista-detalhe-corpo"></div>
+          <div class="field" id="entrevista-detalhe-reagendar-wrap" hidden>
+            <div class="vf-row vf-row-halves">
+              <div class="field">
+                <label for="entrevista-detalhe-data">Data</label>
+                <input type="date" id="entrevista-detalhe-data">
+              </div>
+              <div class="field">
+                <label for="entrevista-detalhe-hora">Horário</label>
+                <input type="time" id="entrevista-detalhe-hora">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="vf-modal-footer agenda-cal__detalhe-footer">
+          <button class="btn btn--ghost" type="button" id="btn-fechar-entrevista-detalhe">Fechar</button>
+          <span id="entrevista-detalhe-acoes"></span>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="nova-entrevista-extra-dialog" aria-labelledby="novaEntrevistaExtraTitle">
+        <div class="vf-compact-content">
+          <h2 id="novaEntrevistaExtraTitle">Nova entrevista</h2>
+          <p>Para um candidato que já está na etapa Entrevista (ex.: 2ª fase).</p>
+          <div class="field">
+            <label for="nova-entrevista-candidatura">Candidato / vaga *</label>
+            <select id="nova-entrevista-candidatura"><option value="">Selecione</option></select>
+          </div>
+          <div class="vf-row vf-row-halves">
+            <div class="field">
+              <label for="nova-entrevista-data">Data *</label>
+              <input type="date" id="nova-entrevista-data">
+            </div>
+            <div class="field">
+              <label for="nova-entrevista-hora">Horário *</label>
+              <input type="time" id="nova-entrevista-hora">
+            </div>
+          </div>
+          <div class="field">
+            <label for="nova-entrevista-entrevistador">Entrevistador *</label>
+            <input type="text" id="nova-entrevista-entrevistador" placeholder="Nome de quem vai entrevistar">
+          </div>
+          <div class="vf-row vf-row-halves">
+            <div class="field">
+              <label for="nova-entrevista-modalidade">Modalidade *</label>
+              <select id="nova-entrevista-modalidade">
+                <option value="presencial">Presencial</option>
+                <option value="online">Online</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nova-entrevista-local">Local / link</label>
+              <input type="text" id="nova-entrevista-local" placeholder="Endereço ou link da chamada">
+            </div>
+          </div>
+          <p class="vf-field-error" id="nova-entrevista-extra-erro" hidden>Preencha candidato, data, horário e entrevistador.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-nova-entrevista-extra">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-nova-entrevista-extra">Agendar</button>
+        </div>
+      </dialog>
 
       <div id="view-recrutadores" hidden>
         <div class="page-head">
@@ -1575,6 +1812,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('view-vagas-lista').hidden = nome !== 'vagas-lista';
     document.getElementById('view-pipeline').hidden = nome !== 'pipeline';
     document.getElementById('view-banco-talentos').hidden = nome !== 'banco-talentos';
+    document.getElementById('view-agenda-entrevistas').hidden = nome !== 'agenda-entrevistas';
     document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
     if (nome === 'vagas-cadastro') {
       document.getElementById('subview-vaga-form').hidden = subview !== 'form';
@@ -1583,6 +1821,7 @@ Vale Transporte para Boituva</textarea>
     }
     if (nome === 'pipeline') carregarPipelineVagas();
     if (nome === 'banco-talentos') carregarBancoTalentos();
+    if (nome === 'agenda-entrevistas') carregarAgendaEntrevistas();
     if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var itemSubview = item.getAttribute('data-subview-cadastro');
@@ -2394,6 +2633,71 @@ Vale Transporte para Boituva</textarea>
     motivoReprovacaoCallback = null;
   });
 
+  // ---- Agendar entrevista (obrigatório ao mover um candidato pro Pipeline "Entrevista") ----
+  var agendarEntrevistaDialog = document.getElementById('agendar-entrevista-dialog');
+  var agendarEntrevistaData = document.getElementById('agendar-entrevista-data');
+  var agendarEntrevistaHora = document.getElementById('agendar-entrevista-hora');
+  var agendarEntrevistaEntrevistador = document.getElementById('agendar-entrevista-entrevistador');
+  var agendarEntrevistaModalidade = document.getElementById('agendar-entrevista-modalidade');
+  var agendarEntrevistaLocal = document.getElementById('agendar-entrevista-local');
+  var agendarEntrevistaErro = document.getElementById('agendar-entrevista-erro');
+  var agendarEntrevistaCallback = null;
+
+  // yyyy-mm-dd de hoje, no fuso do navegador — usado como "min" dos campos de
+  // data para não deixar nem escolher um dia passado no seletor.
+  function dataDeHojeISO() {
+    var hoje = new Date();
+    var mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    var dia = String(hoje.getDate()).padStart(2, '0');
+    return hoje.getFullYear() + '-' + mes + '-' + dia;
+  }
+  function dataHoraNoPassado(data, hora) {
+    return new Date(data + 'T' + hora + ':00') < new Date();
+  }
+
+  function pedirAgendamentoEntrevista(aoConfirmar) {
+    agendarEntrevistaData.value = '';
+    agendarEntrevistaData.min = dataDeHojeISO();
+    agendarEntrevistaHora.value = '';
+    agendarEntrevistaEntrevistador.value = '';
+    agendarEntrevistaModalidade.value = 'presencial';
+    agendarEntrevistaLocal.value = '';
+    agendarEntrevistaErro.hidden = true;
+    agendarEntrevistaCallback = aoConfirmar;
+    agendarEntrevistaDialog.showModal();
+    agendarEntrevistaData.focus();
+  }
+  document.getElementById('btn-confirmar-agendar-entrevista').addEventListener('click', function () {
+    var data = agendarEntrevistaData.value;
+    var hora = agendarEntrevistaHora.value;
+    var entrevistador = agendarEntrevistaEntrevistador.value.trim();
+    if (!data || !hora || !entrevistador) {
+      agendarEntrevistaErro.textContent = 'Preencha data, horário e entrevistador.';
+      agendarEntrevistaErro.hidden = false;
+      return;
+    }
+    if (dataHoraNoPassado(data, hora)) {
+      agendarEntrevistaErro.textContent = 'Não é possível agendar uma entrevista no passado.';
+      agendarEntrevistaErro.hidden = false;
+      return;
+    }
+    var callback = agendarEntrevistaCallback;
+    agendarEntrevistaDialog.close();
+    agendarEntrevistaCallback = null;
+    if (callback) {
+      callback({
+        entrevista_data_hora: data + 'T' + hora + ':00',
+        entrevista_entrevistador: entrevistador,
+        entrevista_modalidade: agendarEntrevistaModalidade.value,
+        entrevista_local_ou_link: agendarEntrevistaLocal.value.trim()
+      });
+    }
+  });
+  document.getElementById('btn-cancelar-agendar-entrevista').addEventListener('click', function () {
+    agendarEntrevistaDialog.close();
+    agendarEntrevistaCallback = null;
+  });
+
   function abrirMenuDivulgar(vaga, btn) {
     divulgarVagaAtual = vaga;
     var rect = btn.getBoundingClientRect();
@@ -2893,7 +3197,13 @@ Vale Transporte para Boituva</textarea>
         if (pipelineDragStatusOrigem && !transicaoPipelinePermitida(pipelineDragStatusOrigem, novoStatus)) return;
         if (novoStatus === 'reprovado') {
           pedirMotivoReprovacao(function (motivo) {
-            moverCandidaturaPipeline(candidaturaId, novoStatus, motivo);
+            moverCandidaturaPipeline(candidaturaId, novoStatus, { motivo_reprovacao: motivo });
+          });
+          return;
+        }
+        if (novoStatus === 'entrevista') {
+          pedirAgendamentoEntrevista(function (dadosEntrevista) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, dadosEntrevista);
           });
           return;
         }
@@ -2902,7 +3212,7 @@ Vale Transporte para Boituva</textarea>
     });
   }
 
-  function moverCandidaturaPipeline(candidaturaId, novoStatus, motivoReprovacao) {
+  function moverCandidaturaPipeline(candidaturaId, novoStatus, camposExtras) {
     var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
     if (!candidatura || candidatura.status === novoStatus) return;
     var statusAnterior = candidatura.status;
@@ -2910,8 +3220,7 @@ Vale Transporte para Boituva</textarea>
     renderizarPipelineStats(pipelineCandidaturasCache);
     renderizarPipelineBoard(pipelineCandidaturasCache);
 
-    var payload = { status: novoStatus };
-    if (motivoReprovacao) payload.motivo_reprovacao = motivoReprovacao;
+    var payload = Object.assign({ status: novoStatus }, camposExtras || {});
 
     apiFetch('/candidaturas/' + candidaturaId, { method: 'PUT', body: JSON.stringify(payload) })
       .then(function (res) {
@@ -2922,6 +3231,7 @@ Vale Transporte para Boituva</textarea>
         carregarVagas();
         carregarDashboard();
         carregarBancoTalentos();
+        carregarAgendaEntrevistas().catch(function () {});
         // Uma falha eventual ao recarregar a tela não pode desfazer no
         // navegador uma aprovação já confirmada pela API.
         carregarPipelineVagas().catch(function () {});
@@ -2933,6 +3243,460 @@ Vale Transporte para Boituva</textarea>
         alert(err.message);
       });
   }
+
+  // ---- Agenda de Entrevistas (calendário) ----
+  var ENTREVISTA_STATUS_LABEL = { agendada: 'Agendada', realizada: 'Realizada', cancelada: 'Cancelada', nao_compareceu: 'Não compareceu' };
+  var DIAS_SEMANA_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  var MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var AGENDA_HORA_INICIO = 7, AGENDA_HORA_FIM = 20; // grade da semana: 07:00–20:00
+  var agendaCalVisao = 'mes';
+  var agendaCalReferencia = new Date();
+  var agendaEntrevistasCache = [];
+
+  // `entrevista.data_hora` é o horário local que o recrutador digitou (sem
+  // fuso — ver agora_horario_local() no backend), diferente de criado_em/
+  // alterado_em (esses sim UTC de verdade, formatados com formatarDataHoraBR
+  // mais acima). new Date(string) SEM "Z" já interpreta como horário local,
+  // então não precisa (e não pode) reusar aquela função aqui.
+  function formatarDataHoraEntrevista(iso) {
+    var d = new Date(iso);
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() +
+      ' às ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function formatarHoraEntrevista(iso) {
+    var d = new Date(iso);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function agendaFormatarISO(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function agendaInicioSemana(data) {
+    var d = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+    d.setDate(d.getDate() - d.getDay());
+    return d;
+  }
+  function agendaMesmoDia(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+  function agendaAgruparPorDia(entrevistas) {
+    var porDia = {};
+    entrevistas.forEach(function (e) {
+      var chave = agendaFormatarISO(new Date(e.data_hora));
+      (porDia[chave] = porDia[chave] || []).push(e);
+    });
+    Object.keys(porDia).forEach(function (k) {
+      porDia[k].sort(function (a, b) { return new Date(a.data_hora) - new Date(b.data_hora); });
+    });
+    return porDia;
+  }
+
+  // ---- Tooltip customizado ao passar o mouse num agendamento ----
+  var agendaTooltipEl = document.getElementById('agenda-cal-tooltip');
+
+  function agendaMostrarTooltip(evt, entrevista) {
+    var statusLabel = ENTREVISTA_STATUS_LABEL[entrevista.status] || entrevista.status;
+    agendaTooltipEl.innerHTML =
+      '<p class="agenda-cal__tooltip__nome">' + escapeHtml(entrevista.candidato_nome || '') + '</p>' +
+      '<p class="agenda-cal__tooltip__linha"><strong>Vaga</strong><span class="agenda-cal__tooltip__vaga">' + escapeHtml(entrevista.vaga_titulo || '') + '</span></p>' +
+      '<p class="agenda-cal__tooltip__linha"><strong>Quando</strong>' + formatarDataHoraEntrevista(entrevista.data_hora) + '</p>' +
+      '<p class="agenda-cal__tooltip__linha"><strong>Entrevistador(a)</strong>' + escapeHtml(entrevista.entrevistador) + '</p>' +
+      '<p class="agenda-cal__tooltip__linha"><strong>' + (entrevista.modalidade === 'online' ? 'Online' : 'Presencial') + '</strong>' + escapeHtml(entrevista.local_ou_link || '—') + '</p>' +
+      '<p class="agenda-cal__tooltip__status"><i class="agenda-cal__dot agenda-cal__dot--' + entrevista.status + '"></i>' + escapeHtml(statusLabel) + '</p>';
+    agendaTooltipEl.hidden = false;
+    agendaPosicionarTooltip(evt);
+  }
+  function agendaPosicionarTooltip(evt) {
+    var margem = 14;
+    var rect = agendaTooltipEl.getBoundingClientRect();
+    var x = evt.clientX + margem;
+    var y = evt.clientY + margem;
+    if (x + rect.width > window.innerWidth - 8) x = evt.clientX - rect.width - margem;
+    if (y + rect.height > window.innerHeight - 8) y = evt.clientY - rect.height - margem;
+    agendaTooltipEl.style.left = Math.max(8, x) + 'px';
+    agendaTooltipEl.style.top = Math.max(8, y) + 'px';
+  }
+  function agendaEsconderTooltip() {
+    agendaTooltipEl.hidden = true;
+  }
+  // scroll não faz bubbling — captura no container estável (não recriado a
+  // cada render) pra não deixar o tooltip "flutuando" fora do card ao rolar.
+  document.getElementById('agenda-cal-mes').addEventListener('scroll', agendaEsconderTooltip, true);
+  document.getElementById('agenda-cal-semana').addEventListener('scroll', agendaEsconderTooltip, true);
+
+  function carregarAgendaEntrevistas() {
+    return apiFetch('/entrevistas')
+      .then(function (res) { return res.json(); })
+      .then(function (entrevistas) {
+        agendaEntrevistasCache = entrevistas;
+        renderizarAgendaCalendario();
+      });
+  }
+
+  function renderizarAgendaCalendario() {
+    document.querySelectorAll('.agenda-cal__view-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-cal-view') === agendaCalVisao);
+    });
+    document.getElementById('agenda-cal-mes').hidden = agendaCalVisao !== 'mes';
+    document.getElementById('agenda-cal-semana').hidden = agendaCalVisao !== 'semana';
+    if (agendaCalVisao === 'mes') renderizarAgendaMes(); else renderizarAgendaSemana();
+  }
+
+  function agendaCalNavegar(direcao) {
+    if (agendaCalVisao === 'mes') {
+      agendaCalReferencia = new Date(agendaCalReferencia.getFullYear(), agendaCalReferencia.getMonth() + direcao, 1);
+    } else {
+      var d = new Date(agendaCalReferencia);
+      d.setDate(d.getDate() + direcao * 7);
+      agendaCalReferencia = d;
+    }
+    renderizarAgendaCalendario();
+  }
+  function agendaIrParaSemanaDe(dataISO) {
+    agendaCalReferencia = new Date(dataISO + 'T00:00:00');
+    agendaCalVisao = 'semana';
+    renderizarAgendaCalendario();
+  }
+
+  document.getElementById('agenda-cal-hoje').addEventListener('click', function () {
+    agendaCalReferencia = new Date();
+    renderizarAgendaCalendario();
+  });
+  document.getElementById('agenda-cal-anterior').addEventListener('click', function () { agendaCalNavegar(-1); });
+  document.getElementById('agenda-cal-proximo').addEventListener('click', function () { agendaCalNavegar(1); });
+  document.querySelectorAll('.agenda-cal__view-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      agendaCalVisao = btn.getAttribute('data-cal-view');
+      renderizarAgendaCalendario();
+    });
+  });
+
+  function renderizarAgendaMes() {
+    var ano = agendaCalReferencia.getFullYear(), mes = agendaCalReferencia.getMonth();
+    document.getElementById('agenda-cal-titulo').textContent = MESES_NOME[mes] + ' de ' + ano;
+
+    var inicioGrade = agendaInicioSemana(new Date(ano, mes, 1));
+    var hoje = new Date();
+    var eventosPorDia = agendaAgruparPorDia(agendaEntrevistasCache);
+
+    var cabecalhoHtml = '<div class="agenda-cal__mes-cabecalho">' + DIAS_SEMANA_ABREV.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>';
+
+    var LIMITE_EVENTOS_DIA = 3;
+    var diasHtml = '';
+    var cursor = new Date(inicioGrade);
+    for (var i = 0; i < 42; i++) { // 6 semanas — cobre qualquer mês sem recalcular
+      var chave = agendaFormatarISO(cursor);
+      var foraDoMes = cursor.getMonth() !== mes;
+      var ehHoje = agendaMesmoDia(cursor, hoje);
+      var ehPassado = chave < agendaFormatarISO(hoje);
+      var eventosDoDia = eventosPorDia[chave] || [];
+      var eventosHtml = eventosDoDia.slice(0, LIMITE_EVENTOS_DIA).map(function (e) {
+        return '<button type="button" class="agenda-cal__evento agenda-evento--' + e.status + '" draggable="true" data-entrevista-evento="' + e.id + '" aria-label="' +
+          escapeHtml(formatarDataHoraEntrevista(e.data_hora) + ' — ' + (e.candidato_nome || '')) + '">' +
+          escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') + '</button>';
+      }).join('');
+      var extras = eventosDoDia.length - LIMITE_EVENTOS_DIA;
+      var maisHtml = extras > 0 ? '<button type="button" class="agenda-cal__mais" data-agenda-mais="1">+' + extras + ' mais</button>' : '';
+      diasHtml += '<div class="agenda-cal__dia' + (foraDoMes ? ' is-fora-do-mes' : '') + (ehHoje ? ' is-hoje' : '') + (ehPassado ? ' is-passado' : '') + '" data-agenda-dia="' + chave + '">' +
+        '<span class="agenda-cal__dia-numero">' + cursor.getDate() + '</span>' + eventosHtml + maisHtml + '</div>';
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    var container = document.getElementById('agenda-cal-mes');
+    container.innerHTML = cabecalhoHtml + '<div class="agenda-cal__mes-dias">' + diasHtml + '</div>';
+
+    container.querySelectorAll('.agenda-cal__dia').forEach(function (dia) {
+      dia.addEventListener('click', function (evt) {
+        if (evt.target.closest('[data-entrevista-evento]')) return;
+        if (evt.target.closest('.agenda-cal__dia-numero') || evt.target.closest('[data-agenda-mais]')) {
+          agendaIrParaSemanaDe(dia.getAttribute('data-agenda-dia'));
+          return;
+        }
+        if (dia.classList.contains('is-passado')) return;
+        abrirNovaEntrevistaExtra(dia.getAttribute('data-agenda-dia'), '');
+      });
+      dia.addEventListener('dragover', function (evt) { evt.preventDefault(); dia.classList.add('is-dragover'); });
+      dia.addEventListener('dragleave', function () { dia.classList.remove('is-dragover'); });
+      dia.addEventListener('drop', function (evt) {
+        evt.preventDefault();
+        dia.classList.remove('is-dragover');
+        var entrevistaId = evt.dataTransfer.getData('text/plain');
+        moverEntrevistaParaData(entrevistaId, dia.getAttribute('data-agenda-dia'));
+      });
+    });
+    agendaWireEventos(container);
+  }
+
+  function renderizarAgendaSemana() {
+    var inicio = agendaInicioSemana(agendaCalReferencia);
+    var hoje = new Date();
+    var dias = [];
+    for (var i = 0; i < 7; i++) { var d = new Date(inicio); d.setDate(d.getDate() + i); dias.push(d); }
+
+    var mesmoAno = dias[0].getFullYear() === dias[6].getFullYear();
+    document.getElementById('agenda-cal-titulo').textContent =
+      dias[0].getDate() + ' – ' + dias[6].getDate() + ' de ' + MESES_NOME[dias[6].getMonth()] + (mesmoAno ? ' de ' + dias[6].getFullYear() : '');
+
+    var cabecalhoHtml = '<div class="agenda-cal__semana-cabecalho"><div></div>' + dias.map(function (d) {
+      return '<div class="' + (agendaMesmoDia(d, hoje) ? 'is-hoje' : '') + '">' +
+        '<div class="agenda-cal__semana-dia-nome">' + DIAS_SEMANA_ABREV[d.getDay()] + '</div>' +
+        '<div class="agenda-cal__semana-dia-num">' + d.getDate() + '</div></div>';
+    }).join('') + '</div>';
+
+    var horasHtml = '';
+    for (var h = AGENDA_HORA_INICIO; h < AGENDA_HORA_FIM; h++) {
+      horasHtml += '<div class="agenda-cal__semana-hora"><span>' + String(h).padStart(2, '0') + ':00</span></div>';
+    }
+
+    var eventosPorDia = agendaAgruparPorDia(agendaEntrevistasCache);
+    var DURACAO_PADRAO_MIN = 60; // não guardamos duração — assume 1h por entrevista
+
+    var colunasHtml = dias.map(function (d) {
+      var chave = agendaFormatarISO(d);
+      var slotsHtml = '';
+      for (var hs = AGENDA_HORA_INICIO; hs < AGENDA_HORA_FIM; hs++) {
+        [0, 30].forEach(function (m) {
+          var horaSlot = String(hs).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+          var passado = dataHoraNoPassado(chave, horaSlot);
+          slotsHtml += '<div class="agenda-cal__semana-slot' + (passado ? ' is-passado' : '') + '" data-agenda-slot-dia="' + chave + '" data-agenda-slot-hora="' + horaSlot + '"></div>';
+        });
+      }
+      var eventosHtml = (eventosPorDia[chave] || []).map(function (e) {
+        var d2 = new Date(e.data_hora);
+        var minutosDoInicio = (d2.getHours() - AGENDA_HORA_INICIO) * 60 + d2.getMinutes();
+        var top = Math.max(0, (minutosDoInicio / 30) * 24);
+        var altura = Math.max(20, (DURACAO_PADRAO_MIN / 30) * 24 - 2);
+        return '<button type="button" class="agenda-cal__semana-evento agenda-evento--' + e.status + '" draggable="true" data-entrevista-evento="' + e.id + '" style="top:' + top + 'px;height:' + altura + 'px;" aria-label="' +
+          escapeHtml(formatarDataHoraEntrevista(e.data_hora) + ' — ' + (e.candidato_nome || '')) + '">' +
+          escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') + '</button>';
+      }).join('');
+      return '<div class="agenda-cal__semana-col" data-agenda-col-dia="' + chave + '">' + slotsHtml + eventosHtml + '</div>';
+    }).join('');
+
+    var container = document.getElementById('agenda-cal-semana');
+    container.innerHTML = cabecalhoHtml +
+      '<div class="agenda-cal__semana-corpo"><div class="agenda-cal__semana-horas">' + horasHtml + '</div>' +
+      '<div class="agenda-cal__semana-grade">' + colunasHtml + '</div></div>';
+
+    container.querySelectorAll('.agenda-cal__semana-slot').forEach(function (slot) {
+      slot.addEventListener('click', function () {
+        if (slot.classList.contains('is-passado')) return;
+        abrirNovaEntrevistaExtra(slot.getAttribute('data-agenda-slot-dia'), slot.getAttribute('data-agenda-slot-hora'));
+      });
+      slot.addEventListener('dragover', function (evt) {
+        if (slot.classList.contains('is-passado')) return;
+        evt.preventDefault();
+        slot.classList.add('is-dragover');
+      });
+      slot.addEventListener('dragleave', function () { slot.classList.remove('is-dragover'); });
+      slot.addEventListener('drop', function (evt) {
+        if (slot.classList.contains('is-passado')) return;
+        evt.preventDefault();
+        slot.classList.remove('is-dragover');
+        var entrevistaId = evt.dataTransfer.getData('text/plain');
+        reagendarEntrevista(entrevistaId, slot.getAttribute('data-agenda-slot-dia') + 'T' + slot.getAttribute('data-agenda-slot-hora') + ':00');
+      });
+    });
+    agendaWireEventos(container);
+  }
+
+  // Liga clique (abre detalhe) e arraste (dragstart/dragend) dos cards de
+  // entrevista — compartilhado entre a grade de mês e a de semana.
+  function agendaWireEventos(container) {
+    container.querySelectorAll('[data-entrevista-evento]').forEach(function (btn) {
+      btn.addEventListener('click', function (evt) {
+        evt.stopPropagation();
+        agendaEsconderTooltip();
+        abrirDetalheEntrevista(btn.getAttribute('data-entrevista-evento'));
+      });
+      btn.addEventListener('dragstart', function (evt) {
+        evt.stopPropagation();
+        agendaEsconderTooltip();
+        evt.dataTransfer.setData('text/plain', btn.getAttribute('data-entrevista-evento'));
+        evt.dataTransfer.effectAllowed = 'move';
+        btn.classList.add('is-dragging');
+      });
+      btn.addEventListener('dragend', function () { btn.classList.remove('is-dragging'); });
+      btn.addEventListener('mouseenter', function (evt) {
+        var entrevista = agendaEntrevistasCache.find(function (e) { return String(e.id) === btn.getAttribute('data-entrevista-evento'); });
+        if (entrevista) agendaMostrarTooltip(evt, entrevista);
+      });
+      btn.addEventListener('mousemove', function (evt) {
+        if (!agendaTooltipEl.hidden) agendaPosicionarTooltip(evt);
+      });
+      btn.addEventListener('mouseleave', agendaEsconderTooltip);
+    });
+  }
+
+  function moverEntrevistaParaData(entrevistaId, novaDataISO) {
+    // Arrastar na visão de Mês só muda o dia — preserva o horário original.
+    var entrevista = agendaEntrevistasCache.find(function (e) { return String(e.id) === String(entrevistaId); });
+    if (!entrevista) return;
+    var d = new Date(entrevista.data_hora);
+    var hora = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    reagendarEntrevista(entrevistaId, novaDataISO + 'T' + hora + ':00');
+  }
+
+  function reagendarEntrevista(entrevistaId, novaDataHoraISO) {
+    apiFetch('/entrevistas/' + entrevistaId, { method: 'PUT', body: JSON.stringify({ data_hora: novaDataHoraISO }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao reagendar a entrevista'); });
+        return carregarAgendaEntrevistas();
+      })
+      .catch(function (err) { alert(err.message); carregarAgendaEntrevistas(); });
+  }
+
+  function atualizarStatusEntrevista(entrevistaId, status, avancarPipeline) {
+    apiFetch('/entrevistas/' + entrevistaId + '/status', {
+      method: 'PUT',
+      body: JSON.stringify({ status: status, avancar_pipeline: !!avancarPipeline })
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao atualizar a entrevista'); });
+        carregarAgendaEntrevistas();
+        carregarPipelineVagas().catch(function () {});
+        carregarBancoTalentos();
+      })
+      .catch(function (err) { alert(err.message); });
+  }
+
+  // ---- Detalhe de uma entrevista (clique num card do calendário) ----
+  var entrevistaDetalheDialog = document.getElementById('entrevista-detalhe-dialog');
+
+  function abrirDetalheEntrevista(entrevistaId) {
+    var e = agendaEntrevistasCache.find(function (x) { return String(x.id) === String(entrevistaId); });
+    if (!e) return;
+    var statusLabel = ENTREVISTA_STATUS_LABEL[e.status] || e.status;
+    document.getElementById('entrevistaDetalheTitle').textContent = e.candidato_nome || 'Entrevista';
+    document.getElementById('entrevista-detalhe-corpo').innerHTML =
+      '<p class="agenda-cal__detalhe-linha"><strong>Vaga:</strong> ' + escapeHtml(e.vaga_titulo || '') + '</p>' +
+      '<p class="agenda-cal__detalhe-linha"><strong>Quando:</strong> ' + formatarDataHoraEntrevista(e.data_hora) + '</p>' +
+      '<p class="agenda-cal__detalhe-linha"><strong>Entrevistador(a):</strong> ' + escapeHtml(e.entrevistador) + '</p>' +
+      '<p class="agenda-cal__detalhe-linha"><strong>Modalidade:</strong> ' + (e.modalidade === 'online' ? 'Online' : 'Presencial') +
+        (e.local_ou_link ? ' — ' + escapeHtml(e.local_ou_link) : '') + '</p>' +
+      '<p class="agenda-cal__detalhe-linha"><strong>Status:</strong> ' + escapeHtml(statusLabel) + '</p>';
+
+    var reagendarWrap = document.getElementById('entrevista-detalhe-reagendar-wrap');
+    var acoesEl = document.getElementById('entrevista-detalhe-acoes');
+
+    if (e.status !== 'agendada') {
+      reagendarWrap.hidden = true;
+      acoesEl.innerHTML = '';
+      entrevistaDetalheDialog.showModal();
+      return;
+    }
+
+    reagendarWrap.hidden = false;
+    var d = new Date(e.data_hora);
+    var campoData = document.getElementById('entrevista-detalhe-data');
+    var campoHora = document.getElementById('entrevista-detalhe-hora');
+    campoData.value = agendaFormatarISO(d);
+    campoData.min = dataDeHojeISO();
+    campoHora.value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+
+    acoesEl.innerHTML =
+      '<button type="button" class="btn btn--ghost" id="btn-detalhe-salvar-reagendamento">Salvar novo horário</button>' +
+      '<button type="button" class="btn btn--ghost" id="btn-detalhe-realizada">Realizada</button>' +
+      '<button type="button" class="btn btn--ghost" id="btn-detalhe-nao-compareceu">Não compareceu</button>' +
+      '<button type="button" class="btn btn--danger" id="btn-detalhe-cancelar">Cancelar</button>';
+
+    document.getElementById('btn-detalhe-salvar-reagendamento').addEventListener('click', function () {
+      var novaData = campoData.value, novaHora = campoHora.value;
+      if (!novaData || !novaHora) return;
+      if (dataHoraNoPassado(novaData, novaHora)) { alert('Não é possível agendar uma entrevista no passado.'); return; }
+      entrevistaDetalheDialog.close();
+      reagendarEntrevista(e.id, novaData + 'T' + novaHora + ':00');
+    });
+    document.getElementById('btn-detalhe-realizada').addEventListener('click', function () {
+      var avancar = confirm('Avançar candidato para "Proposta" agora? Escolha Cancelar se ainda houver outras entrevistas pendentes.');
+      entrevistaDetalheDialog.close();
+      atualizarStatusEntrevista(e.id, 'realizada', avancar);
+    });
+    document.getElementById('btn-detalhe-nao-compareceu').addEventListener('click', function () {
+      if (confirm('Marcar como "Não compareceu"? O candidato volta para a etapa Analisados no Pipeline.')) {
+        entrevistaDetalheDialog.close();
+        atualizarStatusEntrevista(e.id, 'nao_compareceu', false);
+      }
+    });
+    document.getElementById('btn-detalhe-cancelar').addEventListener('click', function () {
+      if (confirm('Cancelar esta entrevista? O candidato volta para a etapa Analisados no Pipeline.')) {
+        entrevistaDetalheDialog.close();
+        atualizarStatusEntrevista(e.id, 'cancelada', false);
+      }
+    });
+
+    entrevistaDetalheDialog.showModal();
+  }
+  document.getElementById('btn-fechar-entrevista-detalhe').addEventListener('click', function () {
+    entrevistaDetalheDialog.close();
+  });
+
+  // ---- Nova entrevista extra (candidato já na etapa Entrevista) ----
+  var novaEntrevistaExtraDialog = document.getElementById('nova-entrevista-extra-dialog');
+  var novaEntrevistaCandidaturaSelect = document.getElementById('nova-entrevista-candidatura');
+  var novaEntrevistaExtraErro = document.getElementById('nova-entrevista-extra-erro');
+
+  function abrirNovaEntrevistaExtra(dataPreenchida, horaPreenchida) {
+    document.getElementById('nova-entrevista-data').value = dataPreenchida || '';
+    document.getElementById('nova-entrevista-data').min = dataDeHojeISO();
+    document.getElementById('nova-entrevista-hora').value = horaPreenchida || '';
+    document.getElementById('nova-entrevista-entrevistador').value = '';
+    document.getElementById('nova-entrevista-modalidade').value = 'presencial';
+    document.getElementById('nova-entrevista-local').value = '';
+    novaEntrevistaExtraErro.hidden = true;
+    novaEntrevistaCandidaturaSelect.innerHTML = '<option value="">Carregando…</option>';
+    novaEntrevistaExtraDialog.showModal();
+
+    apiFetch('/candidaturas')
+      .then(function (res) { return res.json(); })
+      .then(function (candidaturas) {
+        var emEntrevista = candidaturas.filter(function (c) { return c.status === 'entrevista'; });
+        novaEntrevistaCandidaturaSelect.innerHTML = emEntrevista.length
+          ? '<option value="">Selecione</option>' + emEntrevista.map(function (c) {
+              return '<option value="' + c.id + '">' + escapeHtml(c.candidato_nome || ('Candidato #' + c.candidato_id)) + '</option>';
+            }).join('')
+          : '<option value="">Nenhum candidato na etapa Entrevista</option>';
+      })
+      .catch(function () {
+        novaEntrevistaCandidaturaSelect.innerHTML = '<option value="">Erro ao carregar candidatos</option>';
+      });
+  }
+
+  document.getElementById('btn-nova-entrevista-extra').addEventListener('click', function () { abrirNovaEntrevistaExtra('', ''); });
+  document.getElementById('btn-cancelar-nova-entrevista-extra').addEventListener('click', function () {
+    novaEntrevistaExtraDialog.close();
+  });
+  document.getElementById('btn-confirmar-nova-entrevista-extra').addEventListener('click', function () {
+    var candidaturaId = novaEntrevistaCandidaturaSelect.value;
+    var data = document.getElementById('nova-entrevista-data').value;
+    var hora = document.getElementById('nova-entrevista-hora').value;
+    var entrevistador = document.getElementById('nova-entrevista-entrevistador').value.trim();
+    if (!candidaturaId || !data || !hora || !entrevistador) {
+      novaEntrevistaExtraErro.textContent = 'Preencha candidato, data, horário e entrevistador.';
+      novaEntrevistaExtraErro.hidden = false;
+      return;
+    }
+    if (dataHoraNoPassado(data, hora)) {
+      novaEntrevistaExtraErro.textContent = 'Não é possível agendar uma entrevista no passado.';
+      novaEntrevistaExtraErro.hidden = false;
+      return;
+    }
+    apiFetch('/entrevistas', {
+      method: 'POST',
+      body: JSON.stringify({
+        candidatura_id: Number(candidaturaId),
+        data_hora: data + 'T' + hora + ':00',
+        entrevistador: entrevistador,
+        modalidade: document.getElementById('nova-entrevista-modalidade').value,
+        local_ou_link: document.getElementById('nova-entrevista-local').value.trim()
+      })
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao agendar entrevista'); });
+        novaEntrevistaExtraDialog.close();
+        carregarAgendaEntrevistas();
+      })
+      .catch(function (err) { alert(err.message); });
+  });
 
   // ---- Banco de Talentos ----
   var bancoTalentosTbody = document.getElementById('banco-talentos-tbody');
@@ -3081,34 +3845,40 @@ Vale Transporte para Boituva</textarea>
     }
     bancoTalentosTbody.innerHTML = candidatos.map(function (c) {
       var processos = c.processos || [];
-      var avisoRecorrente = processos.length > 1
-        ? '<span class="badge talent-table__recorrente" title="Já participou de mais de um processo seletivo">🔁 ' + processos.length + ' processos</span>'
-        : '';
-      var processosHtml = processos.length
-        ? '<div class="talent-table__processos">' + avisoRecorrente + processos.map(function (p) {
-            var statusLabel = PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual;
-            var tituloMotivo = (p.status_atual === 'reprovado' && p.motivo_reprovacao)
-              ? ' title="Motivo da reprovação: ' + escapeHtml(p.motivo_reprovacao) + '"'
+      // Só o processo mais recente aparece na tabela (uma linha só, sem
+      // quebrar) — os demais viram um badge "+N", e o histórico completo
+      // continua disponível ao dar duplo clique na linha.
+      var maisRecente = processos.length ? processos[processos.length - 1] : null;
+      var extras = processos.length - 1;
+      var processosHtml = maisRecente
+        ? '<div class="talent-table__processos">' + (function () {
+            var statusLabel = PIPELINE_ETAPAS_LABEL[maisRecente.status_atual] || maisRecente.status_atual;
+            var tituloBadge = (maisRecente.status_atual === 'reprovado' && maisRecente.motivo_reprovacao)
+              ? 'Motivo da reprovação: ' + maisRecente.motivo_reprovacao
+              : maisRecente.vaga_titulo + ' · ' + statusLabel;
+            var badge = '<span class="badge' + classeBadgeStatusProcesso(maisRecente.status_atual) + '" title="' + escapeHtml(tituloBadge) + '">' + escapeHtml(maisRecente.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
+            var mais = extras > 0
+              ? '<span class="badge talent-table__mais talent-table__recorrente" title="Mais ' + extras + ' processo(s) seletivo(s) — dê duplo clique na linha para ver todos">+' + extras + '</span>'
               : '';
-            return '<span class="badge' + classeBadgeStatusProcesso(p.status_atual) + '"' + tituloMotivo + '>' + escapeHtml(p.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
-          }).join('') + '</div>'
+            return badge + mais;
+          })() + '</div>'
         : '<span class="talent-table__vazio">—</span>';
       var curriculoHtml = c.tem_curriculo
-        ? '<button type="button" class="btn btn--ghost btn--small" data-baixar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '">Baixar currículo</button>'
+        ? '<button type="button" class="btn btn--ghost btn--small talent-table__btn-icone" data-baixar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '" title="Baixar currículo" aria-label="Baixar currículo"><svg width="15" height="15" aria-hidden="true"><use href="#i-download"/></svg></button>'
         : '<span class="badge">Sem anexo</span>';
       var idade = calcularIdade(c.nascimento);
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       return '' +
         '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos">' +
-        '  <td>' + c.id + '</td>' +
-        '  <td class="talent-table__nome">' + escapeHtml(c.nome) + '</td>' +
-        '  <td>' + (idade !== null ? idade : '—') + '</td>' +
-        '  <td>' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
+        '  <td style="text-align:center;">' + c.id + '</td>' +
+        '  <td class="talent-table__nome" title="' + escapeHtml(c.nome) + '">' + escapeHtml(c.nome) + '</td>' +
+        '  <td style="text-align:center;">' + (idade !== null ? idade : '—') + '</td>' +
+        '  <td title="' + escapeHtml(c.ultimo_cargo || '') + '">' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
         '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
-        '  <td>' + escapeHtml(c.email) + '</td>' +
+        '  <td title="' + escapeHtml(c.email) + '">' + escapeHtml(c.email) + '</td>' +
         '  <td>' + processosHtml + '</td>' +
         '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
-        '  <td>' + curriculoHtml + '</td>' +
+        '  <td style="text-align:center;">' + curriculoHtml + '</td>' +
         '</tr>';
     }).join('');
 
@@ -3378,7 +4148,8 @@ Vale Transporte para Boituva</textarea>
   // ---- Gestão de recrutadores (somente admin) ----
   var TELAS_PERFIL_ACESSO = [
     ['dashboard', 'Dashboard'], ['vagas', 'Vagas cadastradas'], ['perfis_vaga', 'Cadastro e perfis de vaga'],
-    ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos']
+    ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos'],
+    ['agenda_entrevistas', 'Agenda de entrevistas']
   ];
   var perfisAcessoCache = [];
   var perfilAcessoForm = document.getElementById('perfil-acesso-form');
