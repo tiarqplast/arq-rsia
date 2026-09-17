@@ -83,7 +83,7 @@ edição.
 
 ### ~~7. Criar testes automatizados de fluxo~~ (concluído)
 
-Suíte `pytest` em `backend/tests/` (46 testes, todos passando), com fixtures
+Suíte `pytest` em `backend/tests/` (74 testes, todos passando), com fixtures
 em `conftest.py` que isolam cada teste num banco SQLite temporário (nunca o
 Postgres de produção) e desligam/mockam AD e Ollama — nenhum teste depende de
 rede. Ver "Testes automatizados" no README para como rodar. Cobre os 6 tópicos

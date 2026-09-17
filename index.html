@@ -61,6 +61,8 @@
   .btn--ghost:hover{background:#f3f4f6;border-color:var(--neutral);}
   .btn--danger{background:transparent;color:var(--danger);border-color:var(--danger);padding:0.4rem 0.8rem;font-size:0.8rem;}
   .btn--danger:hover{background:var(--danger);color:#fff;}
+  .btn--success{background:var(--success-strong);color:#fff;}
+  .btn--success:hover{background:#15803d;}
   .btn--navbar{background:#fff;color:var(--ink-900);}
   .btn--navbar:hover{background:rgba(255,255,255,0.88);}
   .btn--small{padding:0.4rem 0.8rem;font-size:0.8rem;}
@@ -322,7 +324,7 @@
   .vf-control[aria-invalid=true]{border-color:var(--danger);background-color:#fffdfd;}
   .vf-field-hint{color:var(--ink-500);font-size:11px;margin-top:5px;line-height:1.5;}
   .vf-field-hint--full-row{grid-column:1/-1;margin:-4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .vf-field-error{color:var(--danger);font-size:11px;line-height:1.4;margin-top:4px;}
+  .vf-field-error{color:var(--danger)!important;font-size:11px;line-height:1.4;margin-top:4px;}
   .link-button{background:none;border:none;padding:0;margin:0;font:inherit;font-size:11px;color:var(--brand,#0b5294);text-decoration:underline;cursor:pointer;white-space:nowrap;}
   .link-button:hover{color:var(--brand-strong,#073c6d);}
 
@@ -463,6 +465,7 @@
   .processo-card__quem{color:var(--ink-500);font-style:italic;}
   .processo-card__vazio{font-size:12px;color:var(--ink-500);margin:0;}
   .processo-card__motivo{font-size:12px;color:var(--ink-700);background:rgba(220,38,38,0.06);border-radius:6px;padding:6px 8px;margin:0 0 8px;}
+  .processo-card__historico-obs{font-size:11.5px;color:var(--ink-700);background:var(--line-soft);border-radius:5px;padding:4px 7px;margin:3px 0 4px;}
 
   /* Menu de contexto (botão direito) — mesmo padrão visual de um menu nativo. */
   .context-menu{position:fixed;z-index:2000;background:#fff;border:1px solid var(--line-soft);border-radius:8px;box-shadow:0 12px 32px rgba(15,23,42,.2);padding:4px;min-width:170px;display:none;}
@@ -508,6 +511,7 @@
   .kanban-column__title{font-size:0.8rem;font-weight:700;color:var(--ink-700);}
   .kanban-column__count{flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--ink-500);background:var(--line-soft);border-radius:999px;padding:0.1rem 0.55rem;}
   .kanban-column--reprovado .kanban-column__header{background:rgba(220,38,38,0.08);}
+  .kanban-column--banco_talentos .kanban-column__header{background:rgba(124,58,237,0.1);}
   .kanban-column--integracao .kanban-column__header{background:rgba(16,185,129,0.1);}
   .kanban-column--aprovado .kanban-column__header,
   .kanban-column--em_admissao .kanban-column__header{background:rgba(59,130,246,0.1);}
@@ -603,7 +607,6 @@
   .agenda-cal__semana-evento.is-dragging{opacity:0.35;}
   .agenda-cal__detalhe-linha{font-size:0.85rem;color:var(--ink-700);margin:0 0 0.4rem;}
   .agenda-cal__detalhe-linha strong{color:var(--ink-800);}
-  .agenda-cal__detalhe-footer{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;}
   #entrevista-detalhe-acoes{display:inline-flex;flex-wrap:wrap;gap:0.4rem;justify-content:flex-end;}
 
   .agenda-cal__tooltip{position:fixed;z-index:60;width:250px;background:#fff;border:1px solid var(--line-soft);border-radius:var(--radius-card);box-shadow:var(--shadow-glass);padding:0.75rem 0.9rem;pointer-events:none;}
@@ -647,6 +650,7 @@
   .talent-table__vazio{color:var(--ink-500);font-size:0.82rem;}
   .talent-table__recorrente{background:rgba(99,102,241,0.14);color:#4338ca;font-weight:700;flex-shrink:0;}
   .badge--status-reprovado{background:rgba(220,38,38,0.1);color:var(--danger);}
+  .badge--status-banco_talentos{background:rgba(124,58,237,0.12);color:#6d28d9;}
   .badge--status-aprovado,.badge--status-em_admissao{background:rgba(59,130,246,0.12);color:#1d4ed8;}
   .badge--status-integracao{background:rgba(16,185,129,0.14);color:var(--success-strong);}
   .badge--status-analisados,.badge--status-analisados_iaap,.badge--status-entrevista,.badge--status-proposta{background:rgba(245,158,11,0.16);color:#92400e;}
@@ -1359,6 +1363,17 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <dialog class="vf-dialog vf-compact-modal" id="confirmar-acao-dialog" aria-labelledby="confirmarAcaoTitle">
+        <div class="vf-compact-content">
+          <h2 id="confirmarAcaoTitle">Confirmar ação</h2>
+          <p id="confirmar-acao-mensagem"></p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-acao">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-acao">Confirmar</button>
+        </div>
+      </dialog>
+
       <dialog class="vf-dialog vf-compact-modal" id="motivo-reprovacao-dialog" aria-labelledby="motivoReprovacaoTitle">
         <div class="vf-compact-content">
           <h2 id="motivoReprovacaoTitle">Motivo da reprovação</h2>
@@ -1372,6 +1387,21 @@ Vale Transporte para Boituva</textarea>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-cancelar-motivo-reprovacao">Cancelar</button>
           <button class="btn btn--danger" type="button" id="btn-confirmar-motivo-reprovacao">Reprovar</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="observacao-analise-dialog" aria-labelledby="observacaoAnaliseTitle">
+        <div class="vf-compact-content">
+          <h2 id="observacaoAnaliseTitle">Observação da análise</h2>
+          <p>Registre uma observação sobre a análise do candidato (opcional).</p>
+          <div class="field">
+            <label for="observacao-analise-texto">Observação</label>
+            <textarea id="observacao-analise-texto" placeholder="Ex.: Perfil aderente ao requisitado, seguir para as próximas etapas." rows="4"></textarea>
+          </div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-observacao-analise">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-observacao-analise">Confirmar</button>
         </div>
       </dialog>
 
@@ -1570,8 +1600,11 @@ Vale Transporte para Boituva</textarea>
       </div>
 
       <dialog class="vf-dialog vf-compact-modal" id="entrevista-detalhe-dialog" aria-labelledby="entrevistaDetalheTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="entrevistaDetalheTitle">Entrevista</h2></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-entrevista-detalhe-x" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
         <div class="vf-compact-content">
-          <h2 id="entrevistaDetalheTitle">Entrevista</h2>
           <div id="entrevista-detalhe-corpo"></div>
           <div class="field" id="entrevista-detalhe-reagendar-wrap" hidden>
             <div class="vf-row vf-row-halves">
@@ -1584,10 +1617,14 @@ Vale Transporte para Boituva</textarea>
                 <input type="time" id="entrevista-detalhe-hora">
               </div>
             </div>
+            <p class="vf-field-error" id="entrevista-detalhe-erro" hidden>Não é possível agendar uma entrevista no passado.</p>
+          </div>
+          <div class="field" id="entrevista-detalhe-resultado-wrap" hidden>
+            <label for="entrevista-detalhe-anotacoes">Anotações da entrevista</label>
+            <textarea id="entrevista-detalhe-anotacoes" rows="4" placeholder="Observações sobre a entrevista (opcional)"></textarea>
           </div>
         </div>
-        <div class="vf-modal-footer agenda-cal__detalhe-footer">
-          <button class="btn btn--ghost" type="button" id="btn-fechar-entrevista-detalhe">Fechar</button>
+        <div class="vf-modal-footer">
           <span id="entrevista-detalhe-acoes"></span>
         </div>
       </dialog>
@@ -2525,7 +2562,7 @@ Vale Transporte para Boituva</textarea>
                 preencherParaEdicao(nova);
               })
               .catch(function (err) {
-                alert(err.message);
+                mostrarVagaToast(err.message, 'error');
                 btn.disabled = false;
                 btn.textContent = 'Clonar';
               });
@@ -2538,7 +2575,7 @@ Vale Transporte para Boituva</textarea>
               apiFetch('/vagas/' + id, { method: 'DELETE' }).then(function (res) {
                 if (!res.ok && res.status !== 204) throw new Error('Erro ao excluir vaga');
                 carregarVagas();
-              }).catch(function (err) { alert(err.message); });
+              }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
             });
           });
         });
@@ -2603,6 +2640,35 @@ Vale Transporte para Boituva</textarea>
     confirmarExclusaoCallback = null;
   });
 
+  // ---- Confirmação de ação genérica (substitui o confirm() nativo do
+  // navegador nos casos que não são exclusão, ex.: marcar "Não compareceu"
+  // ou cancelar uma entrevista — mantém o visual do sistema) ----
+  var confirmarAcaoDialog = document.getElementById('confirmar-acao-dialog');
+  var confirmarAcaoTitulo = document.getElementById('confirmarAcaoTitle');
+  var confirmarAcaoMensagem = document.getElementById('confirmar-acao-mensagem');
+  var confirmarAcaoBotao = document.getElementById('btn-confirmar-acao');
+  var confirmarAcaoCallback = null;
+
+  function pedirConfirmacao(mensagem, aoConfirmar, opcoes) {
+    opcoes = opcoes || {};
+    confirmarAcaoTitulo.textContent = opcoes.titulo || 'Confirmar ação';
+    confirmarAcaoMensagem.textContent = mensagem;
+    confirmarAcaoBotao.textContent = opcoes.rotuloConfirmar || 'Confirmar';
+    confirmarAcaoBotao.className = 'btn ' + (opcoes.perigo ? 'btn--danger' : 'btn--primary');
+    confirmarAcaoCallback = aoConfirmar;
+    confirmarAcaoDialog.showModal();
+  }
+  document.getElementById('btn-confirmar-acao').addEventListener('click', function () {
+    var callback = confirmarAcaoCallback;
+    confirmarAcaoDialog.close();
+    confirmarAcaoCallback = null;
+    if (callback) callback();
+  });
+  document.getElementById('btn-cancelar-acao').addEventListener('click', function () {
+    confirmarAcaoDialog.close();
+    confirmarAcaoCallback = null;
+  });
+
   // ---- Motivo da reprovação (obrigatório ao mover um candidato pro Pipeline "Reprovado") ----
   var motivoReprovacaoDialog = document.getElementById('motivo-reprovacao-dialog');
   var motivoReprovacaoTexto = document.getElementById('motivo-reprovacao-texto');
@@ -2631,6 +2697,29 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-cancelar-motivo-reprovacao').addEventListener('click', function () {
     motivoReprovacaoDialog.close();
     motivoReprovacaoCallback = null;
+  });
+
+  // ---- Observação da análise (opcional ao mover um candidato pro Pipeline "Analisados") ----
+  var observacaoAnaliseDialog = document.getElementById('observacao-analise-dialog');
+  var observacaoAnaliseTexto = document.getElementById('observacao-analise-texto');
+  var observacaoAnaliseCallback = null;
+
+  function pedirObservacaoAnalise(aoConfirmar) {
+    observacaoAnaliseTexto.value = '';
+    observacaoAnaliseCallback = aoConfirmar;
+    observacaoAnaliseDialog.showModal();
+    observacaoAnaliseTexto.focus();
+  }
+  document.getElementById('btn-confirmar-observacao-analise').addEventListener('click', function () {
+    var observacao = observacaoAnaliseTexto.value.trim();
+    var callback = observacaoAnaliseCallback;
+    observacaoAnaliseDialog.close();
+    observacaoAnaliseCallback = null;
+    if (callback) callback(observacao);
+  });
+  document.getElementById('btn-cancelar-observacao-analise').addEventListener('click', function () {
+    observacaoAnaliseDialog.close();
+    observacaoAnaliseCallback = null;
   });
 
   // ---- Agendar entrevista (obrigatório ao mover um candidato pro Pipeline "Entrevista") ----
@@ -2982,7 +3071,7 @@ Vale Transporte para Boituva</textarea>
               apiFetch('/perfis-vaga/' + id, { method: 'DELETE' }).then(function (res) {
                 if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir perfil'); });
                 carregarPerfisVaga();
-              }).catch(function (err) { alert(err.message); });
+              }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
             });
           });
         });
@@ -2999,7 +3088,8 @@ Vale Transporte para Boituva</textarea>
     { status: 'aprovado', label: 'Aprovado' },
     { status: 'em_admissao', label: 'Em admissão' },
     { status: 'integracao', label: 'Integração' },
-    { status: 'reprovado', label: 'Reprovado' }
+    { status: 'reprovado', label: 'Reprovado' },
+    { status: 'banco_talentos', label: 'Banco de Talentos' }
   ];
   var PIPELINE_ETAPAS_LABEL = {};
   PIPELINE_ETAPAS.forEach(function (e) { PIPELINE_ETAPAS_LABEL[e.status] = e.label; });
@@ -3007,18 +3097,28 @@ Vale Transporte para Boituva</textarea>
   // usados tanto no badge do card do Pipeline quanto no botão/badge de cada
   // processo no diálogo de detalhes do candidato.
   var ADERENCIA_VEREDITO_LABEL = { aderente: 'Aderente', parcial: 'Parcialmente aderente', nao_aderente: 'Não aderente' };
-  // Sequência principal do funil (sem "reprovado", que é terminal e alcançável
-  // a partir de qualquer etapa) — espelha a validação feita no backend.
-  var PIPELINE_SEQUENCIA_PRINCIPAL = PIPELINE_ETAPAS.map(function (e) { return e.status; }).filter(function (s) { return s !== 'reprovado'; });
+  // Sequência principal do funil (sem os estados terminais "reprovado" e
+  // "banco_talentos", alcançáveis a partir de qualquer etapa) — espelha a
+  // validação feita no backend.
+  var PIPELINE_ESTADOS_TERMINAIS = ['reprovado', 'banco_talentos'];
+  var PIPELINE_SEQUENCIA_PRINCIPAL = PIPELINE_ETAPAS.map(function (e) { return e.status; }).filter(function (s) { return PIPELINE_ESTADOS_TERMINAIS.indexOf(s) === -1; });
   function transicaoPipelinePermitida(statusAtual, statusNovo) {
     if (statusNovo === statusAtual) return true;
-    if (statusAtual === 'reprovado') return false;
-    if (statusNovo === 'reprovado') return true;
+    if (PIPELINE_ESTADOS_TERMINAIS.indexOf(statusAtual) !== -1) return false;
+    // Quem já está em Integração passou por toda a aprovação e já está se
+    // integrando na empresa — não pode ser reprovado nem mandado para o
+    // banco de talentos a partir daqui (espelha o bloqueio no backend).
+    if (statusAtual === 'integracao' && PIPELINE_ESTADOS_TERMINAIS.indexOf(statusNovo) !== -1) return false;
+    if (PIPELINE_ESTADOS_TERMINAIS.indexOf(statusNovo) !== -1) return true;
     if (statusNovo === 'inscritos') return false;
     // IAAP só recebe candidatos após a análise de aderência; a análise
     // manual pode avançar diretamente de Inscritos para Analisados.
     if (statusAtual === 'inscritos' && statusNovo === 'analisados_iaap') return false;
     if (statusAtual === 'inscritos' && statusNovo === 'analisados') return true;
+    // Entrevista → Proposta só acontece marcando a entrevista como
+    // "Realizada" (e aprovando) na Agenda de Entrevistas — nunca por
+    // arraste manual no Kanban (espelha o bloqueio no backend).
+    if (statusAtual === 'entrevista' && statusNovo === 'proposta') return false;
     var idxAtual = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusAtual);
     var idxNovo = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusNovo);
     if (idxAtual === -1 || idxNovo === -1) return false;
@@ -3074,8 +3174,15 @@ Vale Transporte para Boituva</textarea>
           vagas.map(function (v) {
             var candidatosLabel = v.total_candidatos === 1 ? '1 candidato' : v.total_candidatos + ' candidatos';
             var vagasLabel = v.quantidade_disponivel === 1 ? '1 vaga disponível' : v.quantidade_disponivel + ' vagas disponíveis';
-            if (v.status === 'encerrada') vagasLabel = 'vaga encerrada';
-            return '<option value="' + v.vaga_id + '">' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ' · ' + vagasLabel + ')</option>';
+            var estiloEncerrada = '';
+            if (v.status === 'encerrada') {
+              vagasLabel = 'vaga encerrada';
+              // Nem todo navegador respeita cor de fundo em <option> (ver
+              // comentário sobre popup nativo do SO no topo do arquivo) —
+              // funciona de forma confiável no Firefox e no Chrome/Linux.
+              estiloEncerrada = ' style="background:rgba(220,38,38,0.12);color:var(--danger);"';
+            }
+            return '<option value="' + v.vaga_id + '"' + estiloEncerrada + '>' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ' · ' + vagasLabel + ')</option>';
           }).join('');
         var aindaExiste = selecaoAtual && vagas.some(function (v) { return String(v.vaga_id) === String(selecaoAtual); });
         if (aindaExiste) {
@@ -3207,6 +3314,12 @@ Vale Transporte para Boituva</textarea>
           });
           return;
         }
+        if (novoStatus === 'analisados') {
+          pedirObservacaoAnalise(function (observacao) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_analise: observacao });
+          });
+          return;
+        }
         moverCandidaturaPipeline(candidaturaId, novoStatus);
       });
     });
@@ -3240,7 +3353,7 @@ Vale Transporte para Boituva</textarea>
         candidatura.status = statusAnterior;
         renderizarPipelineStats(pipelineCandidaturasCache);
         renderizarPipelineBoard(pipelineCandidaturasCache);
-        alert(err.message);
+        mostrarVagaToast(err.message, 'error');
       });
   }
 
@@ -3542,13 +3655,18 @@ Vale Transporte para Boituva</textarea>
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao reagendar a entrevista'); });
         return carregarAgendaEntrevistas();
       })
-      .catch(function (err) { alert(err.message); carregarAgendaEntrevistas(); });
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); carregarAgendaEntrevistas(); });
   }
 
-  function atualizarStatusEntrevista(entrevistaId, status, avancarPipeline) {
+  function atualizarStatusEntrevista(entrevistaId, status, opcoes) {
+    opcoes = opcoes || {};
+    var payload = { status: status, avancar_pipeline: !!opcoes.avancarPipeline };
+    if (opcoes.reprovar) payload.reprovar = true;
+    if (opcoes.motivoReprovacao) payload.motivo_reprovacao = opcoes.motivoReprovacao;
+    if (opcoes.anotacoes) payload.anotacoes = opcoes.anotacoes;
     apiFetch('/entrevistas/' + entrevistaId + '/status', {
       method: 'PUT',
-      body: JSON.stringify({ status: status, avancar_pipeline: !!avancarPipeline })
+      body: JSON.stringify(payload)
     })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao atualizar a entrevista'); });
@@ -3556,7 +3674,7 @@ Vale Transporte para Boituva</textarea>
         carregarPipelineVagas().catch(function () {});
         carregarBancoTalentos();
       })
-      .catch(function (err) { alert(err.message); });
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
   }
 
   // ---- Detalhe de uma entrevista (clique num card do calendário) ----
@@ -3573,10 +3691,17 @@ Vale Transporte para Boituva</textarea>
       '<p class="agenda-cal__detalhe-linha"><strong>Entrevistador(a):</strong> ' + escapeHtml(e.entrevistador) + '</p>' +
       '<p class="agenda-cal__detalhe-linha"><strong>Modalidade:</strong> ' + (e.modalidade === 'online' ? 'Online' : 'Presencial') +
         (e.local_ou_link ? ' — ' + escapeHtml(e.local_ou_link) : '') + '</p>' +
-      '<p class="agenda-cal__detalhe-linha"><strong>Status:</strong> ' + escapeHtml(statusLabel) + '</p>';
+      '<p class="agenda-cal__detalhe-linha"><strong>Status:</strong> ' + escapeHtml(statusLabel) + '</p>' +
+      (e.anotacoes ? '<p class="agenda-cal__detalhe-linha"><strong>Anotações:</strong> ' + escapeHtml(e.anotacoes) + '</p>' : '');
 
     var reagendarWrap = document.getElementById('entrevista-detalhe-reagendar-wrap');
+    var resultadoWrap = document.getElementById('entrevista-detalhe-resultado-wrap');
+    var campoAnotacoes = document.getElementById('entrevista-detalhe-anotacoes');
     var acoesEl = document.getElementById('entrevista-detalhe-acoes');
+    var reagendarErro = document.getElementById('entrevista-detalhe-erro');
+    resultadoWrap.hidden = true;
+    campoAnotacoes.value = '';
+    reagendarErro.hidden = true;
 
     if (e.status !== 'agendada') {
       reagendarWrap.hidden = true;
@@ -3602,31 +3727,56 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('btn-detalhe-salvar-reagendamento').addEventListener('click', function () {
       var novaData = campoData.value, novaHora = campoHora.value;
       if (!novaData || !novaHora) return;
-      if (dataHoraNoPassado(novaData, novaHora)) { alert('Não é possível agendar uma entrevista no passado.'); return; }
+      if (dataHoraNoPassado(novaData, novaHora)) { reagendarErro.hidden = false; return; }
+      reagendarErro.hidden = true;
       entrevistaDetalheDialog.close();
       reagendarEntrevista(e.id, novaData + 'T' + novaHora + ':00');
     });
     document.getElementById('btn-detalhe-realizada').addEventListener('click', function () {
-      var avancar = confirm('Avançar candidato para "Proposta" agora? Escolha Cancelar se ainda houver outras entrevistas pendentes.');
-      entrevistaDetalheDialog.close();
-      atualizarStatusEntrevista(e.id, 'realizada', avancar);
+      reagendarWrap.hidden = true;
+      resultadoWrap.hidden = false;
+      campoAnotacoes.focus();
+      acoesEl.innerHTML =
+        '<button type="button" class="btn btn--success" id="btn-detalhe-aprovar">Aprovar</button>' +
+        '<button type="button" class="btn btn--danger" id="btn-detalhe-reprovar">Reprovar</button>';
+
+      document.getElementById('btn-detalhe-aprovar').addEventListener('click', function () {
+        var anotacoes = campoAnotacoes.value.trim();
+        entrevistaDetalheDialog.close();
+        atualizarStatusEntrevista(e.id, 'realizada', { avancarPipeline: true, anotacoes: anotacoes });
+      });
+      document.getElementById('btn-detalhe-reprovar').addEventListener('click', function () {
+        var anotacoes = campoAnotacoes.value.trim();
+        pedirMotivoReprovacao(function (motivo) {
+          entrevistaDetalheDialog.close();
+          atualizarStatusEntrevista(e.id, 'realizada', { reprovar: true, motivoReprovacao: motivo, anotacoes: anotacoes });
+        });
+      });
     });
     document.getElementById('btn-detalhe-nao-compareceu').addEventListener('click', function () {
-      if (confirm('Marcar como "Não compareceu"? O candidato volta para a etapa Analisados no Pipeline.')) {
-        entrevistaDetalheDialog.close();
-        atualizarStatusEntrevista(e.id, 'nao_compareceu', false);
-      }
+      pedirConfirmacao(
+        'Marcar como "Não compareceu"? O candidato volta para a etapa Analisados no Pipeline.',
+        function () {
+          entrevistaDetalheDialog.close();
+          atualizarStatusEntrevista(e.id, 'nao_compareceu');
+        },
+        { titulo: 'Marcar como não compareceu', rotuloConfirmar: 'Marcar' }
+      );
     });
     document.getElementById('btn-detalhe-cancelar').addEventListener('click', function () {
-      if (confirm('Cancelar esta entrevista? O candidato volta para a etapa Analisados no Pipeline.')) {
-        entrevistaDetalheDialog.close();
-        atualizarStatusEntrevista(e.id, 'cancelada', false);
-      }
+      pedirConfirmacao(
+        'Cancelar esta entrevista? O candidato volta para a etapa Analisados no Pipeline.',
+        function () {
+          entrevistaDetalheDialog.close();
+          atualizarStatusEntrevista(e.id, 'cancelada');
+        },
+        { titulo: 'Cancelar entrevista', rotuloConfirmar: 'Cancelar entrevista', perigo: true }
+      );
     });
 
     entrevistaDetalheDialog.showModal();
   }
-  document.getElementById('btn-fechar-entrevista-detalhe').addEventListener('click', function () {
+  document.getElementById('btn-fechar-entrevista-detalhe-x').addEventListener('click', function () {
     entrevistaDetalheDialog.close();
   });
 
@@ -3695,7 +3845,7 @@ Vale Transporte para Boituva</textarea>
         novaEntrevistaExtraDialog.close();
         carregarAgendaEntrevistas();
       })
-      .catch(function (err) { alert(err.message); });
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
   });
 
   // ---- Banco de Talentos ----
@@ -3818,7 +3968,7 @@ Vale Transporte para Boituva</textarea>
   // etapas intermediárias em âmbar) para o recrutador reconhecer de relance
   // se esse candidato já passou por um processo seletivo e como ele terminou.
   function classeBadgeStatusProcesso(status) {
-    var comCor = ['reprovado', 'aprovado', 'em_admissao', 'integracao', 'analisados', 'analisados_iaap', 'entrevista', 'proposta'];
+    var comCor = ['reprovado', 'banco_talentos', 'aprovado', 'em_admissao', 'integracao', 'analisados', 'analisados_iaap', 'entrevista', 'proposta'];
     return comCor.indexOf(status) !== -1 ? ' badge--status-' + status : '';
   }
 
@@ -3948,7 +4098,7 @@ Vale Transporte para Boituva</textarea>
         return res.json();
       })
       .then(function (c) { abrirHistoricoCandidato(c); })
-      .catch(function (err) { alert(err.message); });
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
   }
 
   function abrirHistoricoCandidato(c) {
@@ -3960,19 +4110,18 @@ Vale Transporte para Boituva</textarea>
           var historicoHtml = (p.historico && p.historico.length)
             ? '<ul class="processo-card__historico">' + p.historico.map(function (h) {
                 var quem = h.alterado_por ? ' <span class="processo-card__quem">(' + escapeHtml(h.alterado_por) + ')</span>' : '';
-                return '<li><span class="processo-card__data">' + formatarDataHoraBR(h.alterado_em) + '</span> — <strong>' + escapeHtml(PIPELINE_ETAPAS_LABEL[h.status] || h.status) + '</strong>' + quem + '</li>';
+                var obsHtml = h.observacao
+                  ? '<div class="processo-card__historico-obs">' + escapeHtml(h.observacao) + '</div>'
+                  : '';
+                return '<li><span class="processo-card__data">' + formatarDataHoraBR(h.alterado_em) + '</span> — <strong>' + escapeHtml(PIPELINE_ETAPAS_LABEL[h.status] || h.status) + '</strong>' + quem + obsHtml + '</li>';
               }).join('') + '</ul>'
             : '<p class="processo-card__vazio">Sem histórico registrado.</p>';
-          var motivoHtml = (p.status_atual === 'reprovado' && p.motivo_reprovacao)
-            ? '<p class="processo-card__motivo"><strong>Motivo da reprovação:</strong> ' + escapeHtml(p.motivo_reprovacao) + '</p>'
-            : '';
           return '' +
             '<div class="processo-card">' +
             '  <div class="processo-card__header">' +
             '    <strong>' + escapeHtml(p.vaga_titulo) + '</strong>' +
             '    <span class="badge">' + escapeHtml(statusLabel) + '</span>' +
             '  </div>' +
-            motivoHtml +
             historicoHtml +
             '</div>';
         }).join('')
@@ -3991,7 +4140,7 @@ Vale Transporte para Boituva</textarea>
         return res.json();
       })
       .then(function (c) { abrirCandidatoDetalhe(c); })
-      .catch(function (err) { alert(err.message); });
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
   }
 
   var candidatoDetalheAtual = null;
@@ -4080,7 +4229,7 @@ Vale Transporte para Boituva</textarea>
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       })
-      .catch(function (err) { alert(err.message); })
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); })
       .finally(function () {
         btn.disabled = false;
         btn.textContent = textoOriginal;
@@ -4355,7 +4504,7 @@ Vale Transporte para Boituva</textarea>
               apiFetch('/recrutadores/' + id, { method: 'DELETE' }).then(function (res) {
                 if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir usuário'); });
                 carregarRecrutadores();
-              }).catch(function (err) { alert(err.message); });
+              }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
             });
           });
         });

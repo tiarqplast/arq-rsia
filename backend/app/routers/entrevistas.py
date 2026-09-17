@@ -8,7 +8,7 @@ from ..database import get_db
 from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
 from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
 from ..security import exigir_permissao
-from .candidaturas import _validar_transicao_status, agora_horario_local, registrar_historico
+from .candidaturas import _validar_transicao_status, agora_horario_local, anexar_observacao_etapa, registrar_historico
 
 router = APIRouter(prefix="/api/entrevistas", tags=["entrevistas"])
 
@@ -22,6 +22,7 @@ def _montar_entrevista_out(entrevista: Entrevista, candidatura: Candidatura, can
         modalidade=entrevista.modalidade,
         local_ou_link=entrevista.local_ou_link,
         status=entrevista.status,
+        anotacoes=entrevista.anotacoes,
         criado_em=entrevista.criado_em,
         candidato_id=candidato.id,
         candidato_nome=candidato.nome,
@@ -162,22 +163,46 @@ def atualizar_status_entrevista(
     if entrevista.status != "agendada":
         raise HTTPException(status_code=400, detail="Esta entrevista já foi finalizada (não está mais 'agendada').")
 
+    motivo_reprovacao = None
+    if payload.status == "realizada" and payload.reprovar:
+        motivo_reprovacao = (payload.motivo_reprovacao or "").strip()
+        if not motivo_reprovacao:
+            raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
+
     entrevista.status = payload.status
     entrevista.atualizado_em = datetime.utcnow()
+    if payload.anotacoes is not None:
+        entrevista.anotacoes = payload.anotacoes.strip()
 
-    if payload.status == "realizada" and payload.avancar_pipeline and candidatura.status == "entrevista":
+    if payload.status == "realizada" and payload.reprovar and candidatura.status == "entrevista":
+        # Resultado negativo da entrevista — reprova direto, sem passar pela
+        # etapa "Proposta" (mesmo motivo obrigatório usado no Pipeline).
+        _validar_transicao_status(candidatura.status, "reprovado")
+        candidatura.motivo_reprovacao = motivo_reprovacao
+        candidatura.status = "reprovado"
+        db.commit()
+        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome, observacao=motivo_reprovacao)
+    elif payload.status == "realizada" and payload.avancar_pipeline and candidatura.status == "entrevista":
         # Mesma validação de sequência usada no Pipeline (entrevista→proposta
         # já é o próximo passo válido) — mantém as duas telas consistentes.
         _validar_transicao_status(candidatura.status, "proposta")
         candidatura.status = "proposta"
         db.commit()
         registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
+        # As anotações são sobre a entrevista, não sobre a proposta — ficam
+        # junto da etapa "Entrevista" no histórico, não da nova etapa.
+        anexar_observacao_etapa(db, candidatura.id, "entrevista", entrevista.anotacoes)
     elif payload.status in {"cancelada", "nao_compareceu"} and candidatura.status == "entrevista":
         # Devolve para "Analisados" só quando o candidato ainda está na etapa
         # Entrevista — se ele já foi movido por outro caminho, não mexe.
         candidatura.status = "analisados"
         db.commit()
-        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
+        data_formatada = entrevista.data_hora.strftime("%d/%m/%Y às %H:%M")
+        if payload.status == "nao_compareceu":
+            observacao = f"Entrevista agendada para {data_formatada} — o candidato não compareceu."
+        else:
+            observacao = f"Entrevista agendada para {data_formatada} foi cancelada."
+        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome, observacao=observacao)
     else:
         db.commit()
 

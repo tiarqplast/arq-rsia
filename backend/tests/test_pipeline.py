@@ -17,6 +17,22 @@ def test_transicao_sequencial_valida(client, criar_vaga, criar_candidato, criar_
     assert resposta.json()["status"] == "analisados"
 
 
+def test_entrevista_para_proposta_bloqueado_fora_da_agenda(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    # Avançar de Entrevista para Proposta só pode acontecer marcando a
+    # entrevista como "Realizada" na Agenda de Entrevistas — mover direto
+    # pelo Pipeline (drag-and-drop no Kanban, que usa esta mesma rota) deve
+    # ser bloqueado.
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "proposta"}, headers=headers)
+
+    assert resposta.status_code == 400
+    assert "Realizada" in resposta.json()["detail"]
+
+
 def test_nao_pode_pular_etapas(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga())
     headers = _headers_admin(criar_recrutador, token_recrutador)
@@ -57,6 +73,72 @@ def test_reprovado_alcancavel_de_qualquer_etapa_ativa(client, criar_vaga, criar_
     assert resposta.status_code == 200
 
 
+def test_vaga_encerrada_continua_no_seletor_e_move_pendentes_para_banco_talentos(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    vaga = criar_vaga(quantidade=1)
+    aprovado = criar_candidatura(criar_candidato(), vaga, status="proposta")
+    pendente = criar_candidatura(criar_candidato(), vaga, status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{aprovado.id}", json={"status": "aprovado"}, headers=headers)
+    assert resposta.status_code == 200
+
+    # o candidato que ainda estava em etapa anterior à aprovação é varrido
+    # automaticamente para o Banco de Talentos quando a vaga esgota.
+    candidatura_pendente = client.get("/api/candidaturas?vaga_id=" + str(vaga.id), headers=headers).json()
+    status_pendente = next(c["status"] for c in candidatura_pendente if c["id"] == pendente.id)
+    assert status_pendente == "banco_talentos"
+
+    # a vaga encerrada continua aparecendo no seletor do Pipeline (não some
+    # mais, mesmo sem nenhum candidato "ativo" restando).
+    resumo = client.get("/api/candidaturas/vagas-resumo", headers=headers).json()
+    resumo_vaga = next(v for v in resumo if v["vaga_id"] == vaga.id)
+    assert resumo_vaga["status"] == "encerrada"
+
+
+def test_banco_talentos_e_terminal(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="banco_talentos")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "analisados"}, headers=headers)
+
+    assert resposta.status_code == 400
+
+
+def test_banco_talentos_alcancavel_de_qualquer_etapa_ativa(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "banco_talentos"}, headers=headers)
+
+    assert resposta.status_code == 200
+
+
+def test_integracao_nao_pode_ser_reprovada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="integracao")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "reprovado", "motivo_reprovacao": "Motivo qualquer."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 400
+
+
+def test_integracao_nao_pode_ir_para_banco_talentos(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="integracao")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "banco_talentos"}, headers=headers)
+
+    assert resposta.status_code == 400
+
+
 def test_reprovar_sem_motivo_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
     headers = _headers_admin(criar_recrutador, token_recrutador)
@@ -87,6 +169,27 @@ def test_motivo_reprovacao_fica_disponivel_no_banco_de_talentos(
     processo = banco[0]["processos"][0]
     assert processo["status_atual"] == "reprovado"
     assert processo["motivo_reprovacao"] == "Pretensão salarial incompatível."
+    entrada_reprovado = next(h for h in processo["historico"] if h["status"] == "reprovado")
+    assert entrada_reprovado["observacao"] == "Pretensão salarial incompatível."
+
+
+def test_observacao_da_analise_aparece_no_historico(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="inscritos")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados", "observacao_analise": "Perfil aderente, seguir para as próximas etapas."},
+        headers=headers,
+    )
+
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    entrada_analisados = next(h for h in historico if h["status"] == "analisados")
+    assert entrada_analisados["observacao"] == "Perfil aderente, seguir para as próximas etapas."
 
 
 def test_nao_pode_ir_direto_de_inscritos_para_analisados_iaap(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):

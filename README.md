@@ -165,8 +165,8 @@ oferecer o botão).
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
-| Candidaturas / Pipeline | `POST /api/candidaturas`, `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar e os dados da entrevista ao mover para "Entrevista"), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
-| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada/cancelada/não compareceu) |
+| Candidaturas / Pipeline | `POST /api/candidaturas`, `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
+| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
 pública (sem token, ou `status` diferente do informado) sempre cai para
@@ -198,12 +198,14 @@ conta quantas estão ocupadas por candidatos em aprovado/em admissão/integraç�
 quantidade total para um valor abaixo do já preenchido é bloqueado.
 
 Fluxo de etapas do Pipeline (`Candidatura.status`) — sequencial, sem pular
-etapas (validado tanto no backend quanto no front-end), exceto "Reprovado",
-que é terminal e alcançável a partir de qualquer etapa ativa:
+etapas (validado tanto no backend quanto no front-end), exceto "Reprovado" e
+"Banco de Talentos", que são terminais e alcançáveis a partir de qualquer
+etapa ativa (por arraste manual no Kanban ou, no caso de "Banco de
+Talentos", também automaticamente — ver abaixo):
 
 ```
 Inscritos → Analisados IAAP → Analisados → Entrevista → Proposta → Aprovado → Em admissão → Integração
-                                                                                              (Reprovado, a qualquer momento)
+                                                                                              (Reprovado ou Banco de Talentos, a qualquer momento)
 ```
 
 "Analisados IAAP" é preenchida automaticamente ao rodar a análise de
@@ -211,20 +213,43 @@ aderência de currículo com IA a partir de "Inscritos" (ver abaixo) — também
 pode ser alcançada manualmente por arraste no Kanban, como qualquer outra
 etapa. Mover um candidato para "Entrevista" exige preencher o agendamento
 (data, horário, entrevistador, modalidade, local/link) num diálogo — isso
-cria a entrevista na Agenda (ver seção própria abaixo). Reprovar um candidato
-exige informar o motivo, que fica salvo na candidatura e visível no Banco de
-Talentos caso o mesmo candidato apareça numa vaga futura.
+cria a entrevista na Agenda (ver seção própria abaixo). Avançar de
+"Entrevista" para "Proposta" só é possível marcando a entrevista como
+"Realizada" e aprovando na Agenda de Entrevistas (ver seção própria abaixo)
+— um arraste manual do card no Kanban para "Proposta" é bloqueado, para
+garantir que o avanço sempre reflita o resultado real da entrevista. Reprovar
+um candidato exige informar o motivo, que fica salvo na candidatura e visível
+no Banco de Talentos caso o mesmo candidato apareça numa vaga futura. Um
+candidato em "Integração" não pode ser movido para "Reprovado" nem para
+"Banco de Talentos" — já passou por toda a aprovação e está se integrando na
+empresa. Mover um candidato para "Analisados" aceita uma observação opcional
+do recrutador (visível no histórico do candidato).
+
+Cada mudança de etapa é registrada no histórico do candidato (visível na
+tela "Histórico", por candidatura) junto com quem alterou e, quando houver,
+a observação feita naquele momento (motivo da reprovação, anotações da
+entrevista, observação da análise, ou o motivo de um não comparecimento) —
+lido como uma linha do tempo completa do processo seletivo.
 
 Ao mover um candidato para "Aprovado", o sistema consome uma posição
 disponível da vaga (`quantidade_preenchida += 1`). Ao zerar a disponibilidade,
-a vaga muda automaticamente para `encerrada`, deixa de aceitar novas
-candidaturas e não é mais exibida no site público nem no seletor do Pipeline.
-Se um candidato que já estava aprovado/em admissão/integração for reprovado
-depois, a posição volta a ficar disponível automaticamente — e se a vaga
-estava `encerrada` só por falta de posição, ela é republicada (`publicada`)
-na hora. Os candidatos e seus currículos permanecem no Banco de Talentos para
-futuras oportunidades. O seletor do Pipeline mostra tanto a quantidade de
-candidatos quanto as vagas ainda disponíveis.
+a vaga muda automaticamente para `encerrada` e deixa de aceitar novas
+candidaturas — mas **continua aparecendo no seletor do Pipeline** (destacada
+com fundo vermelho na lista suspensa), já que outros candidatos daquela vaga
+podem ainda precisar de atenção. Nesse momento, todo candidato que ainda
+estivesse numa etapa anterior à aprovação (Inscritos, Analisados, Entrevista,
+Proposta) é movido automaticamente para "Banco de Talentos" — não há mais
+posições para ele nesta vaga específica, mas ele continua disponível para
+futuras oportunidades (tela Banco de Talentos). Se um candidato que já estava
+aprovado/em admissão/integração for reprovado depois, a posição volta a ficar
+disponível automaticamente — e se a vaga estava `encerrada` só por falta de
+posição, ela é republicada (`publicada`) na hora. O seletor do Pipeline
+mostra tanto a quantidade de candidatos quanto as vagas ainda disponíveis.
+
+Não confundir a etapa "Banco de Talentos" do Kanban (por vaga, alcançada
+automaticamente quando a vaga esgota ou manualmente por arraste) com a tela
+**Banco de Talentos** (candidatos cadastrados, ver seção própria abaixo) —
+são conceitos relacionados mas distintos.
 
 ### Agenda de Entrevistas
 
@@ -240,11 +265,16 @@ candidatura pode ter várias (ex.: 1ª fase RH, 2ª fase técnica).
 - **Reagendar**: arrastando o card para outro dia/horário no calendário, ou
   editando a data/horário no diálogo de detalhe (clique no card).
   Agendar/reagendar para uma data no passado é bloqueado (front e backend).
-- **Realizada**: marcar como realizada pergunta se deve avançar a candidatura
-  para "Proposta" — só avança se confirmado (permite múltiplas entrevistas
-  sem pular a etapa antes da hora).
+- **Realizada**: abre um campo de anotações (opcional) e dois botões —
+  **Aprovar** (verde, avança a candidatura para "Proposta") ou **Reprovar**
+  (vermelho, exige motivo, move direto para "Reprovado", pulando
+  "Proposta"). As anotações ficam registradas no histórico do candidato,
+  junto da etapa "Entrevista" (não da etapa de destino).
 - **Cancelada / Não compareceu**: devolve a candidatura para "Analisados" se
-  ela ainda estiver em "Entrevista".
+  ela ainda estiver em "Entrevista", registrando no histórico do candidato a
+  data da entrevista perdida. Se uma nova entrevista for agendada depois para
+  o mesmo candidato, a entrevista antiga sai da Agenda — a informação já fica
+  preservada no histórico, sem poluir o calendário.
 - Cor por status (agendada/realizada/cancelada/não compareceu — mesma
   legenda do calendário), tooltip customizado ao passar o mouse (candidato,
   vaga, horário, entrevistador, modalidade/local, status).

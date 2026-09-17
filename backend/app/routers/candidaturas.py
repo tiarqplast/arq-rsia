@@ -26,14 +26,25 @@ from .vagas import STATUS_PUBLICO_PADRAO
 
 router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
 
-# Sequência principal do funil (exclui "reprovado", que é um estado terminal
-# alcançável a partir de qualquer etapa, não faz parte da progressão linear).
-_SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s != "reprovado"]
+# Estados terminais — fora da progressão linear do funil, alcançáveis a
+# partir de qualquer etapa ativa, sem saída depois de atingidos.
+_ESTADOS_TERMINAIS = {"reprovado", "banco_talentos"}
+
+# Sequência principal do funil (exclui os estados terminais, que não fazem
+# parte da progressão linear).
+_SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s not in _ESTADOS_TERMINAIS]
 
 # Etapas em que o candidato ainda ocupa uma posição da vaga (contam para
 # `Vaga.quantidade_preenchida`) — usado para liberar a posição automaticamente
 # se o candidato for reprovado depois de já ter sido aprovado.
 _ESTADOS_QUE_OCUPAM_POSICAO = {"aprovado", "em_admissao", "integracao"}
+
+# Etapas em que o candidato ainda depende de uma ação do recrutador no
+# Pipeline — usado para manter uma vaga já encerrada (todas as posições
+# preenchidas) visível no seletor enquanto ainda houver alguém nessas etapas
+# (ver vagas_com_candidatos), e para saber quem varrer automaticamente para o
+# Banco de Talentos quando a vaga esgota as posições disponíveis.
+_ESTADOS_PENDENTES_PIPELINE = set(STATUS_CANDIDATURA_VALIDOS) - _ESTADOS_QUE_OCUPAM_POSICAO - _ESTADOS_TERMINAIS
 
 
 def agora_horario_local() -> datetime:
@@ -48,16 +59,26 @@ def agora_horario_local() -> datetime:
 
 def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap_automatico: bool = False) -> None:
     """Garante que a mudança de etapa no Pipeline segue o funil na ordem —
-    sem voltar para "inscritos" e sem sair de "reprovado". A etapa
+    sem voltar para "inscritos" e sem sair de um estado terminal. A etapa
     "Analisados IAAP" é exclusiva da análise automática; o recrutador pode
     pular diretamente de "Inscritos" para "Analisados" em uma análise manual.
-    (estado terminal). "reprovado" pode ser alcançado a partir de qualquer
-    etapa ativa (reprovação pode acontecer a qualquer momento do processo)."""
+    "reprovado" e "banco_talentos" são terminais e podem ser alcançados a
+    partir de qualquer etapa ativa a qualquer momento do processo."""
     if status_novo == status_atual:
         return
     if status_atual == "reprovado":
         raise HTTPException(status_code=400, detail="Candidato reprovado não pode ser movido para outra etapa.")
-    if status_novo == "reprovado":
+    if status_atual == "banco_talentos":
+        raise HTTPException(status_code=400, detail="Candidato no banco de talentos não pode ser movido para outra etapa.")
+    if status_atual == "integracao" and status_novo in _ESTADOS_TERMINAIS:
+        # Quem já está em Integração passou por toda a aprovação e já está
+        # se integrando na empresa — não faz sentido reprovar ou mandar para
+        # o banco de talentos a partir daqui.
+        raise HTTPException(
+            status_code=400,
+            detail="Um colaborador em Integração já passou por toda a aprovação e não pode ser reprovado ou movido para o banco de talentos.",
+        )
+    if status_novo in _ESTADOS_TERMINAIS:
         return
     if status_novo == "inscritos":
         raise HTTPException(status_code=400, detail="Não é possível retornar um candidato para a etapa Inscritos.")
@@ -77,12 +98,38 @@ def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap
         )
 
 
-def registrar_historico(db: Session, candidatura_id: int, status: str, alterado_por: Optional[str] = None) -> None:
+def registrar_historico(
+    db: Session, candidatura_id: int, status: str, alterado_por: Optional[str] = None, observacao: Optional[str] = None
+) -> None:
     """Registra uma entrada no histórico de etapas — chamada tanto na criação
     da candidatura (status inicial "inscritos", alterado_por=None) quanto em
-    toda mudança de status feita por um recrutador (alterado_por=nome dele)."""
-    db.add(CandidaturaHistorico(candidatura_id=candidatura_id, status=status, alterado_por=alterado_por))
+    toda mudança de status feita por um recrutador (alterado_por=nome dele).
+    `observacao` guarda a nota do recrutador feita naquele momento específico
+    (motivo da reprovação, observação da análise, anotações da entrevista),
+    para aparecer junto da etapa correspondente no histórico do candidato."""
+    db.add(CandidaturaHistorico(candidatura_id=candidatura_id, status=status, alterado_por=alterado_por, observacao=observacao))
     db.commit()
+
+
+def anexar_observacao_etapa(db: Session, candidatura_id: int, status: str, observacao: Optional[str]) -> None:
+    """Anexa uma observação à entrada de histórico mais recente de uma etapa
+    já registrada — usado quando a nota é conhecida só no momento da
+    transição para a etapa seguinte, mas pertence semanticamente à etapa
+    anterior (ex.: as anotações da entrevista, digitadas ao marcá-la como
+    "Realizada" e avançar para "Proposta" — a nota é sobre a entrevista, não
+    sobre a proposta, então deve aparecer junto de "Entrevista" no histórico,
+    ver routers/entrevistas.py)."""
+    if not observacao:
+        return
+    entrada = (
+        db.query(CandidaturaHistorico)
+        .filter(CandidaturaHistorico.candidatura_id == candidatura_id, CandidaturaHistorico.status == status)
+        .order_by(CandidaturaHistorico.alterado_em.desc())
+        .first()
+    )
+    if entrada:
+        entrada.observacao = observacao
+        db.commit()
 
 
 def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> CandidaturaOut:
@@ -97,6 +144,7 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_telefone=candidato.telefone,
         analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
         motivo_reprovacao=candidatura.motivo_reprovacao,
+        observacao_analise=candidatura.observacao_analise,
     )
 
 
@@ -178,11 +226,26 @@ def atualizar_status_candidatura(
     _validar_transicao_status(status_anterior, payload.status)
     status_mudou = status_anterior != payload.status
 
+    if status_mudou and payload.status == "proposta" and status_anterior == "entrevista":
+        # Essa transição só pode acontecer marcando a entrevista como
+        # "Realizada" (e aprovando) na Agenda de Entrevistas — garante que o
+        # avanço para Proposta sempre passe pelo resultado da entrevista, em
+        # vez de um arraste manual no Kanban do Pipeline (ver
+        # routers/entrevistas.py, que chama _validar_transicao_status
+        # diretamente e não passa por esta rota).
+        raise HTTPException(
+            status_code=400,
+            detail="Para avançar de Entrevista para Proposta, marque a entrevista como \"Realizada\" e aprove na Agenda de Entrevistas.",
+        )
+
     if status_mudou and payload.status == "reprovado":
         motivo = (payload.motivo_reprovacao or "").strip()
         if not motivo:
             raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
         candidatura.motivo_reprovacao = motivo
+
+    if status_mudou and payload.status == "analisados":
+        candidatura.observacao_analise = (payload.observacao_analise or "").strip() or None
 
     if status_mudou and payload.status == "entrevista":
         entrevistador = (payload.entrevista_entrevistador or "").strip()
@@ -209,7 +272,17 @@ def atualizar_status_candidatura(
                 local_ou_link=local_ou_link,
             )
         )
+        # Reagendamento após não comparecimento/cancelamento: a entrevista
+        # antiga não precisa mais aparecer na Agenda de Entrevistas — a
+        # informação já fica registrada no histórico do candidato (ver
+        # routers/entrevistas.py, que anexa a observação no momento em que
+        # o não comparecimento/cancelamento é marcado).
+        db.query(Entrevista).filter(
+            Entrevista.candidatura_id == candidatura.id,
+            Entrevista.status.in_(["nao_compareceu", "cancelada"]),
+        ).delete(synchronize_session=False)
 
+    candidaturas_para_banco_talentos: list = []
     if status_mudou and payload.status == "aprovado":
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
         if not vaga:
@@ -227,6 +300,22 @@ def atualizar_status_candidatura(
         vaga.atualizado_em = datetime.utcnow()
         if vaga.quantidade_disponivel <= 0:
             vaga.status = "encerrada"
+            # Todas as posições foram preenchidas — os demais candidatos que
+            # ainda estavam em etapas anteriores à aprovação não têm mais
+            # como seguir nesta vaga; são movidos automaticamente para o
+            # Banco de Talentos, disponíveis para futuras oportunidades.
+            candidaturas_para_banco_talentos = (
+                db.query(Candidatura)
+                .filter(
+                    Candidatura.vaga_id == vaga.id,
+                    Candidatura.id != candidatura.id,
+                    Candidatura.status.in_(_ESTADOS_PENDENTES_PIPELINE),
+                )
+                .with_for_update()
+                .all()
+            )
+            for pendente in candidaturas_para_banco_talentos:
+                pendente.status = "banco_talentos"
 
     elif status_mudou and payload.status == "reprovado" and status_anterior in _ESTADOS_QUE_OCUPAM_POSICAO:
         # O candidato já ocupava uma posição (aprovado/em admissão/integração)
@@ -246,7 +335,17 @@ def atualizar_status_candidatura(
     db.commit()
     db.refresh(candidatura)
     if status_mudou:
-        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
+        observacao_historico = (
+            candidatura.motivo_reprovacao if payload.status == "reprovado"
+            else candidatura.observacao_analise if payload.status == "analisados"
+            else None
+        )
+        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome, observacao=observacao_historico)
+    for pendente in candidaturas_para_banco_talentos:
+        registrar_historico(
+            db, pendente.id, "banco_talentos", alterado_por=recrutador.nome,
+            observacao="Movido automaticamente: a vaga esgotou as posições disponíveis.",
+        )
     candidato = db.get(Candidato, candidatura.candidato_id)
     return _com_candidato(candidatura, candidato)
 
@@ -372,10 +471,13 @@ def vagas_com_candidatos(
     db: Session = Depends(get_db),
     _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
 ):
-    """Vagas ainda ativas que já têm pelo menos uma candidatura, com a
-    contagem total — usado para popular o seletor do Pipeline. Vagas
-    encerradas saem deste seletor; seus candidatos permanecem disponíveis no
-    Banco de Talentos para futuras oportunidades."""
+    """Vagas que já têm pelo menos uma candidatura, com a contagem total —
+    usado para popular o seletor do Pipeline. Uma vaga encerrada (todas as
+    posições preenchidas) continua aparecendo — ao encerrar, os candidatos
+    que ainda estavam em etapa pendente são movidos automaticamente para o
+    Banco de Talentos (ver atualizar_status_candidatura), mas o recrutador
+    ainda precisa acessar o board da vaga para ver quem foi aprovado ou
+    arquivado; o frontend destaca vagas encerradas visualmente no seletor."""
     linhas = (
         db.query(
             Vaga.id,
@@ -387,7 +489,6 @@ def vagas_com_candidatos(
             func.count(Candidatura.id),
         )
         .join(Candidatura, Candidatura.vaga_id == Vaga.id)
-        .filter(Vaga.status != "encerrada")
         .group_by(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.quantidade_preenchida, Vaga.status)
         .order_by(Vaga.id)
         .all()
@@ -411,7 +512,7 @@ def stats(
     _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
 ):
     total = db.query(Candidatura).count()
-    ativas = db.query(Candidatura).filter(Candidatura.status != "reprovado").count()
+    ativas = db.query(Candidatura).filter(Candidatura.status.notin_(_ESTADOS_TERMINAIS)).count()
     total_vagas = db.query(Vaga).count()
     taxa = round(total / total_vagas, 1) if total_vagas else 0
     return {"total": total, "ativas": ativas, "taxa_por_vaga": taxa}

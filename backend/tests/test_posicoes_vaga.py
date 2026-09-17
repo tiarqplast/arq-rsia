@@ -8,6 +8,19 @@ SEQUENCIA_ATE_APROVADO = ["analisados", "entrevista", "proposta", "aprovado"]
 def _mover_ate(client, headers, candidatura_id, sequencia, data_futura_iso):
     resposta = None
     for status in sequencia:
+        if status == "proposta":
+            # Entrevista → Proposta só é permitido marcando a entrevista como
+            # "Realizada" (com avanço) na Agenda de Entrevistas — não mais via
+            # PUT direto em /candidaturas (ver test_pipeline.py).
+            entrevistas = client.get("/api/entrevistas", headers=headers).json()
+            entrevista_id = [e for e in entrevistas if e["candidatura_id"] == candidatura_id][-1]["id"]
+            resposta = client.put(
+                f"/api/entrevistas/{entrevista_id}/status",
+                json={"status": "realizada", "avancar_pipeline": True},
+                headers=headers,
+            )
+            assert resposta.status_code == 200, resposta.text
+            continue
         payload = {"status": status}
         if status == "entrevista":
             payload.update({

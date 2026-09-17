@@ -156,8 +156,11 @@ MODALIDADES_ENTREVISTA_VALIDAS = ["presencial", "online"]
 STATUS_ENTREVISTA_VALIDOS = ["agendada", "realizada", "cancelada", "nao_compareceu"]
 
 # Etapas do pipeline de contratação (tela "Pipeline de Contratações", Kanban
-# por vaga). Ordem representa o fluxo esperado; "reprovado" é terminal e pode
-# ser alcançado a partir de qualquer etapa.
+# por vaga). Ordem representa o fluxo esperado; "reprovado" e "banco_talentos"
+# são terminais e podem ser alcançados a partir de qualquer etapa ativa (por
+# arraste manual no Kanban ou, no caso de "banco_talentos", também
+# automaticamente quando a vaga esgota as posições disponíveis — ver
+# routers/candidaturas.py).
 STATUS_CANDIDATURA_VALIDOS = [
     "inscritos",
     "analisados_iaap",
@@ -168,6 +171,7 @@ STATUS_CANDIDATURA_VALIDOS = [
     "em_admissao",
     "integracao",
     "reprovado",
+    "banco_talentos",
 ]
 
 
@@ -193,6 +197,10 @@ class Candidatura(Base):
     # nesse momento (ver routers/candidaturas.py) para ficar disponível no
     # Banco de Talentos caso o mesmo candidato apareça numa futura vaga.
     motivo_reprovacao = Column(String, nullable=True)
+    # Observação opcional do recrutador ao mover o candidato para "Analisados"
+    # (ver routers/candidaturas.py) — não é obrigatória, ao contrário do
+    # motivo de reprovação.
+    observacao_analise = Column(String, nullable=True)
 
 
 class CandidaturaHistorico(Base):
@@ -209,6 +217,10 @@ class CandidaturaHistorico(Base):
     # Nome do recrutador que moveu a etapa; nulo quando o próprio candidato
     # gerou o registro inicial (candidatura recém-criada).
     alterado_por = Column(String, nullable=True)
+    # Observação do recrutador registrada nesse momento específico do funil
+    # (motivo da reprovação, observação da análise, anotações da entrevista
+    # etc.) — ver registrar_historico em routers/candidaturas.py.
+    observacao = Column(String, nullable=True)
 
 
 class Entrevista(Base):
@@ -231,5 +243,8 @@ class Entrevista(Base):
     # cancelada/nao_compareceu devolve a candidatura para "analisados" se ela
     # ainda estiver em "entrevista" (ver routers/entrevistas.py).
     status = Column(String, nullable=False, default="agendada")
+    # Observações do recrutador sobre a entrevista, preenchidas ao marcar
+    # como "realizada" (ver routers/entrevistas.py).
+    anotacoes = Column(String, nullable=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
     atualizado_em = Column(DateTime, nullable=True)

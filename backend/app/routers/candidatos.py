@@ -220,7 +220,7 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
         )
         for h in historico_rows:
             historico_por_candidatura.setdefault(h.candidatura_id, []).append(
-                CandidaturaHistoricoOut(status=h.status, alterado_em=h.alterado_em, alterado_por=h.alterado_por)
+                CandidaturaHistoricoOut(status=h.status, alterado_em=h.alterado_em, alterado_por=h.alterado_por, observacao=h.observacao)
             )
 
     resultado: dict = {}
@@ -235,6 +235,7 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
                 historico=historico_por_candidatura.get(candidatura.id, []),
                 analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
                 motivo_reprovacao=candidatura.motivo_reprovacao,
+                observacao_analise=candidatura.observacao_analise,
             )
         )
     return resultado

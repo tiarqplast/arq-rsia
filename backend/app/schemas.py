@@ -189,6 +189,7 @@ class CandidaturaHistoricoOut(BaseModel):
     status: str
     alterado_em: datetime
     alterado_por: Optional[str] = None
+    observacao: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -203,6 +204,7 @@ class ProcessoSeletivoOut(BaseModel):
     historico: list[CandidaturaHistoricoOut] = []
     analise_aderencia_veredito: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
+    observacao_analise: Optional[str] = None
 
 
 class CandidatoBancoOut(BaseModel):
@@ -247,6 +249,8 @@ class CandidaturaUpdate(BaseModel):
     status: str
     # Obrigatório quando status="reprovado" (ver routers/candidaturas.py).
     motivo_reprovacao: Optional[str] = None
+    # Opcional quando status="analisados" (ver routers/candidaturas.py).
+    observacao_analise: Optional[str] = None
     # Obrigatórios quando status="entrevista" (criam a primeira Entrevista da
     # candidatura junto com a transição — ver routers/candidaturas.py).
     entrevista_data_hora: Optional[datetime] = None
@@ -268,6 +272,7 @@ class CandidaturaOut(BaseModel):
     candidato_telefone: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
+    observacao_analise: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -293,6 +298,13 @@ class EntrevistaStatusUpdate(BaseModel):
     # Só considerado quando status="realizada" — pede confirmação explícita
     # antes de avançar a candidatura para "proposta" (ver routers/entrevistas.py).
     avancar_pipeline: bool = False
+    # Só considerado quando status="realizada" — reprova o candidato direto a
+    # partir do resultado da entrevista, pulando a etapa "Proposta".
+    reprovar: bool = False
+    # Obrigatório quando reprovar=True (ver routers/entrevistas.py).
+    motivo_reprovacao: Optional[str] = None
+    # Observações do recrutador sobre a entrevista (opcional).
+    anotacoes: Optional[str] = None
 
 
 class EntrevistaOut(BaseModel):
@@ -303,6 +315,7 @@ class EntrevistaOut(BaseModel):
     modalidade: str
     local_ou_link: Optional[str] = None
     status: str
+    anotacoes: Optional[str] = None
     criado_em: datetime
     # Dados do candidato/vaga juntados na consulta — evita o front ter que
     # cruzar com outras telas só para saber quem/qual vaga é a entrevista.

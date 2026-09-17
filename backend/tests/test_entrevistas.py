@@ -162,6 +162,31 @@ def test_marcar_realizada_com_avancar_move_para_proposta(client, criar_vaga, cri
     assert candidatura_atualizada[0]["status"] == "proposta"
 
 
+def test_anotacoes_da_entrevista_aparecem_no_historico_do_candidato(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    client.put(
+        f"/api/entrevistas/{entrevista_id}/status",
+        json={"status": "realizada", "avancar_pipeline": True, "anotacoes": "Boa comunicação, segue para proposta."},
+        headers=headers,
+    )
+
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    # A anotação é sobre a entrevista, então fica junto da etapa "Entrevista"
+    # no histórico — não da etapa "Proposta" para onde o candidato avançou.
+    entrada_entrevista = next(h for h in historico if h["status"] == "entrevista")
+    assert entrada_entrevista["observacao"] == "Boa comunicação, segue para proposta."
+    entrada_proposta = next(h for h in historico if h["status"] == "proposta")
+    assert entrada_proposta["observacao"] is None
+
+
 def test_cancelar_entrevista_reverte_para_analisados(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
     headers = _headers_admin(criar_recrutador, token_recrutador)
@@ -186,6 +211,42 @@ def test_nao_compareceu_tambem_reverte_para_analisados(client, criar_vaga, criar
     assert resposta.status_code == 200
     candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
     assert candidatura_atualizada[0]["status"] == "analisados"
+
+
+def test_nao_compareceu_fica_registrado_no_historico(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "nao_compareceu"}, headers=headers)
+
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    entrada_analisados = [h for h in historico if h["status"] == "analisados"][-1]
+    assert "não compareceu" in entrada_analisados["observacao"]
+
+
+def test_reagendar_apos_nao_comparecimento_remove_a_entrevista_antiga_da_agenda(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    # A entrevista antiga (não compareceu) não deve continuar aparecendo na
+    # Agenda de Entrevistas depois que uma nova é agendada — a informação já
+    # fica registrada no histórico do candidato (ver teste acima).
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+    client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "nao_compareceu"}, headers=headers)
+
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso(dias=5)), headers=headers)
+
+    entrevistas = client.get("/api/entrevistas", headers=headers).json()
+    assert len(entrevistas) == 1
+    assert entrevistas[0]["status"] == "agendada"
 
 
 def test_reagendar_entrevista_agendada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
