@@ -1,0 +1,82 @@
+"""Permissões de Ver/Editar e bloqueio de acesso direto à API (item 7,
+primeiro tópico da PENDENCIAS_TECNICAS.md)."""
+
+
+def test_sem_token_retorna_401(client):
+    resposta = client.get("/api/candidatos")
+    assert resposta.status_code == 401
+
+
+def test_token_invalido_retorna_401(client):
+    resposta = client.get("/api/candidatos", headers={"Authorization": "Bearer token-invalido"})
+    assert resposta.status_code == 401
+
+
+def test_perfil_sem_permissao_bloqueia_leitura(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("sem_banco_talentos", banco_talentos="nenhum")
+    recrutador = criar_recrutador(perfil="sem_banco_talentos")
+
+    resposta = client.get("/api/candidatos", headers=token_recrutador(recrutador))
+
+    assert resposta.status_code == 403
+
+
+def test_perfil_visualizar_le_mas_nao_edita(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("vagas_so_ver", vagas="visualizar")
+    recrutador = criar_recrutador(perfil="vagas_so_ver")
+    headers = token_recrutador(recrutador)
+
+    payload = {
+        "titulo": "Vaga qualquer",
+        "area": "Produção",
+        "descricao": "desc",
+        "requisitos_indispensaveis": "req",
+        "status": "rascunho",
+    }
+    resposta_criar = client.post("/api/vagas", json=payload, headers=headers)
+    assert resposta_criar.status_code == 403
+
+    # A mesma permissão "visualizar" já é suficiente para listar (GET).
+    resposta_listar = client.get("/api/vagas?status=all", headers=headers)
+    assert resposta_listar.status_code == 200
+
+
+def test_perfil_editar_pode_criar_e_editar(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("vagas_editar", vagas="editar")
+    recrutador = criar_recrutador(perfil="vagas_editar")
+    headers = token_recrutador(recrutador)
+
+    payload = {
+        "titulo": "Vaga qualquer",
+        "area": "Produção",
+        "descricao": "desc",
+        "requisitos_indispensaveis": "req",
+        "status": "rascunho",
+    }
+    resposta = client.post("/api/vagas", json=payload, headers=headers)
+    assert resposta.status_code == 201
+
+
+def test_admin_tem_acesso_total_mesmo_sem_perfil_acesso_cadastrado(client, criar_recrutador, token_recrutador):
+    # Perfil "admin" tem acesso total mesmo sem nenhum PerfilAcesso salvo —
+    # ver permissoes_recrutador() em security.py.
+    admin = criar_recrutador(perfil="admin")
+    headers = token_recrutador(admin)
+
+    assert client.get("/api/candidatos", headers=headers).status_code == 200
+    assert client.get("/api/vagas?status=all", headers=headers).status_code == 200
+
+
+def test_gerar_descricao_ia_exige_permissao_de_editar_perfis_vaga(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("perfis_vaga_ver", perfis_vaga="visualizar")
+    recrutador = criar_recrutador(perfil="perfis_vaga_ver")
+
+    resposta = client.post(
+        "/api/perfis-vaga/gerar-descricao",
+        json={"titulo": "Analista de RH"},
+        headers=token_recrutador(recrutador),
+    )
+
+    # exigir_permissao roda antes do corpo do endpoint — não precisa mockar
+    # o Ollama para confirmar que a permissão insuficiente barra a chamada.
+    assert resposta.status_code == 403

@@ -81,13 +81,16 @@ botões de salvar (vaga e perfil de vaga) ficam desabilitados com um tooltip
 explicando o motivo. "Divulgar" (Vagas) continua disponível por não exigir
 edição.
 
-### 7. Criar testes automatizados de fluxo
+### ~~7. Criar testes automatizados de fluxo~~ (concluído)
 
-Adicionar testes para:
-
-- permissões de Ver/Editar e bloqueio de acesso direto à API;
-- visibilidade pública versus administrativa de vagas;
-- fechamento, reabertura e disponibilidade de posições;
-- transições do Pipeline e etapa IAAP;
-- candidatura, currículo e Banco de Talentos;
-- expiração e invalidação de sessão.
+Suíte `pytest` em `backend/tests/` (46 testes, todos passando), com fixtures
+em `conftest.py` que isolam cada teste num banco SQLite temporário (nunca o
+Postgres de produção) e desligam/mockam AD e Ollama — nenhum teste depende de
+rede. Ver "Testes automatizados" no README para como rodar. Cobre os 6 tópicos
+listados: permissões de Ver/Editar e bloqueio de acesso direto à API
+(`test_permissoes.py`), visibilidade pública versus administrativa de vagas
+(`test_vagas_publicas.py`), fechamento/reabertura/disponibilidade de posições
+(`test_posicoes_vaga.py`), transições do Pipeline e etapa IAAP
+(`test_pipeline.py`), candidatura/currículo/Banco de Talentos
+(`test_candidatura_banco_talentos.py`) e expiração/invalidação de sessão
+(`test_sessao.py`).

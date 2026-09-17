@@ -66,6 +66,23 @@ Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
 banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
 limpeza, configure `SEED_DADOS_INICIAIS=false` no `backend/.env`.
 
+### Testes automatizados
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate   # se ainda não existir
+pip install -r requirements-dev.txt
+pytest
+```
+
+Cada teste roda contra um banco SQLite isolado (arquivo temporário, descartado
+ao final) — nunca contra o Postgres real — e sem depender de rede (AD/Ollama
+são desligados/mockados via `backend/tests/conftest.py`). Cobre: permissões de
+Ver/Editar e bloqueio de acesso direto à API, visibilidade pública versus
+administrativa de vagas, fechamento/reabertura/disponibilidade de posições,
+transições do Pipeline e a etapa "Analisados IAAP", candidatura/currículo/Banco
+de Talentos, e expiração/invalidação de sessão.
+
 Front-end (arquivos estáticos, sem build) — **use `servidor_site.py`, não
 `python3 -m http.server` puro**, já que este último serviria também
 `backend/.env` e outros arquivos sensíveis:
