@@ -70,11 +70,16 @@ configurável via `.env`, com fallback de desenvolvimento local). Em produção,
 do painel/site de vagas) mais `localhost`/`127.0.0.1:8090` para testes feitos
 direto no servidor.
 
-### 6. Refinar experiência de perfil somente leitura
+### ~~6. Refinar experiência de perfil somente leitura~~ (concluído)
 
-O backend já bloqueia edições. Como melhoria de UX, esconder ou desabilitar os
-botões de criar, editar, excluir, arrastar no Pipeline e gerar IA para quem
-tem somente a permissão **Ver**, evitando tentativas que resultariam em 403.
+Para quem tem só a permissão **Ver** (não **Editar**) na tela: os botões
+Clonar/Editar/Excluir somem da lista de Vagas Cadastradas, Editar/Excluir
+somem da lista de Perfis de Vaga, "Sugerir com IAAP" some do formulário de
+Perfil de Vaga, os cards do Pipeline deixam de ser arrastáveis, o botão
+Analisar/Ver análise de aderência (IAAP) some do detalhe do candidato, e os
+botões de salvar (vaga e perfil de vaga) ficam desabilitados com um tooltip
+explicando o motivo. "Divulgar" (Vagas) continua disponível por não exigir
+edição.
 
 ### 7. Criar testes automatizados de fluxo
 

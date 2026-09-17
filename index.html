@@ -1503,6 +1503,30 @@ Vale Transporte para Boituva</textarea>
 
   var perfilAtual = null;
   var permissoesAtuais = {};
+  // Ver/Editar já são bloqueados no backend — isso só evita que quem tem
+  // apenas "Ver" veja botões de ação que dariam 403 ao clicar.
+  function podeEditarTela(tela) { return permissoesAtuais[tela] === 'editar'; }
+  var SOMENTE_LEITURA_TITLE = 'Seu perfil só tem permissão para visualizar esta tela.';
+
+  function desabilitarSomenteLeitura(el, desabilitar) {
+    if (!el) return;
+    el.disabled = desabilitar;
+    el.title = desabilitar ? SOMENTE_LEITURA_TITLE : '';
+  }
+
+  // Botões estáticos (fora de listas recarregadas via API) que dependem de
+  // permissão de Editar — os que ficam dentro de listas renderizadas
+  // dinamicamente (Vagas Cadastradas, Perfis de Vaga, Pipeline) são tratados
+  // na própria função de renderização, lendo podeEditarTela() na hora.
+  function aplicarPermissoesEdicaoEstaticas() {
+    var editaVagas = podeEditarTela('vagas');
+    desabilitarSomenteLeitura(document.getElementById('btn-salvar-vaga'), !editaVagas);
+    desabilitarSomenteLeitura(document.getElementById('btn-salvar-rascunho'), !editaVagas);
+
+    var editaPerfisVaga = podeEditarTela('perfis_vaga');
+    desabilitarSomenteLeitura(document.getElementById('btn-salvar-perfil'), !editaPerfisVaga);
+    document.getElementById('btn-gerar-descricao-ia').hidden = !editaPerfisVaga;
+  }
   var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
 
   // ---- Sidebar recolhível (mesmo modelo/comportamento do ArqFinance) ----
@@ -1594,6 +1618,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-email-side').textContent = email || '';
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
+    aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
       var subview = item.getAttribute('data-subview-cadastro');
@@ -2182,6 +2207,7 @@ Vale Transporte para Boituva</textarea>
           vagasList.innerHTML = '<div class="empty-state">Nenhuma vaga encontrada para este filtro.</div>';
           return;
         }
+        var editaVagas = podeEditarTela('vagas');
         vagasList.innerHTML = vagas.map(function (v) {
           return '' +
             '<div class="vaga-row">' +
@@ -2207,9 +2233,9 @@ Vale Transporte para Boituva</textarea>
             '    </div>' +
             '    <div class="vaga-row__buttons">' +
             '      <button type="button" class="btn btn--ghost btn--small" data-divulgar="' + v.id + '">Divulgar</button>' +
-            '      <button type="button" class="btn btn--ghost btn--small" data-clonar="' + v.id + '">Clonar</button>' +
-            '      <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' +
-            '      <button type="button" class="btn btn--danger" data-excluir="' + v.id + '">Excluir</button>' +
+            (editaVagas ? '      <button type="button" class="btn btn--ghost btn--small" data-clonar="' + v.id + '">Clonar</button>' : '') +
+            (editaVagas ? '      <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' : '') +
+            (editaVagas ? '      <button type="button" class="btn btn--danger" data-excluir="' + v.id + '">Excluir</button>' : '') +
             '    </div>' +
             '  </div>' +
             '</div>';
@@ -2575,6 +2601,7 @@ Vale Transporte para Boituva</textarea>
           perfisVagaList.innerHTML = '<div class="empty-state">Nenhum perfil cadastrado.</div>';
           return;
         }
+        var editaPerfisVaga = podeEditarTela('perfis_vaga');
         perfisVagaList.innerHTML = perfis.map(function (p) {
           return '' +
             '<div class="vaga-row">' +
@@ -2582,10 +2609,12 @@ Vale Transporte para Boituva</textarea>
             '    <h3>' + escapeHtml(p.titulo) + '</h3>' +
             '    <p>' + escapeHtml(p.descricao) + '</p>' +
             '  </div>' +
-            '  <div class="vaga-row__actions">' +
-            '    <button type="button" class="btn btn--ghost btn--small" data-editar-perfil="' + p.id + '">Editar</button>' +
-            '    <button type="button" class="btn btn--danger" data-excluir-perfil="' + p.id + '">Excluir</button>' +
-            '  </div>' +
+            (editaPerfisVaga ?
+              '  <div class="vaga-row__actions">' +
+              '    <button type="button" class="btn btn--ghost btn--small" data-editar-perfil="' + p.id + '">Editar</button>' +
+              '    <button type="button" class="btn btn--danger" data-excluir-perfil="' + p.id + '">Excluir</button>' +
+              '  </div>'
+            : '') +
             '</div>';
         }).join('');
 
@@ -2747,6 +2776,10 @@ Vale Transporte para Boituva</textarea>
   }
 
   function renderizarPipelineBoard(candidaturas) {
+    var editaPipeline = podeEditarTela('pipeline');
+    var tituloCard = editaPipeline
+      ? 'Clique duas vezes para ver os dados completos'
+      : 'Clique duas vezes para ver os dados completos — seu perfil só tem permissão para visualizar o Pipeline';
     pipelineBoard.innerHTML = PIPELINE_ETAPAS.map(function (etapa) {
       var itens = candidaturas.filter(function (c) { return c.status === etapa.status; });
       var cardsHtml = itens.length
@@ -2756,7 +2789,7 @@ Vale Transporte para Boituva</textarea>
               ? '<span class="badge badge--aderencia-' + c.analise_aderencia_veredito + '" style="margin-top:0.3rem;display:inline-block;">' + vereditoLabel + '</span>'
               : '';
             return '' +
-              '<div class="kanban-card" draggable="true" data-candidatura-id="' + c.id + '" data-candidato-id="' + c.candidato_id + '" title="Clique duas vezes para ver os dados completos">' +
+              '<div class="kanban-card" draggable="' + editaPipeline + '" data-candidatura-id="' + c.id + '" data-candidato-id="' + c.candidato_id + '" title="' + tituloCard + '">' +
               '  <div class="kanban-card__nome">' + escapeHtml(c.candidato_nome || 'Candidato #' + c.candidato_id) + '</div>' +
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
@@ -3141,7 +3174,7 @@ Vale Transporte para Boituva</textarea>
             ? ' <span class="badge badge--aderencia-' + p.analise_aderencia_veredito + '">' + vereditoLabel + '</span>'
             : '';
           var textoBotao = vereditoLabel ? 'Ver análise (IAAP)' : 'Analisar aderência com IAAP';
-          var botaoAnalise = c.tem_curriculo
+          var botaoAnalise = (c.tem_curriculo && podeEditarTela('pipeline'))
             ? ' <button type="button" class="btn btn--ghost btn--small" data-analisar-aderencia="' + p.candidatura_id + '" data-vaga-titulo="' + escapeHtml(p.vaga_titulo) + '">' + textoBotao + '</button>'
             : '';
           return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;">' + badge + badgeAderencia + botaoAnalise + '</div>';
