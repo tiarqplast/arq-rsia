@@ -60,7 +60,9 @@ def get_recrutador_atual(
     if payload.get("tipo") != "recrutador":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado")
     recrutador = db.get(Recrutador, int(payload["sub"]))
-    if not recrutador:
+    if not recrutador or not recrutador.ativo:
+        # Conta desativada depois que o token foi emitido — corta o acesso na
+        # hora, em vez de esperar o JWT vencer naturalmente.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado")
     return recrutador
 
@@ -80,7 +82,8 @@ def get_recrutador_opcional(
         return None
     if payload.get("tipo") != "recrutador":
         return None
-    return db.get(Recrutador, int(payload["sub"]))
+    recrutador = db.get(Recrutador, int(payload["sub"]))
+    return recrutador if recrutador and recrutador.ativo else None
 
 
 def get_admin_atual(recrutador: Recrutador = Depends(get_recrutador_atual)) -> Recrutador:

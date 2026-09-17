@@ -55,17 +55,20 @@ de Talentos nesta área") assim que uma área é selecionada, levando direto par
 a tela já filtrada — visível apenas para quem também tem permissão de
 visualização do Banco de Talentos.
 
-### 4. Invalidar tokens de contas inativas
+### ~~4. Invalidar tokens de contas inativas~~ (concluído)
 
-`get_recrutador_atual` deve recusar a sessão quando `Recrutador.ativo` for
-falso. Assim, desativar uma conta corta o acesso imediatamente, sem aguardar o
-vencimento natural do JWT.
+`get_recrutador_atual` e `get_recrutador_opcional` agora recusam a sessão
+(401 / tratam como anônimo, respectivamente) quando `Recrutador.ativo` for
+falso — desativar uma conta corta o acesso imediatamente em qualquer rota
+protegida, sem aguardar o vencimento natural do JWT.
 
-### 5. Restringir CORS para produção
+### ~~5. Restringir CORS para produção~~ (concluído)
 
-Substituir `allow_origins=["*"]` pelas origens reais do painel e site de
-vagas. Manter uma lista explícita por ambiente para evitar que qualquer origem
-web faça chamadas à API.
+`allow_origins=["*"]` virou `CORS_ALLOWED_ORIGINS` (lista separada por vírgula,
+configurável via `.env`, com fallback de desenvolvimento local). Em produção,
+`backend/.env` está configurado com `http://192.168.0.163:8090` (endereço real
+do painel/site de vagas) mais `localhost`/`127.0.0.1:8090` para testes feitos
+direto no servidor.
 
 ### 6. Refinar experiência de perfil somente leitura
 

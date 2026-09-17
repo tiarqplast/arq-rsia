@@ -20,6 +20,18 @@ JWT_EXP_MINUTES = int(os.getenv("JWT_EXP_MINUTES", "480"))
 # manter ambientes de teste vazios após uma limpeza de dados.
 SEED_DADOS_INICIAIS = os.getenv("SEED_DADOS_INICIAIS", "true").lower() in {"1", "true", "yes", "sim"}
 
+# Origens (protocolo+host+porta) autorizadas a chamar a API via CORS — o
+# painel e o site de vagas (servidor_site.py) rodam numa porta diferente da
+# API, então o navegador trata como origens distintas mesmo no mesmo host.
+# Lista separada por vírgula; sem isso configurado, cai no padrão de
+# desenvolvimento local (localhost/127.0.0.1:8090) — configure a origem real
+# de cada ambiente em produção via backend/.env.
+CORS_ALLOWED_ORIGINS = [
+    origem.strip()
+    for origem in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:8090,http://127.0.0.1:8090").split(",")
+    if origem.strip()
+]
+
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET não definido — configure backend/.env (ver .env.example)")
 

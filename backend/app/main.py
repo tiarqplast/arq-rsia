@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import SEED_DADOS_INICIAIS
+from .config import CORS_ALLOWED_ORIGINS, SEED_DADOS_INICIAIS
 from .database import Base, SessionLocal, engine
 from .routers import auth, candidaturas, candidatos, perfis_vaga, recrutadores, vagas
 from .seed import seed_admin_ldap, seed_perfil_admin_if_empty, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
@@ -12,7 +12,7 @@ app = FastAPI(title="API de Vagas — Arqplast")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
