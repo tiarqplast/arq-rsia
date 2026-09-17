@@ -48,9 +48,45 @@ def test_reprovado_alcancavel_de_qualquer_etapa_ativa(client, criar_vaga, criar_
     candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
     headers = _headers_admin(criar_recrutador, token_recrutador)
 
-    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado"}, headers=headers)
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "reprovado", "motivo_reprovacao": "Não atende aos requisitos técnicos."},
+        headers=headers,
+    )
 
     assert resposta.status_code == 200
+
+
+def test_reprovar_sem_motivo_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado"}, headers=headers)
+    assert resposta.status_code == 400
+
+    resposta_espacos = client.put(
+        f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado", "motivo_reprovacao": "   "}, headers=headers
+    )
+    assert resposta_espacos.status_code == 400
+
+
+def test_motivo_reprovacao_fica_disponivel_no_banco_de_talentos(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "reprovado", "motivo_reprovacao": "Pretensão salarial incompatível."},
+        headers=headers,
+    )
+
+    banco = client.get("/api/candidatos", headers=headers).json()
+    processo = banco[0]["processos"][0]
+    assert processo["status_atual"] == "reprovado"
+    assert processo["motivo_reprovacao"] == "Pretensão salarial incompatível."
 
 
 def test_nao_pode_ir_direto_de_inscritos_para_analisados_iaap(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):

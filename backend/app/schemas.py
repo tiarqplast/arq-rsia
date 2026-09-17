@@ -202,6 +202,7 @@ class ProcessoSeletivoOut(BaseModel):
     status_atual: str
     historico: list[CandidaturaHistoricoOut] = []
     analise_aderencia_veredito: Optional[str] = None
+    motivo_reprovacao: Optional[str] = None
 
 
 class CandidatoBancoOut(BaseModel):
@@ -244,6 +245,8 @@ class CandidaturaCreate(BaseModel):
 
 class CandidaturaUpdate(BaseModel):
     status: str
+    # Obrigatório quando status="reprovado" (ver routers/candidaturas.py).
+    motivo_reprovacao: Optional[str] = None
 
 
 class CandidaturaOut(BaseModel):
@@ -258,6 +261,7 @@ class CandidaturaOut(BaseModel):
     candidato_email: Optional[str] = None
     candidato_telefone: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
+    motivo_reprovacao: Optional[str] = None
 
     class Config:
         from_attributes = True

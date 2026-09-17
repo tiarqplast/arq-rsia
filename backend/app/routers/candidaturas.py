@@ -77,6 +77,7 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_email=candidato.email,
         candidato_telefone=candidato.telefone,
         analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
+        motivo_reprovacao=candidatura.motivo_reprovacao,
     )
 
 
@@ -157,6 +158,12 @@ def atualizar_status_candidatura(
     status_anterior = candidatura.status
     _validar_transicao_status(status_anterior, payload.status)
     status_mudou = status_anterior != payload.status
+
+    if status_mudou and payload.status == "reprovado":
+        motivo = (payload.motivo_reprovacao or "").strip()
+        if not motivo:
+            raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
+        candidatura.motivo_reprovacao = motivo
 
     if status_mudou and payload.status == "aprovado":
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()

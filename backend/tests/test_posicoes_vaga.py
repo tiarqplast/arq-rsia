@@ -52,7 +52,7 @@ def test_reprovar_aprovado_libera_posicao_e_reabre_vaga_encerrada(client, criar_
     _mover_ate(client, headers, candidatura.id, SEQUENCIA_ATE_APROVADO)
     assert client.get(f"/api/vagas/{vaga.id}", headers=headers).json()["status"] == "encerrada"
 
-    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado"}, headers=headers)
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado", "motivo_reprovacao": "Motivo de teste."}, headers=headers)
     assert resposta.status_code == 200
 
     vaga_atualizada = client.get(f"/api/vagas/{vaga.id}", headers=headers).json()
@@ -71,7 +71,7 @@ def test_reprovar_em_admissao_tambem_libera_posicao(client, criar_vaga, criar_ca
     _mover_ate(client, headers, candidatura.id, SEQUENCIA_ATE_APROVADO + ["em_admissao"])
     assert client.get(f"/api/vagas/{vaga.id}", headers=headers).json()["quantidade_preenchida"] == 1
 
-    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado"}, headers=headers)
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado", "motivo_reprovacao": "Motivo de teste."}, headers=headers)
     assert resposta.status_code == 200
     vaga_atualizada = client.get(f"/api/vagas/{vaga.id}", headers=headers).json()
     assert vaga_atualizada["quantidade_preenchida"] == 0
@@ -85,7 +85,7 @@ def test_reprovar_antes_de_aprovar_nao_mexe_em_posicao(client, criar_vaga, criar
     headers = token_recrutador(admin)
 
     client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "analisados"}, headers=headers)
-    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado"}, headers=headers)
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado", "motivo_reprovacao": "Motivo de teste."}, headers=headers)
 
     assert resposta.status_code == 200
     vaga_atualizada = client.get(f"/api/vagas/{vaga.id}", headers=headers).json()

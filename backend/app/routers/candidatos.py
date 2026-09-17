@@ -234,6 +234,7 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
                 status_atual=candidatura.status,
                 historico=historico_por_candidatura.get(candidatura.id, []),
                 analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
+                motivo_reprovacao=candidatura.motivo_reprovacao,
             )
         )
     return resultado

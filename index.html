@@ -462,6 +462,7 @@
   .processo-card__data{color:var(--ink-500);}
   .processo-card__quem{color:var(--ink-500);font-style:italic;}
   .processo-card__vazio{font-size:12px;color:var(--ink-500);margin:0;}
+  .processo-card__motivo{font-size:12px;color:var(--ink-700);background:rgba(220,38,38,0.06);border-radius:6px;padding:6px 8px;margin:0 0 8px;}
 
   /* Menu de contexto (botão direito) — mesmo padrão visual de um menu nativo. */
   .context-menu{position:fixed;z-index:2000;background:#fff;border:1px solid var(--line-soft);border-radius:8px;box-shadow:0 12px 32px rgba(15,23,42,.2);padding:4px;min-width:170px;display:none;}
@@ -1262,6 +1263,22 @@ Vale Transporte para Boituva</textarea>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-cancelar-exclusao">Cancelar</button>
           <button class="btn btn--danger" type="button" id="btn-confirmar-exclusao">Excluir</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="motivo-reprovacao-dialog" aria-labelledby="motivoReprovacaoTitle">
+        <div class="vf-compact-content">
+          <h2 id="motivoReprovacaoTitle">Motivo da reprovação</h2>
+          <p>Esse motivo fica salvo no histórico do candidato e fica visível caso ele se candidate a outra vaga no futuro.</p>
+          <div class="field">
+            <label for="motivo-reprovacao-texto">Motivo *</label>
+            <textarea id="motivo-reprovacao-texto" placeholder="Ex.: Não atende à experiência mínima exigida para a vaga." rows="4"></textarea>
+          </div>
+          <p class="vf-field-error" id="motivo-reprovacao-erro" hidden>Informe o motivo da reprovação.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-motivo-reprovacao">Cancelar</button>
+          <button class="btn btn--danger" type="button" id="btn-confirmar-motivo-reprovacao">Reprovar</button>
         </div>
       </dialog>
 
@@ -2347,6 +2364,36 @@ Vale Transporte para Boituva</textarea>
     confirmarExclusaoCallback = null;
   });
 
+  // ---- Motivo da reprovação (obrigatório ao mover um candidato pro Pipeline "Reprovado") ----
+  var motivoReprovacaoDialog = document.getElementById('motivo-reprovacao-dialog');
+  var motivoReprovacaoTexto = document.getElementById('motivo-reprovacao-texto');
+  var motivoReprovacaoErro = document.getElementById('motivo-reprovacao-erro');
+  var motivoReprovacaoCallback = null;
+
+  function pedirMotivoReprovacao(aoConfirmar) {
+    motivoReprovacaoTexto.value = '';
+    motivoReprovacaoErro.hidden = true;
+    motivoReprovacaoCallback = aoConfirmar;
+    motivoReprovacaoDialog.showModal();
+    motivoReprovacaoTexto.focus();
+  }
+  document.getElementById('btn-confirmar-motivo-reprovacao').addEventListener('click', function () {
+    var motivo = motivoReprovacaoTexto.value.trim();
+    if (!motivo) {
+      motivoReprovacaoErro.hidden = false;
+      motivoReprovacaoTexto.focus();
+      return;
+    }
+    var callback = motivoReprovacaoCallback;
+    motivoReprovacaoDialog.close();
+    motivoReprovacaoCallback = null;
+    if (callback) callback(motivo);
+  });
+  document.getElementById('btn-cancelar-motivo-reprovacao').addEventListener('click', function () {
+    motivoReprovacaoDialog.close();
+    motivoReprovacaoCallback = null;
+  });
+
   function abrirMenuDivulgar(vaga, btn) {
     divulgarVagaAtual = vaga;
     var rect = btn.getBoundingClientRect();
@@ -2844,12 +2891,18 @@ Vale Transporte para Boituva</textarea>
         var candidaturaId = evt.dataTransfer.getData('text/plain');
         var novoStatus = list.getAttribute('data-status');
         if (pipelineDragStatusOrigem && !transicaoPipelinePermitida(pipelineDragStatusOrigem, novoStatus)) return;
+        if (novoStatus === 'reprovado') {
+          pedirMotivoReprovacao(function (motivo) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, motivo);
+          });
+          return;
+        }
         moverCandidaturaPipeline(candidaturaId, novoStatus);
       });
     });
   }
 
-  function moverCandidaturaPipeline(candidaturaId, novoStatus) {
+  function moverCandidaturaPipeline(candidaturaId, novoStatus, motivoReprovacao) {
     var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
     if (!candidatura || candidatura.status === novoStatus) return;
     var statusAnterior = candidatura.status;
@@ -2857,7 +2910,10 @@ Vale Transporte para Boituva</textarea>
     renderizarPipelineStats(pipelineCandidaturasCache);
     renderizarPipelineBoard(pipelineCandidaturasCache);
 
-    apiFetch('/candidaturas/' + candidaturaId, { method: 'PUT', body: JSON.stringify({ status: novoStatus }) })
+    var payload = { status: novoStatus };
+    if (motivoReprovacao) payload.motivo_reprovacao = motivoReprovacao;
+
+    apiFetch('/candidaturas/' + candidaturaId, { method: 'PUT', body: JSON.stringify(payload) })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao mover candidato'); });
         // Atualiza as telas que exibem quantidade/status da vaga. Se a
@@ -3031,7 +3087,10 @@ Vale Transporte para Boituva</textarea>
       var processosHtml = processos.length
         ? '<div class="talent-table__processos">' + avisoRecorrente + processos.map(function (p) {
             var statusLabel = PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual;
-            return '<span class="badge' + classeBadgeStatusProcesso(p.status_atual) + '">' + escapeHtml(p.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
+            var tituloMotivo = (p.status_atual === 'reprovado' && p.motivo_reprovacao)
+              ? ' title="Motivo da reprovação: ' + escapeHtml(p.motivo_reprovacao) + '"'
+              : '';
+            return '<span class="badge' + classeBadgeStatusProcesso(p.status_atual) + '"' + tituloMotivo + '>' + escapeHtml(p.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
           }).join('') + '</div>'
         : '<span class="talent-table__vazio">—</span>';
       var curriculoHtml = c.tem_curriculo
@@ -3134,12 +3193,16 @@ Vale Transporte para Boituva</textarea>
                 return '<li><span class="processo-card__data">' + formatarDataHoraBR(h.alterado_em) + '</span> — <strong>' + escapeHtml(PIPELINE_ETAPAS_LABEL[h.status] || h.status) + '</strong>' + quem + '</li>';
               }).join('') + '</ul>'
             : '<p class="processo-card__vazio">Sem histórico registrado.</p>';
+          var motivoHtml = (p.status_atual === 'reprovado' && p.motivo_reprovacao)
+            ? '<p class="processo-card__motivo"><strong>Motivo da reprovação:</strong> ' + escapeHtml(p.motivo_reprovacao) + '</p>'
+            : '';
           return '' +
             '<div class="processo-card">' +
             '  <div class="processo-card__header">' +
             '    <strong>' + escapeHtml(p.vaga_titulo) + '</strong>' +
             '    <span class="badge">' + escapeHtml(statusLabel) + '</span>' +
             '  </div>' +
+            motivoHtml +
             historicoHtml +
             '</div>';
         }).join('')
@@ -3177,7 +3240,10 @@ Vale Transporte para Boituva</textarea>
           var botaoAnalise = (c.tem_curriculo && podeEditarTela('pipeline'))
             ? ' <button type="button" class="btn btn--ghost btn--small" data-analisar-aderencia="' + p.candidatura_id + '" data-vaga-titulo="' + escapeHtml(p.vaga_titulo) + '">' + textoBotao + '</button>'
             : '';
-          return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;">' + badge + badgeAderencia + botaoAnalise + '</div>';
+          var motivoHtml = (p.status_atual === 'reprovado' && p.motivo_reprovacao)
+            ? '<p style="margin:0 0 8px;font-size:0.82rem;color:var(--ink-600);"><strong>Motivo da reprovação:</strong> ' + escapeHtml(p.motivo_reprovacao) + '</p>'
+            : '';
+          return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;">' + badge + badgeAderencia + botaoAnalise + '</div>' + motivoHtml;
         }).join('')
       : '<p style="color:var(--ink-500);">Nenhuma candidatura registrada.</p>';
     processosEl.querySelectorAll('[data-analisar-aderencia]').forEach(function (btn) {

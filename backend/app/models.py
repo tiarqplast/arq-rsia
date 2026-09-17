@@ -185,6 +185,10 @@ class Candidatura(Base):
     # Pipeline (verde/laranja/vermelho).
     analise_aderencia_veredito = Column(String, nullable=True)
     analise_aderencia_em = Column(DateTime, nullable=True)
+    # Motivo informado pelo recrutador ao reprovar o candidato — obrigatório
+    # nesse momento (ver routers/candidaturas.py) para ficar disponível no
+    # Banco de Talentos caso o mesmo candidato apareça numa futura vaga.
+    motivo_reprovacao = Column(String, nullable=True)
 
 
 class CandidaturaHistorico(Base):
