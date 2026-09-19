@@ -243,6 +243,7 @@
   .filter-chip--active{background:var(--brand);color:#fff;border-color:var(--brand);}
 
   .job-list{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;}
+  .jobs-empty{grid-column:1/-1;margin:0;padding:1.5rem;border:1px dashed var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text-muted);text-align:center;}
   .job-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.3rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:0.9rem;transition:box-shadow .4s ease, border-color .4s ease;}
   .job-card--destacado{border-color:var(--brand-2);box-shadow:0 0 0 4px rgba(26,127,196,0.22), var(--shadow);}
   .job-card__main{display:flex;gap:0.9rem;align-items:flex-start;min-width:0;}
@@ -558,6 +559,8 @@
     <div class="job-detail-modal__section"><h3>Sobre a oportunidade</h3><p id="job-detail-description">—</p></div>
     <div class="job-detail-modal__section" id="job-detail-required-wrap" hidden><h3>Requisitos indispensáveis</h3><p id="job-detail-required"></p></div>
     <div class="job-detail-modal__section" id="job-detail-desired-wrap" hidden><h3>Será um diferencial</h3><p id="job-detail-desired"></p></div>
+    <div class="job-detail-modal__section" id="job-detail-conditions-wrap" hidden><h3>Condições de trabalho</h3><p id="job-detail-conditions"></p></div>
+    <div class="job-detail-modal__section" id="job-detail-salary-wrap" hidden><h3>Remuneração</h3><p id="job-detail-salary"></p></div>
     <div class="job-detail-modal__actions"><button type="button" class="btn btn--leaf" id="job-detail-apply">Candidatar-se</button></div>
   </div>
 </div>
@@ -630,15 +633,27 @@
             <div class="auth-field">
               <label for="auth-signup-estado">Estado *</label>
               <select id="auth-signup-estado" required>
-                <option value="">Selecione</option>
-                <option>SP</option>
+                <option value="SP" selected>São Paulo</option>
               </select>
             </div>
             <div class="auth-field">
               <label for="auth-signup-cidade">Cidade *</label>
               <select id="auth-signup-cidade" required>
                 <option value="">Selecione a cidade</option>
+                <option>Araçoiaba da Serra</option>
                 <option>Boituva</option>
+                <option>Capela do Alto</option>
+                <option>Cerquilho</option>
+                <option>Cesário Lange</option>
+                <option>Iperó</option>
+                <option>Jumirim</option>
+                <option>Laranjal Paulista</option>
+                <option>Pereiras</option>
+                <option>Porto Feliz</option>
+                <option>Quadra</option>
+                <option>Sorocaba</option>
+                <option>Tatuí</option>
+                <option>Tietê</option>
               </select>
             </div>
           </div>
@@ -813,9 +828,14 @@
     var headingEl = document.getElementById('jobs-count-heading');
     var statVagas = document.getElementById('stat-vagas');
     var statUnidades = document.getElementById('stat-unidades');
+    var buscaForm = document.querySelector('.search-card');
+    var buscaCargo = document.getElementById('f-cargo');
+    var buscaCidade = document.getElementById('f-cidade');
 
     var todasVagas = [];
     var filtroAtivo = '';
+    var termoBusca = '';
+    var cidadeBusca = '';
     var detalheVagaAtual = null;
     var detalheOverlay = document.getElementById('job-detail-overlay');
 
@@ -823,6 +843,28 @@
       var div = document.createElement('div');
       div.textContent = str == null ? '' : str;
       return div.innerHTML;
+    }
+
+    function normalizarBusca(valor) {
+      return String(valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function vagasVisiveis() {
+      var termo = normalizarBusca(termoBusca);
+      var cidade = normalizarBusca(cidadeBusca).replace(/\s*-\s*sp$/, '');
+      return todasVagas.filter(function (vaga) {
+        if (filtroAtivo && vaga.area !== filtroAtivo) return false;
+        var conteudo = [
+          vaga.titulo, vaga.area, vaga.descricao, vaga.tipo_contrato,
+          vaga.requisitos_indispensaveis, vaga.requisitos_desejaveis
+        ].map(normalizarBusca).join(' ');
+        var localizacao = normalizarBusca(vaga.localizacao || 'Boituva - SP');
+        return (!termo || conteudo.indexOf(termo) !== -1) &&
+          (!cidade || localizacao.indexOf(cidade) !== -1);
+      });
     }
 
     function renderFiltros() {
@@ -847,11 +889,9 @@
     }
 
     function renderVagas() {
-      var visiveis = filtroAtivo
-        ? todasVagas.filter(function (v) { return v.area === filtroAtivo; })
-        : todasVagas;
+      var visiveis = vagasVisiveis();
 
-      jobList.innerHTML = visiveis.map(function (v, i) {
+      jobList.innerHTML = visiveis.length ? visiveis.map(function (v, i) {
         var style = AREA_STYLE[v.area] || DEFAULT_STYLE;
         var loc = v.localizacao || 'Boituva - SP';
         return '' +
@@ -866,7 +906,7 @@
           '  </div>' +
           '  <div class="job-card__actions"><button type="button" class="btn btn--leaf job-card__cta" data-job-id="' + v.id + '" data-job-title="' + escapeHtml(v.titulo) + '" data-job-loc="' + escapeHtml(loc) + '" onclick="openAuthModal(this)">Candidatar-se</button></div>' +
           '</article>';
-      }).join('');
+      }).join('') : '<p class="jobs-empty">Nenhuma vaga encontrada ou disponível para esta busca. Tente outro cargo ou palavra-chave.</p>';
 
       jobList.querySelectorAll('[data-vaga-detalhes]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -883,6 +923,16 @@
       }
     }
 
+    buscaForm.addEventListener('submit', function (evt) {
+      evt.preventDefault();
+      termoBusca = buscaCargo.value.trim();
+      cidadeBusca = buscaCidade.value;
+      filtroAtivo = '';
+      renderFiltros();
+      renderVagas();
+      document.getElementById('vagas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
     function abrirDetalhesVaga(vaga) {
       detalheVagaAtual = vaga;
       // A consulta completa da vaga pelo ícone de olho também é uma
@@ -897,6 +947,25 @@
       var desejaveis = document.getElementById('job-detail-desired-wrap');
       desejaveis.hidden = !vaga.requisitos_desejaveis;
       document.getElementById('job-detail-desired').textContent = vaga.requisitos_desejaveis || '';
+      var condicoes = [
+        vaga.ambiente_trabalho ? 'Ambiente: ' + vaga.ambiente_trabalho : '',
+        vaga.tipo_contrato ? 'Tipo de contrato: ' + vaga.tipo_contrato : '',
+        vaga.horario_trabalho ? 'Turno: ' + vaga.horario_trabalho : ''
+      ].filter(Boolean);
+      document.getElementById('job-detail-conditions-wrap').hidden = !condicoes.length;
+      document.getElementById('job-detail-conditions').textContent = condicoes.join('\n');
+      var salarioWrap = document.getElementById('job-detail-salary-wrap');
+      var minimo = vaga.salario_minimo == null ? NaN : Number(vaga.salario_minimo);
+      var maximo = vaga.salario_maximo == null ? NaN : Number(vaga.salario_maximo);
+      var moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+      var salario = '';
+      if (vaga.exibir_salario && (Number.isFinite(minimo) || Number.isFinite(maximo))) {
+        salario = Number.isFinite(minimo) && Number.isFinite(maximo)
+          ? (minimo === maximo ? moeda.format(minimo) : moeda.format(minimo) + ' a ' + moeda.format(maximo))
+          : (Number.isFinite(minimo) ? 'A partir de ' + moeda.format(minimo) : 'Até ' + moeda.format(maximo));
+      }
+      salarioWrap.hidden = !salario;
+      document.getElementById('job-detail-salary').textContent = salario;
       detalheOverlay.classList.add('is-open');
       detalheOverlay.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';

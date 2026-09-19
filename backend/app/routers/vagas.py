@@ -6,7 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
+from ..models import CandidaturaHistorico, PerfilVaga, STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
 from ..schemas import VagaBase, VagaCreate, VagaOut, VagaUpdate
 from ..security import exigir_permissao, get_recrutador_atual, get_recrutador_opcional, permissoes_recrutador
 
@@ -48,6 +48,83 @@ def _contagem_candidatos_por_vaga(db: Session, vaga_ids: list[int]) -> dict[int,
         .all()
     )
     return {vaga_id: total for vaga_id, total in linhas}
+
+
+_STATUS_CANDIDATURA_REAPROVEITAVEIS = {
+    "inscritos", "analisados_iaap", "analisados", "entrevista", "proposta",
+}
+_OBSERVACAO_BANCO_AUTOMATICO = "Movido automaticamente: a vaga esgotou as posições disponíveis."
+
+
+def _reaproveitar_candidatos_de_vaga_encerrada(
+    db: Session, vaga_nova: Vaga, recrutador: Recrutador, vaga_origem_id: Optional[int] = None
+) -> int:
+    """Cria novas candidaturas em ``inscritos`` sem apagar o processo
+    anterior. Ao clonar, a origem é a vaga clonada; em uma nova vaga, a
+    correspondência de perfil é feita pelo título, que é a chave única do
+    perfil reutilizável no modelo atual.
+
+    Só reaproveita quem ainda não foi aprovado/reprovado. Um candidato no
+    Banco de Talentos entra nessa regra apenas se tiver sido levado para lá
+    automaticamente porque a vaga anterior esgotou as posições — nunca se
+    foi direcionado manualmente pelo recrutador.
+    """
+    consulta = (
+        db.query(Candidatura, Vaga)
+        .join(Vaga, Vaga.id == Candidatura.vaga_id)
+        .filter(Vaga.status == "encerrada")
+    )
+    if vaga_origem_id is not None:
+        consulta = consulta.filter(Vaga.id == vaga_origem_id)
+    elif vaga_nova.perfil_vaga_id:
+        consulta = consulta.filter(Vaga.perfil_vaga_id == vaga_nova.perfil_vaga_id)
+    else:
+        return 0
+
+    # Uma mesma pessoa pode ter participado de mais de uma vaga encerrada do
+    # mesmo perfil. A candidatura mais recente é a que vincula o novo
+    # processo, evitando duplicidade na nova vaga.
+    candidatos_vistos: set[int] = set()
+    reaproveitados = 0
+    for candidatura_origem, vaga_origem in consulta.order_by(Vaga.atualizado_em.desc(), Candidatura.criado_em.desc()).all():
+        if candidatura_origem.candidato_id in candidatos_vistos:
+            continue
+        # A situação mais recente do candidato em vagas encerradas desse
+        # perfil prevalece. Assim, alguém aprovado/reprovado recentemente
+        # não volta por engano por causa de uma inscrição antiga pendente.
+        candidatos_vistos.add(candidatura_origem.candidato_id)
+        if candidatura_origem.status in _STATUS_CANDIDATURA_REAPROVEITAVEIS:
+            elegivel = True
+        elif candidatura_origem.status == "banco_talentos":
+            ultimo_banco = (
+                db.query(CandidaturaHistorico)
+                .filter(
+                    CandidaturaHistorico.candidatura_id == candidatura_origem.id,
+                    CandidaturaHistorico.status == "banco_talentos",
+                )
+                .order_by(CandidaturaHistorico.alterado_em.desc())
+                .first()
+            )
+            elegivel = bool(ultimo_banco and ultimo_banco.observacao == _OBSERVACAO_BANCO_AUTOMATICO)
+        else:
+            elegivel = False
+        if not elegivel:
+            continue
+
+        nova_candidatura = Candidatura(candidato_id=candidatura_origem.candidato_id, vaga_id=vaga_nova.id, status="inscritos")
+        db.add(nova_candidatura)
+        db.flush()
+        identificacao_origem = vaga_origem.codigo or ("#" + str(vaga_origem.id))
+        db.add(CandidaturaHistorico(
+            candidatura_id=nova_candidatura.id,
+            status="inscritos",
+            alterado_por=recrutador.nome,
+            observacao='Reaproveitado da vaga encerrada "{}" ({}); histórico anterior preservado.'.format(
+                vaga_origem.titulo, identificacao_origem
+            ),
+        ))
+        reaproveitados += 1
+    return reaproveitados
 
 
 def _pode_ver_todas_vagas(db: Session, recrutador: Optional[Recrutador]) -> bool:
@@ -111,20 +188,22 @@ def registrar_visualizacao(vaga_id: int, db: Session = Depends(get_db)):
 def criar_vaga(
     payload: VagaCreate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
+    recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     dados = payload.dict()
+    if dados.get("perfil_vaga_id") and not db.get(PerfilVaga, dados["perfil_vaga_id"]):
+        raise HTTPException(status_code=400, detail="Perfil de vaga não encontrado")
     _validar_vaga(dados)
     vaga = Vaga(**dados)
     if vaga.status == STATUS_PUBLICO_PADRAO:
         vaga.publicado_em = datetime.utcnow()
     db.add(vaga)
-    db.commit()
-    db.refresh(vaga)
-
+    db.flush()
     vaga.codigo = gerar_codigo_vaga(vaga)
+    vaga.candidatos_reaproveitados = _reaproveitar_candidatos_de_vaga_encerrada(db, vaga, recrutador)
     db.commit()
     db.refresh(vaga)
+    vaga.total_candidatos = vaga.candidatos_reaproveitados
     return vaga
 
 
@@ -132,7 +211,7 @@ def criar_vaga(
 def clonar_vaga(
     vaga_id: int,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
+    recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     """Cria uma nova vaga com os mesmos dados da original, sempre como
     rascunho (nunca herda publicado_em/atualizado_em/visualizações nem o
@@ -143,18 +222,22 @@ def clonar_vaga(
 
     campos = list(VagaBase.model_fields.keys())
     dados = {campo: getattr(original, campo) for campo in campos}
-    dados["titulo"] = dados["titulo"] + " (cópia)"
+    # O título do clone identifica objetivamente a vaga de origem, sem o
+    # sufixo genérico "(cópia)".
+    dados["titulo"] = dados["titulo"] + " (" + (original.codigo or ("#" + str(original.id))) + ")"
     dados["status"] = "rascunho"
 
     vaga = Vaga(**dados)
     db.add(vaga)
-    db.commit()
-    db.refresh(vaga)
-
+    db.flush()
     vaga.codigo = gerar_codigo_vaga(vaga)
+    vaga.candidatos_reaproveitados = (
+        _reaproveitar_candidatos_de_vaga_encerrada(db, vaga, recrutador, vaga_origem_id=original.id)
+        if original.status == "encerrada" else 0
+    )
     db.commit()
     db.refresh(vaga)
-    vaga.total_candidatos = 0
+    vaga.total_candidatos = vaga.candidatos_reaproveitados
     return vaga
 
 
@@ -168,6 +251,11 @@ def atualizar_vaga(
     vaga = db.get(Vaga, vaga_id)
     if not vaga:
         raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    # Encerramento é o registro final do processo. Não é permitido reabrir
+    # nem alterar seus dados pelo cadastro de vagas; mudanças automáticas de
+    # ocupação seguem o fluxo próprio das candidaturas, não este endpoint.
+    if vaga.status == "encerrada":
+        raise HTTPException(status_code=400, detail="Vagas encerradas não podem ser alteradas.")
 
     dados = payload.dict(exclude_unset=True)
     smin = dados.get("salario_minimo", vaga.salario_minimo)

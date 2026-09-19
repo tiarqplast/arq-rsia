@@ -22,6 +22,7 @@ class Vaga(Base):
     id = Column(Integer, primary_key=True, index=True)
     codigo = Column(String, nullable=True, unique=True, index=True)  # gerado pelo backend, ex.: VAG-2026-000125
     titulo = Column(String, nullable=False)
+    perfil_vaga_id = Column(Integer, ForeignKey("perfis_vaga.id"), nullable=True, index=True)
     area = Column(String, nullable=False, index=True)
     # Quantidade TOTAL de posições originalmente abertas nesta vaga — editável
     # pelo recrutador, nunca decrementada automaticamente (ver
@@ -35,8 +36,8 @@ class Vaga(Base):
     motivo_contratacao = Column(String, nullable=False, default="Aumento de quadro")
     justificativa = Column(String, nullable=True)
 
-    tipo_contrato = Column(String, nullable=False, default="CLT · Efetivo")
-    regime_trabalho = Column(String, nullable=False, default="CLT")
+    tipo_contrato = Column(String, nullable=False, default="CLT")
+    regime_trabalho = Column(String, nullable=False, default="Efetivo")
     ambiente_trabalho = Column(String, nullable=False, default="Presencial")
     localizacao = Column(String, nullable=False, default="Boituva - SP")
     horario_trabalho = Column(String, nullable=False, default="A combinar")
@@ -85,6 +86,7 @@ class PerfilVaga(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     titulo = Column(String, nullable=False, unique=True, index=True)
+    area = Column(String, nullable=False, default="")
     descricao = Column(String, nullable=False)
     requisitos_indispensaveis = Column(String, nullable=True, default="")
     requisitos_desejaveis = Column(String, nullable=True)
@@ -221,6 +223,21 @@ class CandidaturaHistorico(Base):
     # (motivo da reprovação, observação da análise, anotações da entrevista
     # etc.) — ver registrar_historico em routers/candidaturas.py.
     observacao = Column(String, nullable=True)
+
+
+class AnaliseIAAPJob(Base):
+    """Fila persistente de análises IAAP. O trabalho sobrevive ao navegador
+    ser fechado e é retomado após reinício da API."""
+    __tablename__ = "analises_iaap_jobs"
+    id = Column(Integer, primary_key=True, index=True)
+    candidatura_id = Column(Integer, ForeignKey("candidaturas.id"), nullable=False, index=True)
+    status = Column(String, nullable=False, default="pendente", index=True)
+    forcar = Column(Boolean, nullable=False, default=False)
+    solicitado_por = Column(String, nullable=True)
+    erro = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    iniciado_em = Column(DateTime, nullable=True)
+    concluido_em = Column(DateTime, nullable=True)
 
 
 class Entrevista(Base):

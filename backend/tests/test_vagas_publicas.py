@@ -1,6 +1,8 @@
 """Visibilidade pública versus administrativa de vagas (item 1 da
 PENDENCIAS_TECNICAS.md — GET /api/vagas e /api/vagas/{id})."""
 
+from app.models import CandidaturaHistorico
+
 
 def test_listagem_sem_auth_so_mostra_publicada(client, criar_vaga):
     criar_vaga(titulo="Publicada", status="publicada")
@@ -83,6 +85,61 @@ def test_obter_vaga_publica_sem_auth_funciona(client, criar_vaga):
     resposta = client.get(f"/api/vagas/{vaga.id}")
 
     assert resposta.status_code == 200
+
+
+def test_vaga_encerrada_nao_pode_ser_alterada(client, criar_vaga, criar_recrutador, token_recrutador):
+    vaga = criar_vaga(titulo="Vaga encerrada", status="encerrada")
+    headers = token_recrutador(criar_recrutador())
+
+    resposta = client.put(f"/api/vagas/{vaga.id}", json={"titulo": "Título indevido"}, headers=headers)
+
+    assert resposta.status_code == 400
+    assert resposta.json()["detail"] == "Vagas encerradas não podem ser alteradas."
+    assert client.get(f"/api/vagas/{vaga.id}", headers=headers).json()["titulo"] == "Vaga encerrada"
+
+
+def test_criar_vaga_do_mesmo_perfil_reaproveita_pendentes_de_encerrada(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    anterior = criar_vaga(titulo="Operador de Máquina", status="encerrada")
+    pendente = criar_candidato()
+    aprovado = criar_candidato()
+    criar_candidatura(pendente, anterior, status="entrevista")
+    criar_candidatura(aprovado, anterior, status="aprovado")
+    recrutador = criar_recrutador()
+
+    resposta = client.post("/api/vagas", json={
+        "titulo": "Operador de Máquina", "area": "Produção", "quantidade": 1,
+        "descricao": "Nova abertura.", "requisitos_indispensaveis": "Disponibilidade.", "status": "rascunho",
+    }, headers=token_recrutador(recrutador))
+
+    assert resposta.status_code == 201
+    nova = resposta.json()
+    assert nova["titulo"] == "Auxiliar de Produção (" + anterior.codigo + ")"
+    assert nova["candidatos_reaproveitados"] == 1
+    candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
+    assert [(c["candidato_id"], c["status"]) for c in candidaturas] == [(pendente.id, "inscritos")]
+    historico = db_session.query(CandidaturaHistorico).filter_by(candidatura_id=candidaturas[0]["id"]).one()
+    assert "Reaproveitado da vaga encerrada" in historico.observacao
+
+
+def test_clonar_vaga_encerrada_reaproveita_pendentes(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    anterior = criar_vaga(titulo="Auxiliar de Produção", status="encerrada")
+    pendente = criar_candidato()
+    reprovado = criar_candidato()
+    criar_candidatura(pendente, anterior, status="analisados")
+    criar_candidatura(reprovado, anterior, status="reprovado")
+    recrutador = criar_recrutador()
+
+    resposta = client.post(f"/api/vagas/{anterior.id}/clonar", headers=token_recrutador(recrutador))
+
+    assert resposta.status_code == 201
+    nova = resposta.json()
+    assert nova["candidatos_reaproveitados"] == 1
+    candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
+    assert [(c["candidato_id"], c["status"]) for c in candidaturas] == [(pendente.id, "inscritos")]
 
 
 def test_stats_exige_permissao_de_dashboard(client, criar_vaga, criar_recrutador, criar_perfil_acesso, token_recrutador):

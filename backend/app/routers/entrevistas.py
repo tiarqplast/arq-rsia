@@ -114,7 +114,7 @@ def reagendar_entrevista(
     entrevista_id: int,
     payload: EntrevistaUpdate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
+    recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
 ):
     linha = _buscar_com_join(db, entrevista_id)
     if not linha:
@@ -127,6 +127,7 @@ def reagendar_entrevista(
         )
 
     dados = payload.dict(exclude_unset=True)
+    data_hora_anterior = entrevista.data_hora
     if "modalidade" in dados and dados["modalidade"] not in MODALIDADES_ENTREVISTA_VALIDAS:
         raise HTTPException(
             status_code=400,
@@ -139,6 +140,19 @@ def reagendar_entrevista(
     entrevista.atualizado_em = datetime.utcnow()
     db.commit()
     db.refresh(entrevista)
+    # Reagendamento também é parte relevante do processo seletivo. Mantemos
+    # as duas datas no histórico, em vez de sobrescrever o agendamento
+    # original, para que o modal conte a linha do tempo completa.
+    if "data_hora" in dados and entrevista.data_hora != data_hora_anterior:
+        anterior = data_hora_anterior.strftime("%d/%m/%Y às %H:%M")
+        nova = entrevista.data_hora.strftime("%d/%m/%Y às %H:%M")
+        registrar_historico(
+            db,
+            candidatura.id,
+            "entrevista",
+            alterado_por=recrutador.nome,
+            observacao=f"Entrevista reagendada de {anterior} para {nova}.",
+        )
     return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
 
 

@@ -6,13 +6,14 @@ from pydantic import BaseModel
 
 class VagaBase(BaseModel):
     titulo: str
+    perfil_vaga_id: Optional[int] = None
     area: str
     quantidade: int = 1
     motivo_contratacao: str = "Aumento de quadro"
     justificativa: Optional[str] = None
 
-    tipo_contrato: str = "CLT · Efetivo"
-    regime_trabalho: str = "CLT"
+    tipo_contrato: str = "CLT"
+    regime_trabalho: str = "Efetivo"
     ambiente_trabalho: str = "Presencial"
     localizacao: str = "Boituva - SP"
     horario_trabalho: str = "A combinar"
@@ -36,6 +37,7 @@ class VagaCreate(VagaBase):
 
 class VagaUpdate(BaseModel):
     titulo: Optional[str] = None
+    perfil_vaga_id: Optional[int] = None
     area: Optional[str] = None
     quantidade: Optional[int] = None
     motivo_contratacao: Optional[str] = None
@@ -63,6 +65,9 @@ class VagaOut(VagaBase):
     atualizado_em: Optional[datetime] = None
     visualizacoes: int = 0
     total_candidatos: int = 0
+    # Retornado somente após criar/clonar uma vaga, para a interface informar
+    # quantos processos pendentes foram reaproveitados de vagas encerradas.
+    candidatos_reaproveitados: int = 0
     quantidade_preenchida: int = 0
     quantidade_disponivel: int = 0
 
@@ -72,6 +77,7 @@ class VagaOut(VagaBase):
 
 class PerfilVagaBase(BaseModel):
     titulo: str
+    area: str
     descricao: str
     requisitos_indispensaveis: Optional[str] = ""
     requisitos_desejaveis: Optional[str] = None
@@ -83,6 +89,7 @@ class PerfilVagaCreate(PerfilVagaBase):
 
 class PerfilVagaUpdate(BaseModel):
     titulo: Optional[str] = None
+    area: Optional[str] = None
     descricao: Optional[str] = None
     requisitos_indispensaveis: Optional[str] = None
     requisitos_desejaveis: Optional[str] = None

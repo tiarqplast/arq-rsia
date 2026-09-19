@@ -80,6 +80,11 @@ def gerar_stream_ollama(
     def gerador():
         buffer, dentro_think = "", False
         texto_completo = []
+        # Só consideramos o resultado utilizável quando o Ollama confirma o
+        # encerramento normal. Se o navegador interromper a conexão (por
+        # recarga/navegação) o bloco finally ainda roda, mas não pode gravar
+        # o trecho recebido até então como se fosse uma análise completa.
+        resposta_concluida = False
         try:
             for linha in resposta.iter_lines():
                 if not linha:
@@ -93,6 +98,10 @@ def gerar_stream_ollama(
                         texto_completo.append(liberado)
                         yield liberado
                 if dados.get("done"):
+                    # "length" significa que o modelo atingiu o limite de
+                    # tokens antes de terminar a resposta. Também não é uma
+                    # análise completa e, portanto, não deve ser persistida.
+                    resposta_concluida = dados.get("done_reason") != "length"
                     print(
                         "[{}] total={}ms load={}ms eval_count={} eval={}ms".format(
                             log_prefix,
@@ -105,13 +114,37 @@ def gerar_stream_ollama(
         finally:
             resposta.close()
             cliente.close()
-            if ao_concluir is not None and texto_completo:
+            if ao_concluir is not None and resposta_concluida and texto_completo:
                 try:
                     ao_concluir("".join(texto_completo))
                 except Exception as erro:
                     print(f"[{log_prefix}] erro ao salvar resultado (ao_concluir): {erro}")
 
     return StreamingResponse(gerador(), media_type="text/plain; charset=utf-8")
+
+
+def gerar_texto_ollama(prompt: str, num_ctx: int = 4096, num_predict: int = 700, log_prefix: str = "ia") -> str:
+    """Versão síncrona para o trabalhador da fila; só devolve texto quando
+    o Ollama confirma término normal, nunca resultado parcial."""
+    payload = {"model": config.OLLAMA_MODEL, "stream": True, "keep_alive": "30m", "options": {"temperature": 0.3, "num_ctx": num_ctx, "num_predict": num_predict}, "messages": [{"role": "user", "content": prompt}]}
+    try:
+        with httpx.Client(timeout=config.OLLAMA_TIMEOUT_SECONDS) as cliente:
+            with cliente.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=payload) as resposta:
+                resposta.raise_for_status(); buffer = ""; dentro = False; partes = []; concluida = False
+                for linha in resposta.iter_lines():
+                    if not linha: continue
+                    dados = json.loads(linha); pedaco = (dados.get("message") or {}).get("content", "")
+                    if pedaco:
+                        buffer += pedaco; liberado, buffer, dentro = filtrar_think_stream(buffer, dentro)
+                        if liberado: partes.append(liberado)
+                    if dados.get("done"):
+                        concluida = dados.get("done_reason") != "length"
+                if concluida and partes: return "".join(partes)
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="O serviço de IA demorou demais para responder.")
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Não foi possível se conectar ao serviço de IA.")
+    raise HTTPException(status_code=502, detail="A IA não concluiu a análise.")
 
 
 CURRICULO_TEXTO_LIMITE = 6000  # caracteres — evita estourar o contexto do modelo

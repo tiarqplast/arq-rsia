@@ -33,6 +33,17 @@ def test_entrevista_para_proposta_bloqueado_fora_da_agenda(
     assert "Realizada" in resposta.json()["detail"]
 
 
+def test_resumo_do_pipeline_inclui_vaga_sem_candidaturas(client, criar_vaga, criar_recrutador, token_recrutador):
+    vaga = criar_vaga()
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.get("/api/candidaturas/vagas-resumo", headers=headers)
+
+    assert resposta.status_code == 200
+    resumo = next(item for item in resposta.json() if item["vaga_id"] == vaga.id)
+    assert resumo["total_candidatos"] == 0
+
+
 def test_nao_pode_pular_etapas(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga())
     headers = _headers_admin(criar_recrutador, token_recrutador)

@@ -9,13 +9,14 @@ from sqlalchemy.orm import Session
 
 from ..config import CURRICULOS_DIR
 from ..database import SessionLocal, get_db
-from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama
+from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama, gerar_texto_ollama
 from ..models import (
     MODALIDADES_ENTREVISTA_VALIDAS,
     STATUS_CANDIDATURA_VALIDOS,
     Candidato,
     Candidatura,
     CandidaturaHistorico,
+    AnaliseIAAPJob,
     Entrevista,
     Recrutador,
     Vaga,
@@ -338,6 +339,11 @@ def atualizar_status_candidatura(
         observacao_historico = (
             candidatura.motivo_reprovacao if payload.status == "reprovado"
             else candidatura.observacao_analise if payload.status == "analisados"
+            # A data/hora da entrevista é um fato do processo seletivo, não
+            # apenas da Agenda. Salvá-la na observação mantém o Histórico do
+            # candidato completo, inclusive se a entrevista for reagendada.
+            else "Entrevista agendada para " + payload.entrevista_data_hora.strftime("%d/%m/%Y às %H:%M") + "."
+            if payload.status == "entrevista" and payload.entrevista_data_hora
             else None
         )
         registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome, observacao=observacao_historico)
@@ -416,68 +422,55 @@ def analisar_aderencia(
     if candidatura.analise_aderencia_texto and not forcar:
         texto_salvo = candidatura.analise_aderencia_texto
 
-        def gerador_cache():
-            yield texto_salvo
+        return {"status": "concluida", "texto": texto_salvo}
 
-        return StreamingResponse(gerador_cache(), media_type="text/plain; charset=utf-8")
+    existente = db.query(AnaliseIAAPJob).filter(AnaliseIAAPJob.candidatura_id == candidatura_id, AnaliseIAAPJob.status.in_(["pendente", "processando"])).first()
+    if existente:
+        return {"id": existente.id, "status": existente.status}
+    job = AnaliseIAAPJob(candidatura_id=candidatura_id, status="pendente", forcar=forcar, solicitado_por=recrutador.nome)
+    db.add(job); db.commit(); db.refresh(job)
+    return {"id": job.id, "status": job.status}
 
-    caminho = os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo)
-    texto_curriculo = extrair_texto_curriculo(caminho)
-    prompt = _montar_prompt_aderencia(vaga, texto_curriculo)
 
-    nome_recrutador = recrutador.nome
-
-    def salvar_resultado(texto_completo: str) -> None:
-        # Roda depois que o streaming termina, quando a sessão original
-        # (db, via Depends) pode já ter sido encerrada — por isso abre a
-        # própria sessão aqui em vez de reusar `db` (ver ia_utils.py).
-        sessao = SessionLocal()
+def processar_proxima_analise_iaap() -> bool:
+    """Executado pelo trabalhador da API; retorna True se processou um job."""
+    sessao = SessionLocal()
+    try:
+        job = sessao.query(AnaliseIAAPJob).filter(AnaliseIAAPJob.status == "pendente").order_by(AnaliseIAAPJob.id).first()
+        if not job: return False
+        job.status = "processando"; job.iniciado_em = datetime.utcnow(); sessao.commit()
+        cand = sessao.get(Candidatura, job.candidatura_id); candidato = sessao.get(Candidato, cand.candidato_id) if cand else None; vaga = sessao.get(Vaga, cand.vaga_id) if cand else None
+        if not cand or not candidato or not vaga or not candidato.curriculo_arquivo: raise HTTPException(status_code=400, detail="Candidatura ou currículo indisponível.")
+        texto = gerar_texto_ollama(_montar_prompt_aderencia(vaga, extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))), log_prefix="fila.iaap")
+        cand.analise_aderencia_texto = texto; cand.analise_aderencia_veredito = _classificar_aderencia(texto); cand.analise_aderencia_em = datetime.utcnow()
         try:
-            cand2 = sessao.get(Candidatura, candidatura_id)
-            if not cand2:
-                return
-            cand2.analise_aderencia_texto = texto_completo
-            cand2.analise_aderencia_veredito = _classificar_aderencia(texto_completo)
-            cand2.analise_aderencia_em = datetime.utcnow()
-            # Transfere automaticamente para "Analisados IAAP" — só quando
-            # essa é de fato a próxima etapa válida no funil (ex.: candidato
-            # ainda em "Inscritos"); se já passou dessa etapa, só salva a
-            # análise sem tentar mover o card para trás.
-            try:
-                _validar_transicao_status(cand2.status, "analisados_iaap", permitir_iaap_automatico=True)
-                status_mudou = cand2.status != "analisados_iaap"
-                cand2.status = "analisados_iaap"
-                sessao.commit()
-                if status_mudou:
-                    registrar_historico(sessao, cand2.id, cand2.status, alterado_por=nome_recrutador)
-            except HTTPException:
-                sessao.commit()
-        finally:
-            sessao.close()
+            _validar_transicao_status(cand.status, "analisados_iaap", permitir_iaap_automatico=True); mudou = cand.status != "analisados_iaap"; cand.status = "analisados_iaap"
+            if mudou: sessao.add(CandidaturaHistorico(candidatura_id=cand.id, status=cand.status, alterado_por=job.solicitado_por))
+        except HTTPException: pass
+        job.status = "concluida"; job.concluido_em = datetime.utcnow(); sessao.commit(); return True
+    except Exception as erro:
+        if 'job' in locals() and job:
+            job.status = "falha"; job.erro = str(getattr(erro, 'detail', erro)); job.concluido_em = datetime.utcnow(); sessao.commit()
+        return True
+    finally: sessao.close()
 
-    # num_ctx maior que o do IAAP — aqui o prompt inclui o currículo inteiro,
-    # não só um título de cargo.
-    return gerar_stream_ollama(
-        prompt,
-        num_ctx=4096,
-        num_predict=700,
-        log_prefix="candidaturas.analisar-aderencia",
-        ao_concluir=salvar_resultado,
-    )
 
+@router.get("/{candidatura_id}/analisar-aderencia/status")
+def status_analise_aderencia(candidatura_id: int, db: Session = Depends(get_db), _recrutador: Recrutador = Depends(exigir_permissao("pipeline"))):
+    job = db.query(AnaliseIAAPJob).filter(AnaliseIAAPJob.candidatura_id == candidatura_id).order_by(AnaliseIAAPJob.id.desc()).first()
+    if not job: return {"status": "concluida" if db.get(Candidatura, candidatura_id).analise_aderencia_texto else "ausente"}
+    cand = db.get(Candidatura, candidatura_id)
+    return {"id": job.id, "status": job.status, "erro": job.erro, "texto": cand.analise_aderencia_texto if job.status == "concluida" else None}
 
 @router.get("/vagas-resumo")
 def vagas_com_candidatos(
     db: Session = Depends(get_db),
     _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
 ):
-    """Vagas que já têm pelo menos uma candidatura, com a contagem total —
-    usado para popular o seletor do Pipeline. Uma vaga encerrada (todas as
-    posições preenchidas) continua aparecendo — ao encerrar, os candidatos
-    que ainda estavam em etapa pendente são movidos automaticamente para o
-    Banco de Talentos (ver atualizar_status_candidatura), mas o recrutador
-    ainda precisa acessar o board da vaga para ver quem foi aprovado ou
-    arquivado; o frontend destaca vagas encerradas visualmente no seletor."""
+    """Todas as vagas, com a contagem de candidaturas, para popular o
+    seletor do Pipeline. Isso permite abrir diretamente o Pipeline de uma
+    vaga recém-criada, mesmo antes da primeira candidatura. Vagas encerradas
+    também continuam aparecendo para consulta do processo seletivo."""
     linhas = (
         db.query(
             Vaga.id,
@@ -488,7 +481,7 @@ def vagas_com_candidatos(
             Vaga.status,
             func.count(Candidatura.id),
         )
-        .join(Candidatura, Candidatura.vaga_id == Vaga.id)
+        .outerjoin(Candidatura, Candidatura.vaga_id == Vaga.id)
         .group_by(Vaga.id, Vaga.codigo, Vaga.titulo, Vaga.quantidade, Vaga.quantidade_preenchida, Vaga.status)
         .order_by(Vaga.id)
         .all()

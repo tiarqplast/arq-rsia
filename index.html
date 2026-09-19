@@ -466,6 +466,15 @@
   .processo-card__vazio{font-size:12px;color:var(--ink-500);margin:0;}
   .processo-card__motivo{font-size:12px;color:var(--ink-700);background:rgba(220,38,38,0.06);border-radius:6px;padding:6px 8px;margin:0 0 8px;}
   .processo-card__historico-obs{font-size:11.5px;color:var(--ink-700);background:var(--line-soft);border-radius:5px;padding:4px 7px;margin:3px 0 4px;}
+  .processo-card__historico-obs--nao-compareceu{color:var(--danger);background:rgba(220,38,38,.1);font-weight:600;}
+  .processo-card__aderencia{font-size:11.5px;margin:4px 0;}
+  .processo-card__aderencia strong{display:inline-block;border-radius:999px;padding:2px 7px;}
+  .processo-card__aderencia--aderente{color:var(--success-strong);}
+  .processo-card__aderencia--aderente strong{background:rgba(16,185,129,.14);color:var(--success-strong);}
+  .processo-card__aderencia--parcial{color:#92400e;}
+  .processo-card__aderencia--parcial strong{background:rgba(245,158,11,.16);color:#92400e;}
+  .processo-card__aderencia--nao_aderente{color:var(--danger);}
+  .processo-card__aderencia--nao_aderente strong{background:rgba(220,38,38,.1);color:var(--danger);}
 
   /* Menu de contexto (botão direito) — mesmo padrão visual de um menu nativo. */
   .context-menu{position:fixed;z-index:2000;background:#fff;border:1px solid var(--line-soft);border-radius:8px;box-shadow:0 12px 32px rgba(15,23,42,.2);padding:4px;min-width:170px;display:none;}
@@ -533,6 +542,8 @@
   .kanban-card__nome{font-size:0.83rem;font-weight:600;color:var(--ink-800);margin-bottom:0.15rem;}
   .kanban-card__meta{font-size:0.71rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
+  .kanban-card__iaap{display:flex;align-items:center;gap:0.2rem;width:max-content;margin-top:0.45rem;padding:0.18rem 0.42rem;border-radius:999px;background:#e8f2fb;color:var(--brand-700);font-size:0.67rem;font-weight:700;}
+  .kanban-card__iaap .btn-spinner{width:10px;height:10px;border-width:2px;margin:0;}
   #candidato-detalhe-curriculo-status.is-empty{color:#b85c5c;}
   .kanban-column__empty{font-size:0.74rem;color:var(--ink-500);text-align:center;padding:0.9rem 0.4rem;}
 
@@ -947,17 +958,16 @@
                 <div class="vf-row vf-row-contract">
                   <div class="vf-field">
                     <label class="vf-field-label" for="vaga-tipo">Tipo de contrato</label>
-                    <input class="vf-control" id="vaga-tipo" value="CLT · Efetivo">
+                    <select class="vf-control" id="vaga-tipo"><option selected>CLT</option><option>PJ</option><option>Estágio</option><option>Jovem Aprendiz</option><option>Prestador de Serviço</option><option>Cooperado</option></select>
                   </div>
                   <div class="vf-field">
-                    <label class="vf-field-label" for="vaga-regime">Regime<span class="vf-required" aria-hidden="true">*</span></label>
+                    <label class="vf-field-label" for="vaga-regime">Modalidade<span class="vf-required" aria-hidden="true">*</span></label>
                     <select class="vf-control" id="vaga-regime" required>
-                      <option selected>CLT</option>
-                      <option>Estágio</option>
-                      <option>Jovem Aprendiz</option>
+                      <option selected>Efetivo</option>
+                      <option>Prazo determinado</option>
                       <option>Temporário</option>
-                      <option>Prestador de Serviço</option>
-                      <option>PJ</option>
+                      <option>Intermitente</option>
+                      <option>Trainee</option>
                       <option>Outro</option>
                     </select>
                   </div>
@@ -1137,6 +1147,7 @@ Vale Transporte para Boituva</textarea>
                   <label for="perfil-titulo">Título do cargo *</label>
                   <input id="perfil-titulo" required placeholder="Ex.: Auxiliar de Logística">
                 </div>
+                <div class="field"><label for="perfil-area">Área *</label><select id="perfil-area" required><option value="">Selecione</option><option>Administração</option><option>Comercial</option><option>Financeiro</option><option>Inclusão</option><option>Logística</option><option>Manutenção</option><option>Produção</option><option>Qualidade</option><option>Reciclagem</option><option>Recursos Humanos</option><option>Tecnologia da Informação</option><option>Outra</option></select></div>
                 <div class="field">
                   <label for="perfil-descricao">Descrição *</label>
                   <textarea id="perfil-descricao" required placeholder="Conte sobre a oportunidade e descreva as principais responsabilidades do dia a dia."></textarea>
@@ -1258,7 +1269,7 @@ Vale Transporte para Boituva</textarea>
           <section class="vf-preview-section">
             <h3>Currículo</h3>
             <p id="candidato-detalhe-curriculo-status">—</p>
-            <button type="button" class="btn btn--ghost btn--small" id="btn-baixar-curriculo-detalhe" style="margin-top:8px;" hidden>Baixar currículo</button>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-visualizar-curriculo-detalhe" style="margin-top:8px;" hidden>Visualizar e imprimir</button>
           </section>
           <section class="vf-preview-section">
             <h3>Cadastrado em</h3>
@@ -2158,9 +2169,10 @@ Vale Transporte para Boituva</textarea>
   }
 
   function limparFormulario() {
+    vagaPerfilIdAtual = null;
     vagaForm.reset();
     document.getElementById('vaga-id').value = '';
-    document.getElementById('vaga-tipo').value = 'CLT · Efetivo';
+    document.getElementById('vaga-tipo').value = 'CLT';
     document.getElementById('vaga-local').value = 'Boituva - SP';
     document.getElementById('vaga-codigo-line').hidden = true;
     document.getElementById('vaga-codigo-line-default').hidden = false;
@@ -2177,6 +2189,7 @@ Vale Transporte para Boituva</textarea>
   }
 
   function preencherParaEdicao(vaga) {
+    vagaPerfilIdAtual = vaga.perfil_vaga_id || null;
     document.getElementById('vaga-id').value = vaga.id;
     document.getElementById('vaga-titulo').value = vaga.titulo;
     document.getElementById('vaga-area').value = vaga.area;
@@ -2218,11 +2231,12 @@ Vale Transporte para Boituva</textarea>
     var salarioMax = parseMoneyBR(document.getElementById('vaga-salario-max').value);
     return {
       titulo: document.getElementById('vaga-titulo').value.trim(),
+      perfil_vaga_id: vagaPerfilIdAtual,
       area: document.getElementById('vaga-area').value.trim(),
       quantidade: Number(document.getElementById('vaga-quantidade').value) || 1,
       motivo_contratacao: document.getElementById('vaga-motivo').value,
       justificativa: document.getElementById('vaga-justificativa').value.trim() || null,
-      tipo_contrato: document.getElementById('vaga-tipo').value.trim() || 'CLT · Efetivo',
+      tipo_contrato: document.getElementById('vaga-tipo').value.trim() || 'CLT',
       regime_trabalho: document.getElementById('vaga-regime').value,
       ambiente_trabalho: document.getElementById('vaga-ambiente').value,
       localizacao: document.getElementById('vaga-local').value.trim() || 'Boituva - SP',
@@ -2253,7 +2267,11 @@ Vale Transporte para Boituva</textarea>
         var agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         limparFormulario();
         carregarVagas();
-        mostrarVagaToast(criada ? 'Vaga "' + vaga.titulo + '" criada com sucesso às ' + agora + '.' : 'Vaga "' + vaga.titulo + '" atualizada às ' + agora + '.');
+        var reaproveitados = vaga.candidatos_reaproveitados || 0;
+        var mensagemReaproveitamento = reaproveitados
+          ? ' ' + reaproveitados + (reaproveitados === 1 ? ' candidato pendente foi reaproveitado.' : ' candidatos pendentes foram reaproveitados.')
+          : '';
+        mostrarVagaToast((criada ? 'Vaga "' + vaga.titulo + '" criada com sucesso às ' + agora + '.' : 'Vaga "' + vaga.titulo + '" atualizada às ' + agora + '.') + mensagemReaproveitamento);
         return vaga;
       })
       .catch(function (err) {
@@ -2501,6 +2519,7 @@ Vale Transporte para Boituva</textarea>
           return;
         }
         var editaVagas = podeEditarTela('vagas');
+        var vePipeline = ['visualizar', 'editar'].includes(permissoesAtuais.pipeline);
         vagasList.innerHTML = vagas.map(function (v) {
           return '' +
             '<div class="vaga-row">' +
@@ -2525,9 +2544,10 @@ Vale Transporte para Boituva</textarea>
             '      <span class="vaga-row__stat vaga-row__stat--candidatos" title="Candidatos cadastrados nesta vaga"><svg aria-hidden="true"><use href="#i-users"/></svg>' + (v.total_candidatos || 0) + '</span>' +
             '    </div>' +
             '    <div class="vaga-row__buttons">' +
+            (vePipeline ? '      <button type="button" class="btn btn--ghost btn--small" data-abrir-pipeline="' + v.id + '">Pipeline</button>' : '') +
             '      <button type="button" class="btn btn--ghost btn--small" data-divulgar="' + v.id + '">Divulgar</button>' +
             (editaVagas ? '      <button type="button" class="btn btn--ghost btn--small" data-clonar="' + v.id + '">Clonar</button>' : '') +
-            (editaVagas ? '      <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' : '') +
+            (editaVagas && v.status !== 'encerrada' ? '      <button type="button" class="btn btn--ghost btn--small" data-editar="' + v.id + '">Editar</button>' : '') +
             (editaVagas ? '      <button type="button" class="btn btn--danger" data-excluir="' + v.id + '">Excluir</button>' : '') +
             '    </div>' +
             '  </div>' +
@@ -2546,6 +2566,12 @@ Vale Transporte para Boituva</textarea>
             if (vaga) abrirMenuDivulgar(vaga, btn);
           });
         });
+        vagasList.querySelectorAll('[data-abrir-pipeline]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            definirPipelineVagaAtual(btn.getAttribute('data-abrir-pipeline'));
+            mostrarView('pipeline');
+          });
+        });
         vagasList.querySelectorAll('[data-clonar]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-clonar');
@@ -2557,7 +2583,11 @@ Vale Transporte para Boituva</textarea>
                 return res.json();
               })
               .then(function (nova) {
-                mostrarVagaToast('Vaga clonada como rascunho: "' + nova.titulo + '". Edite e publique quando estiver pronta.');
+                var reaproveitados = nova.candidatos_reaproveitados || 0;
+                var mensagemReaproveitamento = reaproveitados
+                  ? ' ' + reaproveitados + (reaproveitados === 1 ? ' candidato pendente foi reaproveitado.' : ' candidatos pendentes foram reaproveitados.')
+                  : '';
+                mostrarVagaToast('Vaga clonada como rascunho: "' + nova.titulo + '". Edite e publique quando estiver pronta.' + mensagemReaproveitamento);
                 carregarVagas();
                 preencherParaEdicao(nova);
               })
@@ -2903,6 +2933,7 @@ Vale Transporte para Boituva</textarea>
 
   // ---- Perfis de vaga (cadastro reaproveitável de cargo) ----
   var vagaPerfilSelect = document.getElementById('vaga-perfil-select');
+  var vagaPerfilIdAtual = null;
   var perfisVagaCache = [];
   var perfilForm = document.getElementById('perfil-form');
   var perfilError = document.getElementById('perfil-error');
@@ -2923,7 +2954,9 @@ Vale Transporte para Boituva</textarea>
     if (!id) return;
     var perfil = perfisVagaCache.find(function (p) { return String(p.id) === id; });
     if (perfil) {
+      vagaPerfilIdAtual = Number(perfil.id);
       document.getElementById('vaga-titulo').value = perfil.titulo;
+      document.getElementById('vaga-area').value = perfil.area || '';
       document.getElementById('vaga-desc').value = perfil.descricao;
       document.getElementById('vaga-requisitos-indispensaveis').value = perfil.requisitos_indispensaveis || '';
       document.getElementById('vaga-requisitos-desejaveis').value = perfil.requisitos_desejaveis || '';
@@ -2944,6 +2977,7 @@ Vale Transporte para Boituva</textarea>
   function preencherPerfilParaEdicao(p) {
     document.getElementById('perfil-id').value = p.id;
     document.getElementById('perfil-titulo').value = p.titulo;
+    document.getElementById('perfil-area').value = p.area || '';
     document.getElementById('perfil-descricao').value = p.descricao;
     document.getElementById('perfil-requisitos-indispensaveis').value = p.requisitos_indispensaveis || '';
     document.getElementById('perfil-requisitos-desejaveis').value = p.requisitos_desejaveis || '';
@@ -3010,6 +3044,7 @@ Vale Transporte para Boituva</textarea>
     var id = document.getElementById('perfil-id').value;
     var payload = {
       titulo: document.getElementById('perfil-titulo').value.trim(),
+      area: document.getElementById('perfil-area').value.trim(),
       descricao: document.getElementById('perfil-descricao').value.trim(),
       requisitos_indispensaveis: document.getElementById('perfil-requisitos-indispensaveis').value.trim(),
       requisitos_desejaveis: document.getElementById('perfil-requisitos-desejaveis').value.trim() || null
@@ -3129,7 +3164,21 @@ Vale Transporte para Boituva</textarea>
   var pipelineEmpty = document.getElementById('pipeline-empty');
   var pipelineBoard = document.getElementById('pipeline-board');
   var pipelineStats = document.getElementById('pipeline-stats');
-  var pipelineVagaAtual = '';
+  // Persiste por aba: a seleção sobrevive a recarregamentos e à navegação
+  // para outras telas, sem misturar a escolha entre abas diferentes.
+  var PIPELINE_VAGA_ATUAL_KEY = 'arq_rsia_pipeline_vaga_atual';
+  function lerPipelineVagaAtual() {
+    try { return sessionStorage.getItem(PIPELINE_VAGA_ATUAL_KEY) || ''; }
+    catch (e) { return ''; }
+  }
+  function definirPipelineVagaAtual(vagaId) {
+    pipelineVagaAtual = vagaId ? String(vagaId) : '';
+    try {
+      if (pipelineVagaAtual) sessionStorage.setItem(PIPELINE_VAGA_ATUAL_KEY, pipelineVagaAtual);
+      else sessionStorage.removeItem(PIPELINE_VAGA_ATUAL_KEY);
+    } catch (e) {}
+  }
+  var pipelineVagaAtual = lerPipelineVagaAtual();
 
   // Auto-scroll horizontal do quadro enquanto se arrasta um card perto da
   // borda esquerda/direita — necessário porque o quadro tem mais colunas do
@@ -3164,6 +3213,10 @@ Vale Transporte para Boituva</textarea>
     if (!evt.relatedTarget || !pipelineBoard.contains(evt.relatedTarget)) pipelinePararAutoScroll();
   });
   var pipelineCandidaturasCache = [];
+  // Estado visual transitório: existe somente enquanto o navegador mantém
+  // a conexão do streaming aberta. A confirmação definitiva continua sendo
+  // a análise salva pela API e a consequente mudança de etapa.
+  var analisesAderenciaEmAndamento = {};
 
   function carregarPipelineVagas() {
     return apiFetch('/candidaturas/vagas-resumo')
@@ -3182,15 +3235,15 @@ Vale Transporte para Boituva</textarea>
               // funciona de forma confiável no Firefox e no Chrome/Linux.
               estiloEncerrada = ' style="background:rgba(220,38,38,0.12);color:var(--danger);"';
             }
-            return '<option value="' + v.vaga_id + '"' + estiloEncerrada + '>' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ' · ' + vagasLabel + ')</option>';
+            return '<option value="' + v.vaga_id + '" data-vaga-titulo="' + escapeHtml(v.titulo) + '"' + estiloEncerrada + '>' + (v.codigo ? escapeHtml(v.codigo) + ' · ' : '') + escapeHtml(v.titulo) + ' (' + candidatosLabel + ' · ' + vagasLabel + ')</option>';
           }).join('');
         var aindaExiste = selecaoAtual && vagas.some(function (v) { return String(v.vaga_id) === String(selecaoAtual); });
         if (aindaExiste) {
           pipelineVagaSelect.value = selecaoAtual;
-          pipelineVagaAtual = selecaoAtual;
+          definirPipelineVagaAtual(selecaoAtual);
           carregarPipeline(selecaoAtual);
         } else {
-          pipelineVagaAtual = '';
+          definirPipelineVagaAtual('');
           var mensagem = selecaoAtual
             ? 'Esta vaga foi encerrada. Os candidatos permanecem no Banco de Talentos para futuras oportunidades.'
             : undefined;
@@ -3206,8 +3259,15 @@ Vale Transporte para Boituva</textarea>
     pipelineStats.hidden = true;
   }
 
+  function tituloVagaSelecionadaNoPipeline() {
+    var opcao = pipelineVagaSelect.options[pipelineVagaSelect.selectedIndex];
+    return opcao && opcao.getAttribute('data-vaga-titulo')
+      ? opcao.getAttribute('data-vaga-titulo')
+      : 'Vaga selecionada';
+  }
+
   pipelineVagaSelect.addEventListener('change', function () {
-    pipelineVagaAtual = pipelineVagaSelect.value;
+    definirPipelineVagaAtual(pipelineVagaSelect.value);
     if (pipelineVagaAtual) carregarPipeline(pipelineVagaAtual);
     else mostrarPipelineVazio();
   });
@@ -3246,12 +3306,16 @@ Vale Transporte para Boituva</textarea>
             var badgeAderencia = vereditoLabel
               ? '<span class="badge badge--aderencia-' + c.analise_aderencia_veredito + '" style="margin-top:0.3rem;display:inline-block;">' + vereditoLabel + '</span>'
               : '';
+            var indicadorIAAP = analisesAderenciaEmAndamento[String(c.id)]
+              ? '<div class="kanban-card__iaap" role="status"><span class="btn-spinner" aria-hidden="true"></span>IAAP analisando…</div>'
+              : '';
             return '' +
               '<div class="kanban-card" draggable="' + editaPipeline + '" data-candidatura-id="' + c.id + '" data-candidato-id="' + c.candidato_id + '" title="' + tituloCard + '">' +
               '  <div class="kanban-card__nome">' + escapeHtml(c.candidato_nome || 'Candidato #' + c.candidato_id) + '</div>' +
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
               badgeAderencia +
+              indicadorIAAP +
               '</div>';
           }).join('')
         : '<div class="kanban-column__empty">Nenhum candidato</div>';
@@ -3286,7 +3350,12 @@ Vale Transporte para Boituva</textarea>
     pipelineBoard.querySelectorAll('.kanban-column__list').forEach(function (list) {
       list.addEventListener('dragover', function (evt) {
         evt.preventDefault();
-        var permitido = !pipelineDragStatusOrigem || transicaoPipelinePermitida(pipelineDragStatusOrigem, list.getAttribute('data-status'));
+        var destino = list.getAttribute('data-status');
+        // Soltar um inscrito em IAAP não é uma troca manual de etapa: abre a
+        // análise de aderência. A candidatura só será movida pela API quando
+        // a análise terminar e for efetivamente salva.
+        var iniciarAnaliseIAAP = pipelineDragStatusOrigem === 'inscritos' && destino === 'analisados_iaap';
+        var permitido = iniciarAnaliseIAAP || !pipelineDragStatusOrigem || transicaoPipelinePermitida(pipelineDragStatusOrigem, destino);
         evt.dataTransfer.dropEffect = permitido ? 'move' : 'none';
         list.classList.toggle('is-dragover', permitido);
         list.classList.toggle('is-dragover-bloqueado', !permitido);
@@ -3301,6 +3370,15 @@ Vale Transporte para Boituva</textarea>
         list.classList.remove('is-dragover-bloqueado');
         var candidaturaId = evt.dataTransfer.getData('text/plain');
         var novoStatus = list.getAttribute('data-status');
+        var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
+        if (pipelineDragStatusOrigem === 'inscritos' && novoStatus === 'analisados_iaap' && candidatura) {
+          abrirAnaliseAderencia(
+            candidaturaId,
+            candidatura.candidato_nome || ('Candidato #' + candidatura.candidato_id),
+            tituloVagaSelecionadaNoPipeline()
+          );
+          return;
+        }
         if (pipelineDragStatusOrigem && !transicaoPipelinePermitida(pipelineDragStatusOrigem, novoStatus)) return;
         if (novoStatus === 'reprovado') {
           pedirMotivoReprovacao(function (motivo) {
@@ -3440,7 +3518,13 @@ Vale Transporte para Boituva</textarea>
     return apiFetch('/entrevistas')
       .then(function (res) { return res.json(); })
       .then(function (entrevistas) {
-        agendaEntrevistasCache = entrevistas;
+        // A Agenda é uma lista de compromissos pendentes. Entrevistas já
+        // realizadas ou canceladas continuam preservadas no processo/histórico,
+        // mas não ocupam mais espaço nem exibem o indicador do candidato no
+        // calendário.
+        agendaEntrevistasCache = entrevistas.filter(function (entrevista) {
+          return entrevista.status !== 'realizada' && entrevista.status !== 'cancelada';
+        });
         renderizarAgendaCalendario();
       });
   }
@@ -4014,8 +4098,8 @@ Vale Transporte para Boituva</textarea>
           })() + '</div>'
         : '<span class="talent-table__vazio">—</span>';
       var curriculoHtml = c.tem_curriculo
-        ? '<button type="button" class="btn btn--ghost btn--small talent-table__btn-icone" data-baixar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '" title="Baixar currículo" aria-label="Baixar currículo"><svg width="15" height="15" aria-hidden="true"><use href="#i-download"/></svg></button>'
-        : '<span class="badge">Sem anexo</span>';
+        ? '<button type="button" class="btn btn--ghost btn--small talent-table__btn-icone" data-visualizar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '" title="Visualizar e imprimir currículo" aria-label="Visualizar e imprimir currículo"><svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg></button>'
+        : '';
       var idade = calcularIdade(c.nascimento);
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       return '' +
@@ -4032,15 +4116,15 @@ Vale Transporte para Boituva</textarea>
         '</tr>';
     }).join('');
 
-    bancoTalentosTbody.querySelectorAll('[data-baixar-curriculo]').forEach(function (btn) {
+    bancoTalentosTbody.querySelectorAll('[data-visualizar-curriculo]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        baixarCurriculoCandidato(btn.getAttribute('data-baixar-curriculo'), btn.getAttribute('data-nome-arquivo'), btn);
+        visualizarCurriculoCandidato(btn.getAttribute('data-visualizar-curriculo'), btn.getAttribute('data-nome-arquivo'), btn);
       });
     });
   }
 
   bancoTalentosTbody.addEventListener('dblclick', function (evt) {
-    if (evt.target.closest('[data-baixar-curriculo]')) return;
+    if (evt.target.closest('[data-visualizar-curriculo]')) return;
     var tr = evt.target.closest('tr[data-candidato-id]');
     if (!tr) return;
     var candidato = bancoTalentosCache.find(function (c) { return String(c.id) === tr.getAttribute('data-candidato-id'); });
@@ -4110,17 +4194,27 @@ Vale Transporte para Boituva</textarea>
           var historicoHtml = (p.historico && p.historico.length)
             ? '<ul class="processo-card__historico">' + p.historico.map(function (h) {
                 var quem = h.alterado_por ? ' <span class="processo-card__quem">(' + escapeHtml(h.alterado_por) + ')</span>' : '';
+                var naoCompareceu = h.observacao && h.observacao.toLowerCase().indexOf('não compareceu') !== -1;
                 var obsHtml = h.observacao
-                  ? '<div class="processo-card__historico-obs">' + escapeHtml(h.observacao) + '</div>'
+                  ? '<div class="processo-card__historico-obs' + (naoCompareceu ? ' processo-card__historico-obs--nao-compareceu' : '') + '">' + escapeHtml(h.observacao) + '</div>'
                   : '';
-                return '<li><span class="processo-card__data">' + formatarDataHoraBR(h.alterado_em) + '</span> — <strong>' + escapeHtml(PIPELINE_ETAPAS_LABEL[h.status] || h.status) + '</strong>' + quem + obsHtml + '</li>';
+                // O veredito pertence à candidatura (não ao registro de
+                // histórico). Ele só é exibido junto do evento gerado pela
+                // IAAP, logo abaixo da data e hora da análise.
+                var vereditoLabel = h.status === 'analisados_iaap'
+                  ? ADERENCIA_VEREDITO_LABEL[p.analise_aderencia_veredito]
+                  : '';
+                var aderenciaHtml = vereditoLabel
+                  ? '<div class="processo-card__aderencia processo-card__aderencia--' + p.analise_aderencia_veredito + '">Aderência à vaga: <strong>' + escapeHtml(vereditoLabel) + '</strong></div>'
+                  : '';
+                return '<li><span class="processo-card__data">' + formatarDataHoraBR(h.alterado_em) + '</span> — <strong>' + escapeHtml(PIPELINE_ETAPAS_LABEL[h.status] || h.status) + '</strong>' + quem + aderenciaHtml + obsHtml + '</li>';
               }).join('') + '</ul>'
             : '<p class="processo-card__vazio">Sem histórico registrado.</p>';
           return '' +
             '<div class="processo-card">' +
             '  <div class="processo-card__header">' +
             '    <strong>' + escapeHtml(p.vaga_titulo) + '</strong>' +
-            '    <span class="badge">' + escapeHtml(statusLabel) + '</span>' +
+            '    <span class="badge' + classeBadgeStatusProcesso(p.status_atual) + '">' + escapeHtml(statusLabel) + '</span>' +
             '  </div>' +
             historicoHtml +
             '</div>';
@@ -4190,18 +4284,18 @@ Vale Transporte para Boituva</textarea>
     candidatoDetalheAtual = c;
     renderizarProcessosCandidato(c);
 
-    var btnBaixar = document.getElementById('btn-baixar-curriculo-detalhe');
+    var btnVisualizar = document.getElementById('btn-visualizar-curriculo-detalhe');
     var statusCurriculo = document.getElementById('candidato-detalhe-curriculo-status');
     if (c.tem_curriculo) {
       statusCurriculo.textContent = 'Anexado: ' + (c.curriculo_nome_original || 'currículo');
       statusCurriculo.classList.remove('is-empty');
-      btnBaixar.hidden = false;
-      btnBaixar.onclick = function () { baixarCurriculoCandidato(c.id, c.curriculo_nome_original, btnBaixar); };
+      btnVisualizar.hidden = false;
+      btnVisualizar.onclick = function () { visualizarCurriculoCandidato(c.id, c.curriculo_nome_original, btnVisualizar); };
     } else {
       statusCurriculo.textContent = 'Nenhum currículo anexado.';
       statusCurriculo.classList.add('is-empty');
-      btnBaixar.hidden = true;
-      btnBaixar.onclick = null;
+      btnVisualizar.hidden = true;
+      btnVisualizar.onclick = null;
     }
 
     document.getElementById('candidato-detalhe-dialog').showModal();
@@ -4210,29 +4304,48 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-fechar-candidato-detalhe').addEventListener('click', function () { document.getElementById('candidato-detalhe-dialog').close(); });
   document.getElementById('btn-fechar-candidato-detalhe-2').addEventListener('click', function () { document.getElementById('candidato-detalhe-dialog').close(); });
 
-  function baixarCurriculoCandidato(candidatoId, nomeArquivo, btn) {
-    var textoOriginal = btn.textContent;
+  function visualizarCurriculoCandidato(candidatoId, nomeArquivo, btn) {
+    var conteudoOriginal = btn.innerHTML;
+    // Abre a aba durante o clique do usuário para não ser bloqueada pelo
+    // navegador. O arquivo continua protegido: é obtido via apiFetch, com a
+    // credencial do recrutador, e nunca recebe URL pública.
+    var abaCurriculo = window.open('', '_blank');
+    if (!abaCurriculo) {
+      mostrarVagaToast('Permita a abertura de pop-ups para visualizar o currículo.', 'error');
+      return;
+    }
     btn.disabled = true;
-    btn.textContent = 'Baixando…';
+    btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Abrindo…';
     apiFetch('/candidatos/' + candidatoId + '/curriculo')
       .then(function (res) {
-        if (!res.ok) throw new Error('Não foi possível baixar o currículo.');
+        if (!res.ok) throw new Error('Não foi possível abrir o currículo.');
         return res.blob();
       })
       .then(function (blob) {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = nomeArquivo || 'curriculo';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        var extensao = (nomeArquivo || '').split('.').pop().toLowerCase();
+        var tipo = extensao === 'pdf' ? 'application/pdf'
+          : extensao === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : extensao === 'doc' ? 'application/msword' : blob.type;
+        var arquivo = new Blob([blob], { type: tipo || 'application/octet-stream' });
+        var url = URL.createObjectURL(arquivo);
+        var tituloSeguro = escapeHtml(nomeArquivo || 'Currículo');
+        abaCurriculo.document.open();
+        abaCurriculo.document.write(
+          '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + tituloSeguro + '</title>' +
+          '<style>body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8}.barra{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:1px solid #dbe2e8}.barra strong{font-size:14px;color:#18354c}.imprimir{border:1px solid #0b5294;border-radius:6px;background:#0b5294;color:#fff;padding:8px 12px;font-weight:700;cursor:pointer}.arquivo{width:100%;height:calc(100vh - 53px);border:0;background:#fff}@media print{.barra{display:none}.arquivo{height:100vh}}</style>' +
+          '</head><body><div class="barra"><strong>' + tituloSeguro + '</strong><button class="imprimir" onclick="window.print()">Imprimir</button></div>' +
+          '<iframe class="arquivo" title="Currículo" src="' + url + '"></iframe></body></html>'
+        );
+        abaCurriculo.document.close();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
       })
-      .catch(function (err) { mostrarVagaToast(err.message, 'error'); })
+      .catch(function (err) {
+        abaCurriculo.close();
+        mostrarVagaToast(err.message, 'error');
+      })
       .finally(function () {
         btn.disabled = false;
-        btn.textContent = textoOriginal;
+        btn.innerHTML = conteudoOriginal;
       });
   }
 
@@ -4244,33 +4357,22 @@ Vale Transporte para Boituva</textarea>
   var analiseAderenciaContexto = null; // { candidaturaId, nomeCandidato, tituloVaga } — usado pelo botão "Analisar novamente"
 
   function abrirAnaliseAderencia(candidaturaId, nomeCandidato, tituloVaga, forcar) {
+    var chaveAnalise = String(candidaturaId);
+    // Impede que um segundo arraste/clique dispare duas análises caras para
+    // a mesma candidatura. Se o modal foi fechado, a ação apenas o reabre.
+    if (analisesAderenciaEmAndamento[chaveAnalise]) {
+      if (!analiseAderenciaDialog.open) analiseAderenciaDialog.showModal();
+      return;
+    }
     analiseAderenciaContexto = { candidaturaId: candidaturaId, nomeCandidato: nomeCandidato, tituloVaga: tituloVaga };
     analiseAderenciaSubtitulo.textContent = nomeCandidato + ' × ' + tituloVaga;
     analiseAderenciaConteudo.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (forcar ? 'Refazendo análise…' : 'Analisando currículo…');
     if (!analiseAderenciaDialog.open) analiseAderenciaDialog.showModal();
+    analisesAderenciaEmAndamento[chaveAnalise] = true;
+    if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
 
-    apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia' + (forcar ? '?forcar=true' : ''), { method: 'POST' })
-      .then(function (res) {
-        if (!res.ok) {
-          return res.json().then(function (data) {
-            throw new Error(data.detail || 'Não foi possível analisar a aderência.');
-          });
-        }
-        analiseAderenciaConteudo.textContent = '';
-        var leitor = res.body.getReader();
-        var decodificador = new TextDecoder('utf-8');
-        var primeiroPedaco = true;
-        function lerProximoPedaco() {
-          return leitor.read().then(function (resultado) {
-            if (resultado.done) return;
-            if (primeiroPedaco) { analiseAderenciaConteudo.textContent = ''; primeiroPedaco = false; }
-            analiseAderenciaConteudo.textContent += decodificador.decode(resultado.value, { stream: true });
-            return lerProximoPedaco();
-          });
-        }
-        return lerProximoPedaco();
-      })
-      .then(function () {
+    function finalizarAnalise() {
+      delete analisesAderenciaEmAndamento[chaveAnalise];
         // Atualiza o card do Pipeline (pode ter mudado de coluna) e o badge/
         // botão dessa candidatura no próprio diálogo de detalhes, já que a
         // análise pode ter acabado de ser salva/mudar de etapa agora.
@@ -4281,10 +4383,27 @@ Vale Transporte para Boituva</textarea>
             .then(function (c) { candidatoDetalheAtual = c; renderizarProcessosCandidato(c); })
             .catch(function () {});
         }
-      })
-      .catch(function (err) {
+      if (pipelineVagaAtual) carregarPipeline(pipelineVagaAtual);
+    }
+    function consultarStatus() {
+      apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia/status')
+        .then(function (res) { return res.json(); })
+        .then(function (dados) {
+          if (dados.status === 'concluida') { analiseAderenciaConteudo.textContent = dados.texto || 'Análise concluída.'; finalizarAnalise(); return; }
+          if (dados.status === 'falha') throw new Error(dados.erro || 'A análise não pôde ser concluída.');
+          analiseAderenciaConteudo.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (dados.status === 'pendente' ? 'Aguardando na fila IAAP…' : 'Analisando currículo…');
+          setTimeout(consultarStatus, 1200);
+        })
+        .catch(function (err) {
         analiseAderenciaConteudo.textContent = err.message;
-      });
+        delete analisesAderenciaEmAndamento[chaveAnalise];
+        if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
+        });
+    }
+    apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia' + (forcar ? '?forcar=true' : ''), { method: 'POST' })
+      .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível iniciar a análise.'); }); return res.json(); })
+      .then(function (dados) { if (dados.status === 'concluida') { analiseAderenciaConteudo.textContent = dados.texto; finalizarAnalise(); } else consultarStatus(); })
+      .catch(function (err) { analiseAderenciaConteudo.textContent = err.message; delete analisesAderenciaEmAndamento[chaveAnalise]; if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache); });
   }
 
   document.getElementById('btn-fechar-analise-aderencia').addEventListener('click', function () { analiseAderenciaDialog.close(); });

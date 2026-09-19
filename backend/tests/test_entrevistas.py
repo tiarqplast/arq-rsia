@@ -2,6 +2,8 @@
 extra, marcar realizada (com/sem avanço de etapa), cancelar/falta revertendo
 a etapa, bloqueio de agendamento no passado, e permissão da tela nova."""
 
+from datetime import datetime
+
 
 def _headers_admin(criar_recrutador, token_recrutador):
     admin = criar_recrutador()
@@ -44,10 +46,12 @@ def test_mover_para_entrevista_no_passado_e_bloqueado(client, criar_vaga, criar_
 
 
 def test_mover_para_entrevista_cria_a_entrevista(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
-    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
     headers = _headers_admin(criar_recrutador, token_recrutador)
 
-    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    data_agendada = data_futura_iso()
+    resposta = client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_agendada), headers=headers)
     assert resposta.status_code == 200
     assert resposta.json()["status"] == "entrevista"
 
@@ -59,6 +63,11 @@ def test_mover_para_entrevista_cria_a_entrevista(client, criar_vaga, criar_candi
     assert entrevistas[0]["status"] == "agendada"
     assert entrevistas[0]["vaga_titulo"]
     assert entrevistas[0]["candidato_nome"]
+
+    processo = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]
+    entrada_entrevista = next(h for h in processo["historico"] if h["status"] == "entrevista")
+    horario_formatado = datetime.fromisoformat(data_agendada).strftime("%d/%m/%Y às %H:%M")
+    assert entrada_entrevista["observacao"] == "Entrevista agendada para " + horario_formatado + "."
 
 
 def test_modalidade_invalida_e_rejeitada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
@@ -250,9 +259,11 @@ def test_reagendar_apos_nao_comparecimento_remove_a_entrevista_antiga_da_agenda(
 
 
 def test_reagendar_entrevista_agendada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
-    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
     headers = _headers_admin(criar_recrutador, token_recrutador)
-    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    data_inicial = data_futura_iso()
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_inicial), headers=headers)
     entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
     nova_data = data_futura_iso(dias=15)
 
@@ -260,6 +271,12 @@ def test_reagendar_entrevista_agendada(client, criar_vaga, criar_candidato, cria
 
     assert resposta.status_code == 200
     assert resposta.json()["data_hora"].startswith(nova_data)
+
+    processo = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]
+    entrada_reagendamento = [h for h in processo["historico"] if h["status"] == "entrevista"][-1]
+    anterior_formatado = datetime.fromisoformat(data_inicial).strftime("%d/%m/%Y às %H:%M")
+    nova_formatada = datetime.fromisoformat(nova_data).strftime("%d/%m/%Y às %H:%M")
+    assert entrada_reagendamento["observacao"] == f"Entrevista reagendada de {anterior_formatado} para {nova_formatada}."
 
 
 def test_reagendar_entrevista_para_o_passado_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):

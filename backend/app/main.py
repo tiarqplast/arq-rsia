@@ -1,3 +1,5 @@
+import threading
+import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -26,6 +28,13 @@ app.include_router(candidatos.router)
 app.include_router(candidaturas.router)
 app.include_router(entrevistas.router)
 
+_fila_iaap_ativa = True
+def _trabalhador_iaap():
+    while _fila_iaap_ativa:
+        try:
+            if not candidaturas.processar_proxima_analise_iaap(): time.sleep(1)
+        except Exception: time.sleep(2)
+
 
 @app.on_event("startup")
 def on_startup():
@@ -39,3 +48,4 @@ def on_startup():
         seed_admin_ldap(db)
     finally:
         db.close()
+    threading.Thread(target=_trabalhador_iaap, name="fila-iaap", daemon=True).start()

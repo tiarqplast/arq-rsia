@@ -12,6 +12,21 @@ implantação da primeira camada de permissões por perfil.
 
 ## Próximas correções, em ordem de prioridade
 
+### Plano de melhorias de fluxo
+
+1. **Segurança pública**: corrigir caminhos codificados no servidor estático,
+   rate limit/CAPTCHA no cadastro e limitação de tentativas no login.
+2. ~~**Fila IAAP**~~: análises usam a tabela `analises_iaap_jobs` e status
+   consultado pelo painel.
+3. ~~**Vaga ↔ Perfil**~~: `vagas.perfil_vaga_id` é o vínculo permanente;
+   perfis armazenam também a Área.
+4. **Reaproveitamento assistido**: revisar candidatos elegíveis antes de criar
+   novas candidaturas.
+5. **Notificações operacionais**: candidatura, IAAP, entrevista e ausência.
+6. **Indicadores do funil**: conversão, tempo por etapa e reprovações.
+7. **Auditoria ampliada** e **backup/restauração testados**.
+8. **Testes automatizados confiáveis** e evolução da experiência do candidato.
+
 ### ~~1. Separar a API pública da administrativa de vagas~~ (concluído)
 
 `GET /api/vagas` e `GET /api/vagas/{id}` agora só retornam vagas com status

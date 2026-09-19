@@ -6,6 +6,18 @@ um painel de recrutador, um site público de carreiras e uma integração de IA
 local (Ollama) para apoiar o recrutador — sem build step, tudo HTML/CSS/JS
 puro no front-end.
 
+## Ajustes recentes
+
+- Vagas encerradas não podem ser editadas.
+- Clones de vagas encerradas reaproveitam candidatos pendentes em `Inscritos`,
+  preservando o processo anterior.
+- A vaga possui vínculo permanente com Perfil de Vaga por ID; o perfil contém
+  Área e preenche título, área, descrição e requisitos.
+- Tipo de contrato e modalidade foram separados (ex.: `PJ · Prazo determinado`).
+- O detalhe público mostra ambiente, contrato, turno e remuneração autorizada.
+- Currículos são visualizados/impressos pelo painel com autenticação.
+- A IAAP possui trabalhos registrados em `analises_iaap_jobs`.
+
 ## Estrutura do projeto
 
 ```
