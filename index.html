@@ -212,7 +212,7 @@
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
 
-  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores,#view-auditoria{flex:1;min-height:0;display:flex;flex-direction:column;}
 
   .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
   @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
@@ -238,6 +238,27 @@
   .stat-tile{padding:1.25rem;display:flex;flex-direction:column;gap:0.35rem;}
   .stat-tile__label{font-size:0.78rem;font-weight:600;color:var(--ink-500);}
   .stat-tile__value{font-size:2rem;font-weight:700;color:var(--ink-900);line-height:1.15;}
+  .dash-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.7rem;padding:1rem 1.2rem;margin-top:1rem;}
+  .dash-filters .field{display:flex;flex-direction:column;gap:.25rem;min-width:145px;flex:1 1 150px;}
+  .dash-filters label{font-size:.7rem;color:var(--ink-500);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+  .dash-filters input,.dash-filters select{border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;background:#fff;color:var(--ink-700);font-size:.82rem;min-width:0;}
+  .dash-filters__action{flex:0 0 auto!important;min-width:auto!important;}
+  .dash-filters__action label{visibility:hidden;}
+  #btn-aplicar-indicadores{height:32px;padding:0 1.15rem;white-space:nowrap;transform:translateY(-2px);}
+  .indicadores-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:1rem;margin-top:1rem;padding-bottom:1rem;}
+  .indicador-card{padding:1.2rem;}
+  .indicador-card h2{font-size:1rem;color:var(--ink-800);margin:0 0 .9rem;}
+  .indicador-card p{font-size:.78rem;color:var(--ink-500);margin:-.55rem 0 .9rem;}
+  .funil-linha{display:grid;grid-template-columns:100px 1fr 72px;gap:.6rem;align-items:center;margin:.65rem 0;font-size:.8rem;}
+  .funil-barra{height:9px;border-radius:99px;background:var(--line-soft);overflow:hidden;}
+  .funil-barra i{display:block;height:100%;background:var(--brand-600);border-radius:inherit;min-width:2px;}
+  .funil-linha strong{text-align:right;color:var(--ink-700);font-size:.78rem;}
+  .indicador-lista{list-style:none;margin:0;padding:0;display:grid;gap:.5rem;}
+  .indicador-lista li{display:flex;justify-content:space-between;gap:.8rem;padding-bottom:.5rem;border-bottom:1px solid var(--line-soft);font-size:.8rem;color:var(--ink-600);}
+  .indicador-lista li:last-child{border:0;padding-bottom:0;}
+  .indicador-lista strong{color:var(--ink-800);white-space:nowrap;}
+  .indicador-vazio{font-size:.82rem!important;color:var(--ink-500);font-style:italic;}
+  @media(max-width:760px){.indicadores-grid{grid-template-columns:1fr;}.funil-linha{grid-template-columns:82px 1fr 62px;}}
 
   .vaga-row{display:flex;align-items:flex-start;gap:0.9rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line-soft);}
   .vaga-row:last-child{border-bottom:none;}
@@ -489,6 +510,12 @@
   .vf-compact-content{padding:26px;}
   .vf-compact-content h2{color:var(--ink-800);font-size:19px;margin-bottom:9px;}
   .vf-compact-content p{color:var(--ink-500);font-size:13px;line-height:1.7;}
+  .reaproveitamento-lista{max-height:330px;overflow:auto;padding:8px 22px 18px;}
+  .reaproveitamento-item{display:flex;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line-soft);cursor:pointer;}
+  .reaproveitamento-item input{margin-top:3px;accent-color:var(--brand-600);}
+  .reaproveitamento-item strong{display:block;color:var(--ink-800);font-size:13px;}
+  .reaproveitamento-item span{display:block;color:var(--ink-500);font-size:12px;margin-top:2px;}
+  .reaproveitamento-acoes{padding:14px 22px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--ink-500);}
   .vf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 
   .vaga-row h3{font-size:0.96rem;margin-bottom:0.2rem;color:var(--ink-800);}
@@ -810,6 +837,10 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg>
             <span class="app-nav__label">Banco de Talentos</span>
           </button>
+          <button type="button" class="app-nav__item" data-nav="auditoria">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-list"/></svg>
+            <span class="app-nav__label">Auditoria</span>
+          </button>
           <button type="button" class="app-nav__item" data-nav="recrutadores" id="nav-item-recrutadores" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-users"/></svg>
             <span class="app-nav__label">Gerenciar usuários</span>
@@ -853,7 +884,33 @@
             <span class="stat-tile__label">Candidaturas por vaga</span>
             <strong class="stat-tile__value" id="stat-taxa-candidaturas">—</strong>
           </div>
+          <div class="card stat-tile">
+            <span class="stat-tile__label">Taxa de aprovação</span>
+            <strong class="stat-tile__value" id="stat-taxa-aprovacao">—</strong>
+          </div>
         </div>
+        <div class="card dash-filters" aria-label="Filtros dos indicadores">
+          <div class="field"><label for="indicador-data-inicio">De</label><input type="date" id="indicador-data-inicio"></div>
+          <div class="field"><label for="indicador-data-fim">Até</label><input type="date" id="indicador-data-fim"></div>
+          <div class="field"><label for="indicador-vaga">Vaga</label><select id="indicador-vaga"><option value="">Todas as vagas</option></select></div>
+          <div class="field"><label for="indicador-area">Área</label><select id="indicador-area"><option value="">Todas as áreas</option></select></div>
+          <div class="field"><label for="indicador-perfil">Perfil</label><select id="indicador-perfil"><option value="">Todos os perfis</option></select></div>
+          <div class="field dash-filters__action"><label aria-hidden="true">Ação</label><button type="button" class="btn btn--primary" id="btn-aplicar-indicadores">Atualizar</button></div>
+        </div>
+        <div class="indicadores-grid">
+          <section class="card indicador-card"><h2>Conversão do funil</h2><p>Percentual sobre as inscrições do período filtrado.</p><div id="indicador-funil"></div></section>
+          <section class="card indicador-card"><h2>Tempo médio por etapa</h2><p>Tempo entre movimentações, incluindo a etapa atual.</p><ul class="indicador-lista" id="indicador-tempo"></ul></section>
+          <section class="card indicador-card"><h2>Distribuição atual</h2><ul class="indicador-lista" id="indicador-etapas"></ul></section>
+          <section class="card indicador-card"><h2>Reprovações</h2><p id="indicador-reprovacoes-total">—</p><ul class="indicador-lista" id="indicador-reprovacoes"></ul></section>
+        </div>
+      </div>
+
+      <div id="view-auditoria" hidden>
+        <div class="page-head"><h1>Auditoria<span class="dot"></span></h1><p>Registro cronológico das ações relevantes realizadas no sistema.</p></div>
+        <section class="card list-card">
+          <div class="list-head"><h2>Eventos registrados</h2><button type="button" class="btn btn--ghost btn--small" id="btn-atualizar-auditoria">Atualizar</button></div>
+          <div id="auditoria-lista"></div>
+        </section>
       </div>
 
       <div id="view-vagas-cadastro" hidden>
@@ -1222,6 +1279,19 @@ Vale Transporte para Boituva</textarea>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-cancelar-exemplo">Cancelar</button>
           <button class="btn btn--primary" type="button" id="btn-confirmar-exemplo">Carregar exemplo</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="reaproveitar-candidatos-dialog" aria-labelledby="reaproveitarCandidatosTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="reaproveitarCandidatosTitle">Candidatos elegíveis encontrados</h2><p class="vf-modal-subtitle" id="reaproveitar-candidatos-subtitulo">Selecione quem deve entrar como inscrito nesta vaga.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-reaproveitamento" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="reaproveitamento-acoes"><label><input type="checkbox" id="reaproveitar-marcar-todos"> Selecionar todos</label><span id="reaproveitar-contador">0 selecionados</span></div>
+        <div class="reaproveitamento-lista" id="reaproveitar-candidatos-lista"></div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-pular-reaproveitamento">Agora não</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-reaproveitamento" disabled>Adicionar selecionados</button>
         </div>
       </dialog>
 
@@ -1862,6 +1932,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('view-banco-talentos').hidden = nome !== 'banco-talentos';
     document.getElementById('view-agenda-entrevistas').hidden = nome !== 'agenda-entrevistas';
     document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
+    document.getElementById('view-auditoria').hidden = nome !== 'auditoria';
     if (nome === 'vagas-cadastro') {
       document.getElementById('subview-vaga-form').hidden = subview !== 'form';
       document.getElementById('subview-perfis-vaga').hidden = subview !== 'perfis';
@@ -1877,6 +1948,7 @@ Vale Transporte para Boituva</textarea>
       item.classList.toggle('app-nav__item--active', ativo);
     });
     if (nome === 'dashboard') carregarDashboard();
+    if (nome === 'auditoria') carregarAuditoria();
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
 
@@ -1911,7 +1983,79 @@ Vale Transporte para Boituva</textarea>
         document.getElementById('stat-candidaturas-ativas').textContent = '—';
         document.getElementById('stat-taxa-candidaturas').textContent = '—';
       });
+    carregarOpcoesIndicadores();
+    carregarIndicadores();
   }
+
+  var opcoesIndicadoresCarregadas = false;
+  function carregarOpcoesIndicadores() {
+    if (opcoesIndicadoresCarregadas) return;
+    Promise.all([
+      apiFetch('/vagas?status=all').then(function (res) { return res.ok ? res.json() : []; }),
+      apiFetch('/perfis-vaga').then(function (res) { return res.ok ? res.json() : []; })
+    ]).then(function (dados) {
+      var vagas = dados[0], perfis = dados[1];
+      var vagaSelect = document.getElementById('indicador-vaga');
+      var areaSelect = document.getElementById('indicador-area');
+      var perfilSelect = document.getElementById('indicador-perfil');
+      vagaSelect.innerHTML = '<option value="">Todas as vagas</option>' + vagas.map(function (vaga) {
+        return '<option value="' + vaga.id + '">' + escapeHtml((vaga.codigo ? vaga.codigo + ' · ' : '') + vaga.titulo) + '</option>';
+      }).join('');
+      var areas = Array.from(new Set(vagas.map(function (vaga) { return vaga.area; }).filter(Boolean))).sort();
+      areaSelect.innerHTML = '<option value="">Todas as áreas</option>' + areas.map(function (area) { return '<option value="' + escapeHtml(area) + '">' + escapeHtml(area) + '</option>'; }).join('');
+      perfilSelect.innerHTML = '<option value="">Todos os perfis</option>' + perfis.map(function (perfil) {
+        return '<option value="' + perfil.id + '">' + escapeHtml(perfil.titulo) + '</option>';
+      }).join('');
+      opcoesIndicadoresCarregadas = true;
+    }).catch(function () { /* filtros continuam utilizáveis por período */ });
+  }
+
+  function listaIndicadorVazia(texto) { return '<li class="indicador-vazio">' + texto + '</li>'; }
+
+  function carregarIndicadores() {
+    var parametros = new URLSearchParams();
+    var filtros = {
+      data_inicio: document.getElementById('indicador-data-inicio').value,
+      data_fim: document.getElementById('indicador-data-fim').value,
+      vaga_id: document.getElementById('indicador-vaga').value,
+      area: document.getElementById('indicador-area').value,
+      perfil_vaga_id: document.getElementById('indicador-perfil').value
+    };
+    Object.keys(filtros).forEach(function (nome) { if (filtros[nome]) parametros.set(nome, filtros[nome]); });
+    apiFetch('/candidaturas/indicadores?' + parametros.toString())
+      .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível calcular os indicadores'); }); return res.json(); })
+      .then(function (dados) {
+        document.getElementById('stat-taxa-aprovacao').textContent = dados.taxa_aprovacao.toLocaleString('pt-BR') + '%';
+        document.getElementById('indicador-funil').innerHTML = dados.funil.map(function (item) {
+          return '<div class="funil-linha"><span>' + escapeHtml(item.etapa) + '</span><div class="funil-barra"><i style="width:' + Math.max(0, Math.min(100, item.percentual)) + '%"></i></div><strong>' + item.quantidade + ' · ' + item.percentual.toLocaleString('pt-BR') + '%</strong></div>';
+        }).join('') || '<p class="indicador-vazio">Sem candidaturas no filtro.</p>';
+        document.getElementById('indicador-tempo').innerHTML = dados.tempo_medio_etapas.length ? dados.tempo_medio_etapas.map(function (item) {
+          return '<li><span>' + escapeHtml(item.etapa) + '</span><strong>' + item.dias.toLocaleString('pt-BR') + ' dia' + (item.dias === 1 ? '' : 's') + '</strong></li>';
+        }).join('') : listaIndicadorVazia('Ainda não há movimentações para medir.');
+        document.getElementById('indicador-etapas').innerHTML = dados.por_etapa.filter(function (item) { return item.quantidade; }).map(function (item) {
+          return '<li><span>' + escapeHtml(item.etapa) + '</span><strong>' + item.quantidade + '</strong></li>';
+        }).join('') || listaIndicadorVazia('Sem candidaturas no filtro.');
+        document.getElementById('indicador-reprovacoes-total').textContent = dados.reprovacoes.total + (dados.reprovacoes.total === 1 ? ' candidatura reprovada.' : ' candidaturas reprovadas.');
+        document.getElementById('indicador-reprovacoes').innerHTML = dados.reprovacoes.motivos.length ? dados.reprovacoes.motivos.map(function (item) {
+          return '<li><span>' + escapeHtml(item.motivo) + '</span><strong>' + item.quantidade + '</strong></li>';
+        }).join('') : listaIndicadorVazia('Nenhum motivo de reprovação no filtro.');
+      }).catch(function () {
+        document.getElementById('stat-taxa-aprovacao').textContent = '—';
+        ['indicador-funil', 'indicador-tempo', 'indicador-etapas', 'indicador-reprovacoes'].forEach(function (id) {
+          document.getElementById(id).innerHTML = listaIndicadorVazia('Indicadores indisponíveis no momento.');
+        });
+      });
+  }
+  function carregarAuditoria() {
+    apiFetch('/auditoria?limite=100').then(function (res) { return res.ok ? res.json() : []; }).then(function (eventos) {
+      document.getElementById('auditoria-lista').innerHTML = eventos.length ? eventos.map(function (evento) {
+        var quando = evento.criado_em ? new Date(evento.criado_em + (evento.criado_em.endsWith('Z') ? '' : 'Z')).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+        return '<div class="vaga-row"><div class="vaga-row__body"><h3>' + escapeHtml(evento.descricao) + '</h3><p>' + escapeHtml(evento.entidade) + (evento.entidade_id ? ' #' + evento.entidade_id : '') + ' · ' + escapeHtml(evento.acao) + '</p></div><div class="vaga-row__actions"><span class="badge">' + escapeHtml(evento.responsavel || 'Sistema') + '</span><span class="badge">' + quando + '</span></div></div>';
+      }).join('') : '<div class="empty-state">Nenhum evento registrado ainda.</div>';
+    }).catch(function () { document.getElementById('auditoria-lista').innerHTML = '<div class="empty-state">Auditoria indisponível no momento.</div>'; });
+  }
+  document.getElementById('btn-aplicar-indicadores').addEventListener('click', carregarIndicadores);
+  document.getElementById('btn-atualizar-auditoria').addEventListener('click', carregarAuditoria);
 
   function showDashboard(nome, perfil, email, permissoes) {
     loginScreen.hidden = true;
@@ -1927,7 +2071,7 @@ Vale Transporte para Boituva</textarea>
       var tela = item.getAttribute('data-nav');
       var subview = item.getAttribute('data-subview-cadastro');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
-        (tela === 'vagas-lista' ? 'vagas' : tela.replace(/-/g, '_'));
+        (tela === 'vagas-lista' ? 'vagas' : tela === 'auditoria' ? 'dashboard' : tela.replace(/-/g, '_'));
       if (tela !== 'recrutadores') item.hidden = !['visualizar', 'editar'].includes(permissoesAtuais[chave]);
     });
 
@@ -2267,11 +2411,8 @@ Vale Transporte para Boituva</textarea>
         var agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         limparFormulario();
         carregarVagas();
-        var reaproveitados = vaga.candidatos_reaproveitados || 0;
-        var mensagemReaproveitamento = reaproveitados
-          ? ' ' + reaproveitados + (reaproveitados === 1 ? ' candidato pendente foi reaproveitado.' : ' candidatos pendentes foram reaproveitados.')
-          : '';
-        mostrarVagaToast((criada ? 'Vaga "' + vaga.titulo + '" criada com sucesso às ' + agora + '.' : 'Vaga "' + vaga.titulo + '" atualizada às ' + agora + '.') + mensagemReaproveitamento);
+        mostrarVagaToast((criada ? 'Vaga "' + vaga.titulo + '" criada com sucesso às ' + agora + '.' : 'Vaga "' + vaga.titulo + '" atualizada às ' + agora + '.'));
+        if (criada) abrirReaproveitamentoAssistido(vaga);
         return vaga;
       })
       .catch(function (err) {
@@ -2281,6 +2422,74 @@ Vale Transporte para Boituva</textarea>
         throw err;
       });
   }
+
+  // O histórico da candidatura anterior permanece intocado. Esta tela apenas
+  // cria, após confirmação explícita, uma nova inscrição na vaga recém-aberta.
+  var reaproveitamentoVagaAtual = null;
+  var reaproveitamentoDialog = document.getElementById('reaproveitar-candidatos-dialog');
+  var reaproveitamentoLista = document.getElementById('reaproveitar-candidatos-lista');
+  var reaproveitamentoMarcarTodos = document.getElementById('reaproveitar-marcar-todos');
+  var reaproveitamentoContador = document.getElementById('reaproveitar-contador');
+  var reaproveitamentoConfirmar = document.getElementById('btn-confirmar-reaproveitamento');
+
+  function atualizarSelecaoReaproveitamento() {
+    var checks = Array.prototype.slice.call(reaproveitamentoLista.querySelectorAll('input[type="checkbox"]'));
+    var selecionados = checks.filter(function (check) { return check.checked; });
+    reaproveitamentoContador.textContent = selecionados.length + (selecionados.length === 1 ? ' selecionado' : ' selecionados');
+    reaproveitamentoConfirmar.disabled = selecionados.length === 0;
+    reaproveitamentoMarcarTodos.checked = checks.length > 0 && selecionados.length === checks.length;
+    reaproveitamentoMarcarTodos.indeterminate = selecionados.length > 0 && selecionados.length < checks.length;
+  }
+
+  function fecharReaproveitamentoAssistido() {
+    if (reaproveitamentoDialog.open) reaproveitamentoDialog.close();
+    reaproveitamentoVagaAtual = null;
+  }
+
+  function abrirReaproveitamentoAssistido(vaga) {
+    var candidatos = vaga.candidatos_reaproveitaveis || [];
+    if (!candidatos.length) return;
+    reaproveitamentoVagaAtual = vaga;
+    document.getElementById('reaproveitar-candidatos-subtitulo').textContent =
+      'A vaga "' + vaga.titulo + '" foi criada. Escolha quem deve retornar para Inscritos.';
+    reaproveitamentoLista.innerHTML = candidatos.map(function (c) {
+      var origem = (c.vaga_origem_codigo ? c.vaga_origem_codigo + ' · ' : '') + c.vaga_origem_titulo;
+      return '<label class="reaproveitamento-item">' +
+        '<input type="checkbox" value="' + c.candidatura_origem_id + '">' +
+        '<span><strong>' + escapeHtml(c.nome) + '</strong><span>' + escapeHtml(c.email) + ' · ' + escapeHtml(origem) + ' · etapa: ' + escapeHtml((c.status_origem || '').replace(/_/g, ' ')) + '</span></span>' +
+      '</label>';
+    }).join('');
+    reaproveitamentoMarcarTodos.checked = false;
+    reaproveitamentoMarcarTodos.indeterminate = false;
+    atualizarSelecaoReaproveitamento();
+    reaproveitamentoDialog.showModal();
+  }
+
+  reaproveitamentoLista.addEventListener('change', atualizarSelecaoReaproveitamento);
+  reaproveitamentoMarcarTodos.addEventListener('change', function () {
+    reaproveitamentoLista.querySelectorAll('input[type="checkbox"]').forEach(function (check) { check.checked = reaproveitamentoMarcarTodos.checked; });
+    atualizarSelecaoReaproveitamento();
+  });
+  document.getElementById('btn-fechar-reaproveitamento').addEventListener('click', fecharReaproveitamentoAssistido);
+  document.getElementById('btn-pular-reaproveitamento').addEventListener('click', fecharReaproveitamentoAssistido);
+  reaproveitamentoConfirmar.addEventListener('click', function () {
+    if (!reaproveitamentoVagaAtual) return;
+    var ids = Array.prototype.slice.call(reaproveitamentoLista.querySelectorAll('input[type="checkbox"]:checked')).map(function (check) { return Number(check.value); });
+    reaproveitamentoConfirmar.disabled = true;
+    apiFetch('/vagas/' + reaproveitamentoVagaAtual.id + '/reaproveitar-candidatos', {
+      method: 'POST', body: JSON.stringify({ candidaturas_origem_ids: ids })
+    }).then(function (res) {
+      if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível reaproveitar os candidatos'); });
+      return res.json();
+    }).then(function (resultado) {
+      fecharReaproveitamentoAssistido();
+      carregarVagas();
+      mostrarVagaToast(resultado.candidatos_reaproveitados + (resultado.candidatos_reaproveitados === 1 ? ' candidato adicionado à vaga.' : ' candidatos adicionados à vaga.'));
+    }).catch(function (err) {
+      mostrarVagaToast(err.message, 'error');
+      atualizarSelecaoReaproveitamento();
+    });
+  });
 
   vagaForm.addEventListener('submit', function (evt) {
     evt.preventDefault();
@@ -2583,13 +2792,10 @@ Vale Transporte para Boituva</textarea>
                 return res.json();
               })
               .then(function (nova) {
-                var reaproveitados = nova.candidatos_reaproveitados || 0;
-                var mensagemReaproveitamento = reaproveitados
-                  ? ' ' + reaproveitados + (reaproveitados === 1 ? ' candidato pendente foi reaproveitado.' : ' candidatos pendentes foram reaproveitados.')
-                  : '';
-                mostrarVagaToast('Vaga clonada como rascunho: "' + nova.titulo + '". Edite e publique quando estiver pronta.' + mensagemReaproveitamento);
+                mostrarVagaToast('Vaga clonada como rascunho: "' + nova.titulo + '". Edite e publique quando estiver pronta.');
                 carregarVagas();
                 preencherParaEdicao(nova);
+                abrirReaproveitamentoAssistido(nova);
               })
               .catch(function (err) {
                 mostrarVagaToast(err.message, 'error');
@@ -3306,7 +3512,7 @@ Vale Transporte para Boituva</textarea>
             var badgeAderencia = vereditoLabel
               ? '<span class="badge badge--aderencia-' + c.analise_aderencia_veredito + '" style="margin-top:0.3rem;display:inline-block;">' + vereditoLabel + '</span>'
               : '';
-            var indicadorIAAP = analisesAderenciaEmAndamento[String(c.id)]
+            var indicadorIAAP = analisesAderenciaEmAndamento[String(c.id)] || c.analise_iaap_status === 'pendente' || c.analise_iaap_status === 'processando'
               ? '<div class="kanban-card__iaap" role="status"><span class="btn-spinner" aria-hidden="true"></span>IAAP analisando…</div>'
               : '';
             return '' +

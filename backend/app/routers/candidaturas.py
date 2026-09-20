@@ -8,6 +8,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..config import CURRICULOS_DIR
+from ..auditoria import registrar_auditoria
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama, gerar_texto_ollama
 from ..models import (
@@ -198,7 +199,18 @@ def listar_todas(
     if vaga_id is not None:
         query = query.filter(Candidatura.vaga_id == vaga_id)
     rows = query.order_by(Candidatura.id.desc()).all()
-    return [_com_candidato(candidatura, candidato) for candidatura, candidato in rows]
+    ids = [candidatura.id for candidatura, _candidato in rows]
+    ativos = {
+        candidatura_id: status for candidatura_id, status in db.query(AnaliseIAAPJob.candidatura_id, AnaliseIAAPJob.status)
+        .filter(AnaliseIAAPJob.candidatura_id.in_(ids), AnaliseIAAPJob.status.in_(["pendente", "processando"]))
+        .all()
+    } if ids else {}
+    saida = []
+    for candidatura, candidato in rows:
+        item = _com_candidato(candidatura, candidato)
+        item.analise_iaap_status = ativos.get(candidatura.id)
+        saida.append(item)
+    return saida
 
 
 @router.put("/{candidatura_id}", response_model=CandidaturaOut)
@@ -352,6 +364,9 @@ def atualizar_status_candidatura(
             db, pendente.id, "banco_talentos", alterado_por=recrutador.nome,
             observacao="Movido automaticamente: a vaga esgotou as posições disponíveis.",
         )
+    if status_mudou:
+        registrar_auditoria(db, "moveu candidato", "candidatura", candidatura.id, f"Alterou a candidatura de {status_anterior.replace('_', ' ')} para {candidatura.status.replace('_', ' ')}.", recrutador.nome)
+        db.commit()
     candidato = db.get(Candidato, candidatura.candidato_id)
     return _com_candidato(candidatura, candidato)
 
@@ -455,6 +470,29 @@ def processar_proxima_analise_iaap() -> bool:
     finally: sessao.close()
 
 
+def recuperar_analises_iaap_interrompidas() -> int:
+    """Devolve à fila trabalhos interrompidos por reinício da API.
+
+    O trabalhador grava ``processando`` antes de chamar o Ollama. Se o
+    processo da API cair nesse intervalo, não existe mais ninguém para mudar
+    esse estado; no próximo startup, ele volta a ``pendente`` para ser
+    executado novamente.
+    """
+    sessao = SessionLocal()
+    try:
+        recuperados = (
+            sessao.query(AnaliseIAAPJob)
+            .filter(AnaliseIAAPJob.status == "processando")
+            .update({"status": "pendente", "iniciado_em": None}, synchronize_session=False)
+        )
+        if recuperados:
+            sessao.commit()
+            print(f"[fila-iaap] {recuperados} análise(s) reenfileirada(s) após reinício")
+        return recuperados
+    finally:
+        sessao.close()
+
+
 @router.get("/{candidatura_id}/analisar-aderencia/status")
 def status_analise_aderencia(candidatura_id: int, db: Session = Depends(get_db), _recrutador: Recrutador = Depends(exigir_permissao("pipeline"))):
     job = db.query(AnaliseIAAPJob).filter(AnaliseIAAPJob.candidatura_id == candidatura_id).order_by(AnaliseIAAPJob.id.desc()).first()
@@ -502,10 +540,133 @@ def vagas_com_candidatos(
 @router.get("/stats")
 def stats(
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(exigir_permissao("pipeline")),
+    _recrutador: Recrutador = Depends(exigir_permissao("dashboard")),
 ):
     total = db.query(Candidatura).count()
     ativas = db.query(Candidatura).filter(Candidatura.status.notin_(_ESTADOS_TERMINAIS)).count()
     total_vagas = db.query(Vaga).count()
     taxa = round(total / total_vagas, 1) if total_vagas else 0
     return {"total": total, "ativas": ativas, "taxa_por_vaga": taxa}
+
+
+@router.get("/indicadores")
+def indicadores_funil(
+    data_inicio: Optional[str] = None,
+    data_fim: Optional[str] = None,
+    vaga_id: Optional[int] = None,
+    area: Optional[str] = None,
+    perfil_vaga_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("dashboard")),
+):
+    """Indicadores agregados do funil, sempre restritos às candidaturas
+    criadas no período e aos filtros selecionados no Dashboard."""
+    try:
+        inicio = datetime.fromisoformat(data_inicio) if data_inicio else None
+        fim = datetime.fromisoformat(data_fim) if data_fim else None
+        if fim and len(data_fim) == 10:
+            fim = fim + timedelta(days=1)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Use datas no formato AAAA-MM-DD.")
+    if inicio and fim and inicio >= fim:
+        raise HTTPException(status_code=400, detail="A data final deve ser posterior à data inicial.")
+
+    consulta = db.query(Candidatura).join(Vaga, Vaga.id == Candidatura.vaga_id)
+    if inicio:
+        consulta = consulta.filter(Candidatura.criado_em >= inicio)
+    if fim:
+        consulta = consulta.filter(Candidatura.criado_em < fim)
+    if vaga_id:
+        consulta = consulta.filter(Candidatura.vaga_id == vaga_id)
+    if area:
+        consulta = consulta.filter(Vaga.area == area)
+    if perfil_vaga_id:
+        consulta = consulta.filter(Vaga.perfil_vaga_id == perfil_vaga_id)
+    candidaturas = consulta.all()
+    ids = [c.id for c in candidaturas]
+    historicos = (
+        db.query(CandidaturaHistorico)
+        .filter(CandidaturaHistorico.candidatura_id.in_(ids))
+        .order_by(CandidaturaHistorico.candidatura_id, CandidaturaHistorico.alterado_em)
+        .all()
+        if ids else []
+    )
+
+    nomes = {
+        "inscritos": "Inscritos", "analisados_iaap": "Analisados IAAP", "analisados": "Analisados",
+        "entrevista": "Entrevista", "proposta": "Proposta", "aprovado": "Aprovados",
+        "em_admissao": "Em admissão", "integracao": "Integração", "reprovado": "Reprovados",
+        "banco_talentos": "Banco de talentos",
+    }
+    etapas = ["inscritos", "analisados_iaap", "analisados", "entrevista", "proposta", "aprovado", "em_admissao", "integracao", "reprovado", "banco_talentos"]
+    por_status = {etapa: 0 for etapa in etapas}
+    for candidatura in candidaturas:
+        por_status[candidatura.status] = por_status.get(candidatura.status, 0) + 1
+
+    historico_por_candidatura: dict[int, list[CandidaturaHistorico]] = {candidatura_id: [] for candidatura_id in ids}
+    for historico in historicos:
+        historico_por_candidatura.setdefault(historico.candidatura_id, []).append(historico)
+
+    # Uma etapa é considerada alcançada se houver histórico nela ou se for a
+    # etapa atual. Isso conserva a leitura mesmo para cadastros legados.
+    alcancaram = {etapa: 0 for etapa in etapas}
+    duracoes: dict[str, list[float]] = {etapa: [] for etapa in etapas}
+    agora = datetime.utcnow()
+    for candidatura in candidaturas:
+        linha = historico_por_candidatura.get(candidatura.id, [])
+        vistos = {h.status for h in linha}
+        vistos.add(candidatura.status)
+        for etapa in vistos:
+            if etapa in alcancaram:
+                alcancaram[etapa] += 1
+        for indice, historico in enumerate(linha):
+            proximo_em = linha[indice + 1].alterado_em if indice + 1 < len(linha) else agora
+            if historico.status in duracoes and proximo_em >= historico.alterado_em:
+                duracoes[historico.status].append((proximo_em - historico.alterado_em).total_seconds() / 86400)
+
+    total = len(candidaturas)
+    def percentual(valor: int) -> float:
+        return round((valor / total) * 100, 1) if total else 0
+
+    # A análise IAAP e a análise manual são alternativas da mesma fase do
+    # processo; ambas entram no indicador "Analisados".
+    analisados = len({
+        candidatura.id for candidatura in candidaturas
+        if {"analisados_iaap", "analisados", "entrevista", "proposta", "aprovado", "em_admissao", "integracao"}
+        & ({h.status for h in historico_por_candidatura.get(candidatura.id, [])} | {candidatura.status})
+    })
+    entrevista = len({
+        candidatura.id for candidatura in candidaturas
+        if {"entrevista", "proposta", "aprovado", "em_admissao", "integracao"}
+        & ({h.status for h in historico_por_candidatura.get(candidatura.id, [])} | {candidatura.status})
+    })
+    aprovados = len({
+        candidatura.id for candidatura in candidaturas
+        if {"aprovado", "em_admissao", "integracao"} & ({h.status for h in historico_por_candidatura.get(candidatura.id, [])} | {candidatura.status})
+    })
+    motivos: dict[str, int] = {}
+    for candidatura in candidaturas:
+        if candidatura.status == "reprovado":
+            motivo = (candidatura.motivo_reprovacao or "Motivo não informado").strip()
+            motivos[motivo] = motivos.get(motivo, 0) + 1
+
+    return {
+        "total": total,
+        "ativas": sum(por_status.get(status, 0) for status in etapas if status not in _ESTADOS_TERMINAIS),
+        "taxa_aprovacao": percentual(aprovados),
+        "funil": [
+            {"etapa": "Inscritos", "quantidade": total, "percentual": 100 if total else 0},
+            {"etapa": "Analisados", "quantidade": analisados, "percentual": percentual(analisados)},
+            {"etapa": "Entrevista", "quantidade": entrevista, "percentual": percentual(entrevista)},
+            {"etapa": "Aprovados", "quantidade": aprovados, "percentual": percentual(aprovados)},
+        ],
+        "por_etapa": [{"etapa": nomes[etapa], "codigo": etapa, "quantidade": por_status.get(etapa, 0)} for etapa in etapas],
+        "tempo_medio_etapas": [
+            {"etapa": nomes[etapa], "dias": round(sum(valores) / len(valores), 1), "amostras": len(valores)}
+            for etapa, valores in duracoes.items() if valores
+        ],
+        "reprovacoes": {
+            "total": por_status.get("reprovado", 0),
+            "motivos": [{"motivo": motivo, "quantidade": quantidade} for motivo, quantidade in sorted(motivos.items(), key=lambda item: (-item[1], item[0]))[:5]],
+        },
+    }

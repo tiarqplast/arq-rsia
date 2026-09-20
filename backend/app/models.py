@@ -23,6 +23,10 @@ class Vaga(Base):
     codigo = Column(String, nullable=True, unique=True, index=True)  # gerado pelo backend, ex.: VAG-2026-000125
     titulo = Column(String, nullable=False)
     perfil_vaga_id = Column(Integer, ForeignKey("perfis_vaga.id"), nullable=True, index=True)
+    # Quando a vaga nasce de uma clonagem, registra a origem. Isso delimita
+    # com precisão quais candidaturas encerradas podem ser reaproveitadas na
+    # etapa assistida, inclusive para vagas antigas sem perfil vinculado.
+    vaga_origem_id = Column(Integer, ForeignKey("vagas.id"), nullable=True, index=True)
     area = Column(String, nullable=False, index=True)
     # Quantidade TOTAL de posições originalmente abertas nesta vaga — editável
     # pelo recrutador, nunca decrementada automaticamente (ver
@@ -150,6 +154,9 @@ class Candidato(Base):
     # ao recrutador.
     curriculo_arquivo = Column(String, nullable=True)
     curriculo_nome_original = Column(String, nullable=True)
+    # Base auditável do consentimento LGPD obtido no formulário público.
+    consentimento_privacidade_em = Column(DateTime, nullable=True)
+    consentimento_privacidade_versao = Column(String, nullable=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
 
 
@@ -223,6 +230,19 @@ class CandidaturaHistorico(Base):
     # (motivo da reprovação, observação da análise, anotações da entrevista
     # etc.) — ver registrar_historico em routers/candidaturas.py.
     observacao = Column(String, nullable=True)
+
+
+class AuditoriaEvento(Base):
+    """Trilha imutável de ações administrativas relevantes."""
+    __tablename__ = "auditoria_eventos"
+
+    id = Column(Integer, primary_key=True, index=True)
+    acao = Column(String, nullable=False, index=True)
+    entidade = Column(String, nullable=False, index=True)
+    entidade_id = Column(Integer, nullable=True, index=True)
+    descricao = Column(Text, nullable=False)
+    responsavel = Column(String, nullable=True, index=True)
+    criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
 
 class AnaliseIAAPJob(Base):

@@ -14,18 +14,73 @@ implantação da primeira camada de permissões por perfil.
 
 ### Plano de melhorias de fluxo
 
-1. **Segurança pública**: corrigir caminhos codificados no servidor estático,
-   rate limit/CAPTCHA no cadastro e limitação de tentativas no login.
+1. **Segurança pública — adiada por decisão de produto**: caminhos codificados
+   no servidor estático já foram bloqueados; ainda faltam rate limit/CAPTCHA
+   no cadastro e limitação de tentativas no login para mitigar força bruta.
 2. ~~**Fila IAAP**~~: análises usam a tabela `analises_iaap_jobs` e status
    consultado pelo painel.
 3. ~~**Vaga ↔ Perfil**~~: `vagas.perfil_vaga_id` é o vínculo permanente;
    perfis armazenam também a Área.
-4. **Reaproveitamento assistido**: revisar candidatos elegíveis antes de criar
-   novas candidaturas.
-5. **Notificações operacionais**: candidatura, IAAP, entrevista e ausência.
-6. **Indicadores do funil**: conversão, tempo por etapa e reprovações.
-7. **Auditoria ampliada** e **backup/restauração testados**.
-8. **Testes automatizados confiáveis** e evolução da experiência do candidato.
+4. ~~**Reaproveitamento assistido**~~: o painel revisa candidatos elegíveis
+   antes de criar novas candidaturas; a confirmação preserva o histórico
+   anterior e cria a nova inscrição em `Inscritos`.
+5. **Notificações operacionais — adiada por decisão de produto**: candidatura,
+   IAAP, entrevista e ausência.
+6. ~~**Indicadores do funil**~~: Dashboard com filtros por período, vaga,
+   área e perfil; conversão, distribuição atual, tempo médio por etapa e
+   reprovações por motivo.
+7. ~~**Auditoria e backup**~~: ações de vaga, Pipeline e entrevistas aparecem
+   na tela Auditoria; backup PostgreSQL diário às 02:15, com validação do dump e
+   retenção de 30 dias, está ativo.
+8. **Testes automatizados e experiência do candidato — adiada por decisão de
+   produto**: a infraestrutura isolada e compatível foi criada; ainda falta
+   executar a suíte completa periodicamente e priorizar melhorias adicionais
+   a partir do uso real do formulário público.
+
+> Registro de decisão — 20/09/2026: os itens 1, 5 e 8 permanecerão
+> documentados, mas não serão desenvolvidos nesta etapa. Retomar somente com
+> nova priorização explícita.
+
+### Problemas identificados na revisão de 2026-09-20
+
+#### 1. Retomada de trabalhos IAAP após reinício da API — alta prioridade
+
+~~Um trabalho com status `processando` no momento de um reinício não voltava
+para `pendente`.~~ No startup, a API agora reenfileira esses trabalhos antes
+de iniciar o trabalhador IAAP.
+
+**Concluído em 2026-09-20:** trabalhos interrompidos retornam a `pendente` e
+são processados novamente, sem permanecer em `processando`.
+
+#### 2. Indicador IAAP ao recarregar o Pipeline — alta prioridade
+
+O selo “IAAP analisando…” existe apenas na memória do navegador. A análise
+continua na fila, mas outra aba ou uma recarga não exibe o trabalho ativo.
+
+**Concluído quando:** a API retorna o status ativo da análise na listagem de
+candidaturas e o Pipeline mostra o indicador em qualquer sessão.
+
+#### 3. Validação de `perfil_vaga_id` na edição — média prioridade
+
+`POST /api/vagas` valida o perfil, mas `PUT /api/vagas/{id}` ainda não. Um
+ID inexistente pode resultar em erro de banco, em vez de resposta clara.
+
+**Concluído quando:** criar ou editar com perfil inexistente retorna `400`
+com “Perfil de vaga não encontrado”.
+
+#### 4. Caminhos codificados no servidor estático — crítica
+
+O servidor estático precisa decodificar/normalizar a URL antes de bloquear
+`backend/` e arquivos ocultos; caso contrário, caminhos codificados podem
+expor arquivos internos no site público.
+
+**Concluído quando:** variações codificadas de `backend/.env` e `.git/HEAD`
+respondem 404/403 sem entregar conteúdo.
+
+#### 5. Documentação da retomada IAAP — baixa prioridade
+
+Até o item 1 ser concluído, a documentação não deve afirmar que a fila retoma
+automaticamente trabalhos interrompidos por reinício da API.
 
 ### ~~1. Separar a API pública da administrativa de vagas~~ (concluído)
 

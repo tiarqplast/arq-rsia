@@ -1,7 +1,7 @@
 """Visibilidade pública versus administrativa de vagas (item 1 da
 PENDENCIAS_TECNICAS.md — GET /api/vagas e /api/vagas/{id})."""
 
-from app.models import CandidaturaHistorico
+from app.models import CandidaturaHistorico, PerfilVaga
 
 
 def test_listagem_sem_auth_so_mostra_publicada(client, criar_vaga):
@@ -98,10 +98,13 @@ def test_vaga_encerrada_nao_pode_ser_alterada(client, criar_vaga, criar_recrutad
     assert client.get(f"/api/vagas/{vaga.id}", headers=headers).json()["titulo"] == "Vaga encerrada"
 
 
-def test_criar_vaga_do_mesmo_perfil_reaproveita_pendentes_de_encerrada(
+def test_criar_vaga_do_mesmo_perfil_lista_e_reaproveita_somente_apos_confirmacao(
     client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
 ):
-    anterior = criar_vaga(titulo="Operador de Máquina", status="encerrada")
+    perfil = PerfilVaga(titulo="Operador de Máquina", area="Produção", descricao="Perfil")
+    db_session.add(perfil)
+    db_session.commit()
+    anterior = criar_vaga(titulo="Operador de Máquina", status="encerrada", perfil_vaga_id=perfil.id)
     pendente = criar_candidato()
     aprovado = criar_candidato()
     criar_candidatura(pendente, anterior, status="entrevista")
@@ -109,22 +112,30 @@ def test_criar_vaga_do_mesmo_perfil_reaproveita_pendentes_de_encerrada(
     recrutador = criar_recrutador()
 
     resposta = client.post("/api/vagas", json={
-        "titulo": "Operador de Máquina", "area": "Produção", "quantidade": 1,
+        "titulo": "Operador de Máquina", "perfil_vaga_id": perfil.id, "area": "Produção", "quantidade": 1,
         "descricao": "Nova abertura.", "requisitos_indispensaveis": "Disponibilidade.", "status": "rascunho",
     }, headers=token_recrutador(recrutador))
 
     assert resposta.status_code == 201
     nova = resposta.json()
-    assert nova["titulo"] == "Auxiliar de Produção (" + anterior.codigo + ")"
-    assert nova["candidatos_reaproveitados"] == 1
+    assert nova["titulo"] == "Operador de Máquina"
+    assert nova["candidatos_reaproveitados"] == 0
+    assert [c["candidato_id"] for c in nova["candidatos_reaproveitaveis"]] == [pendente.id]
+    candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
+    assert candidaturas == []
+    confirmado = client.post(f"/api/vagas/{nova['id']}/reaproveitar-candidatos", json={
+        "candidaturas_origem_ids": [nova["candidatos_reaproveitaveis"][0]["candidatura_origem_id"]]
+    }, headers=token_recrutador(recrutador))
+    assert confirmado.status_code == 200
+    assert confirmado.json()["candidatos_reaproveitados"] == 1
     candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
     assert [(c["candidato_id"], c["status"]) for c in candidaturas] == [(pendente.id, "inscritos")]
     historico = db_session.query(CandidaturaHistorico).filter_by(candidatura_id=candidaturas[0]["id"]).one()
     assert "Reaproveitado da vaga encerrada" in historico.observacao
 
 
-def test_clonar_vaga_encerrada_reaproveita_pendentes(
-    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+def test_clonar_vaga_encerrada_lista_e_reaproveita_somente_apos_confirmacao(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
 ):
     anterior = criar_vaga(titulo="Auxiliar de Produção", status="encerrada")
     pendente = criar_candidato()
@@ -137,7 +148,14 @@ def test_clonar_vaga_encerrada_reaproveita_pendentes(
 
     assert resposta.status_code == 201
     nova = resposta.json()
-    assert nova["candidatos_reaproveitados"] == 1
+    assert nova["candidatos_reaproveitados"] == 0
+    assert [c["candidato_id"] for c in nova["candidatos_reaproveitaveis"]] == [pendente.id]
+    candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
+    assert candidaturas == []
+    confirmado = client.post(f"/api/vagas/{nova['id']}/reaproveitar-candidatos", json={
+        "candidaturas_origem_ids": [nova["candidatos_reaproveitaveis"][0]["candidatura_origem_id"]]
+    }, headers=token_recrutador(recrutador))
+    assert confirmado.status_code == 200
     candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
     assert [(c["candidato_id"], c["status"]) for c in candidaturas] == [(pendente.id, "inscritos")]
 

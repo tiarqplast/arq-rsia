@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..auditoria import registrar_auditoria
 from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
 from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
 from ..security import exigir_permissao
@@ -101,6 +102,7 @@ def criar_entrevista(
         local_ou_link=(payload.local_ou_link or "").strip() or None,
     )
     db.add(entrevista)
+    registrar_auditoria(db, "agendou entrevista", "entrevista", None, f"Agendou entrevista para a candidatura #{candidatura.id} em {payload.data_hora.strftime('%d/%m/%Y às %H:%M')}.", _recrutador.nome)
     db.commit()
     db.refresh(entrevista)
 
@@ -138,6 +140,7 @@ def reagendar_entrevista(
     for campo, valor in dados.items():
         setattr(entrevista, campo, valor.strip() if isinstance(valor, str) else valor)
     entrevista.atualizado_em = datetime.utcnow()
+    registrar_auditoria(db, "reagendou entrevista", "entrevista", entrevista.id, f"Reagendou entrevista da candidatura #{candidatura.id}.", recrutador.nome)
     db.commit()
     db.refresh(entrevista)
     # Reagendamento também é parte relevante do processo seletivo. Mantemos
@@ -220,5 +223,7 @@ def atualizar_status_entrevista(
     else:
         db.commit()
 
+    registrar_auditoria(db, "atualizou entrevista", "entrevista", entrevista.id, f"Alterou o status da entrevista para {payload.status.replace('_', ' ')}.", recrutador.nome)
+    db.commit()
     db.refresh(entrevista)
     return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)

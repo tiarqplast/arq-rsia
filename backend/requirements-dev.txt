@@ -1,2 +1,7 @@
 -r requirements.txt
-pytest
+# Conjunto dedicado e compatível para o TestClient. As dependências de
+# produção continuam livres para atualização; a suíte fica reproduzível.
+pytest==8.3.5
+fastapi==0.115.12
+starlette==0.46.2
+httpx==0.28.1

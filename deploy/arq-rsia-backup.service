@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup diário do banco Arq RSIA
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=administrator
+WorkingDirectory=/home/administrator/arq-rsia/backend
+Environment=BACKUP_RETENCAO_DIAS=30
+ExecStart=/home/administrator/arq-rsia/backend/.venv/bin/python scripts/backup_postgres.py

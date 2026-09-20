@@ -19,6 +19,7 @@ JWT_EXP_MINUTES = int(os.getenv("JWT_EXP_MINUTES", "480"))
 # Dados demonstrativos só devem ser criados explicitamente. Isso permite
 # manter ambientes de teste vazios após uma limpeza de dados.
 SEED_DADOS_INICIAIS = os.getenv("SEED_DADOS_INICIAIS", "true").lower() in {"1", "true", "yes", "sim"}
+TESTING = os.getenv("TESTING", "false").lower() in {"1", "true", "yes", "sim"}
 
 # Origens (protocolo+host+porta) autorizadas a chamar a API via CORS — o
 # painel e o site de vagas (servidor_site.py) rodam numa porta diferente da

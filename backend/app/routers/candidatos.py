@@ -1,5 +1,6 @@
 import os
 import uuid
+from datetime import datetime
 from typing import Optional, Tuple
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -107,10 +108,13 @@ def cadastro(
     estado_civil: Optional[str] = Form(None),
     formacao: Optional[str] = Form(None),
     ultimo_cargo: Optional[str] = Form(None),
+    consentimento_privacidade: bool = Form(False),
     vaga_id: Optional[int] = Form(None),
     curriculo: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
 ):
+    if not consentimento_privacidade:
+        raise HTTPException(status_code=400, detail="É necessário aceitar a Política de Privacidade para enviar a candidatura.")
     # Sem login/senha: identifica o candidato pelo e-mail OU CPF já cadastrados
     # e reaproveita o registro (atualizando os dados e o currículo enviados)
     # em vez de bloquear uma segunda candidatura com 409 — a mesma pessoa pode
@@ -136,6 +140,8 @@ def cadastro(
             candidato.estado_civil = estado_civil
             candidato.formacao = formacao
             candidato.ultimo_cargo = ultimo_cargo
+            candidato.consentimento_privacidade_em = datetime.utcnow()
+            candidato.consentimento_privacidade_versao = "2026-09"
             db.commit()
         else:
             candidato = Candidato(
@@ -152,6 +158,8 @@ def cadastro(
                 estado_civil=estado_civil,
                 formacao=formacao,
                 ultimo_cargo=ultimo_cargo,
+                consentimento_privacidade_em=datetime.utcnow(),
+                consentimento_privacidade_versao="2026-09",
             )
             db.add(candidato)
             db.commit()

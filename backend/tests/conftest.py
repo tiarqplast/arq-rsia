@@ -31,6 +31,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_ARQUIVO_DB_IMPORTACAO}"
 os.environ["JWT_SECRET"] = "segredo-de-teste-nao-usar-em-producao"
 os.environ["JWT_EXP_MINUTES"] = "480"
 os.environ["SEED_DADOS_INICIAIS"] = "false"
+os.environ["TESTING"] = "true"
 os.environ["CORS_ALLOWED_ORIGINS"] = "http://testserver"
 # AD desligado nos testes: com esses três vazios, `_ad_configurado()` (em
 # ad_auth.py) retorna False e nenhuma tentativa de bind LDAP real acontece
@@ -51,6 +52,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models import Candidato, Candidatura, PerfilAcesso, Recrutador, Vaga
 from app.security import TELAS_ACESSO, criar_token, criar_token_candidato, hash_senha
+
 
 
 @pytest.fixture()
@@ -105,7 +107,6 @@ def client(db_session, monkeypatch, tmp_path):
 
     with TestClient(app) as test_client:
         yield test_client
-
     app.dependency_overrides.clear()
 
 

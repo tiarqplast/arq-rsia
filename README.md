@@ -9,14 +9,20 @@ puro no front-end.
 ## Ajustes recentes
 
 - Vagas encerradas não podem ser editadas.
-- Clones de vagas encerradas reaproveitam candidatos pendentes em `Inscritos`,
-  preservando o processo anterior.
+- Clones e vagas pelo mesmo perfil apresentam candidatos pendentes para
+  reaproveitamento assistido; a seleção é confirmada pelo recrutador e o
+  processo anterior é preservado.
 - A vaga possui vínculo permanente com Perfil de Vaga por ID; o perfil contém
   Área e preenche título, área, descrição e requisitos.
 - Tipo de contrato e modalidade foram separados (ex.: `PJ · Prazo determinado`).
 - O detalhe público mostra ambiente, contrato, turno e remuneração autorizada.
 - Currículos são visualizados/impressos pelo painel com autenticação.
 - A IAAP possui trabalhos registrados em `analises_iaap_jobs`.
+- Dashboard reúne indicadores de conversão, tempo por etapa e reprovações;
+  a trilha de eventos fica na tela própria de Auditoria.
+- Backup PostgreSQL diário validado, com retenção de 30 dias.
+- O cadastro público exige aceite versionado da Política de Privacidade;
+  data/hora e versão do consentimento são registradas no candidato.
 
 ## Estrutura do projeto
 
@@ -24,6 +30,8 @@ puro no front-end.
 arq-rsia/
   index.html                 # Painel do recrutador (SPA de arquivo único)
   vagas.html                 # Site público de vagas (candidatos)
+  politica-privacidade.html  # Política de Privacidade do cadastro público
+  MELHORIAS.md               # Melhorias planejadas e priorizadas
   servidor_site.py           # Servidor estático do site público/painel — bloqueia
                               # qualquer acesso a backend/ e a arquivos ocultos (.env
                               # etc.), ao contrário de um `python3 -m http.server` puro
@@ -38,6 +46,9 @@ arq-rsia/
     backups/                   # Backups pontuais do banco, feitos antes de operações
                                  # destrutivas (nunca versionado)
     tests/                      # Suíte pytest (ver "Testes automatizados" abaixo)
+    scripts/
+      testar.sh                # Executa testes em ambiente virtual isolado
+      backup_postgres.py       # Backup PostgreSQL com validação e retenção
     app/
       main.py                # App FastAPI, CORS, seed inicial
       config.py               # Leitura do .env (DB, JWT, AD, Ollama, CORS)
@@ -62,6 +73,7 @@ arq-rsia/
                                           # de aderência de currículo com IA
         entrevistas.py                   # Agenda de Entrevistas (agendar, reagendar,
                                            # marcar realizada/cancelada/não compareceu)
+        auditoria.py                      # Consulta da trilha de auditoria
 ```
 
 ## Como rodar localmente
@@ -80,6 +92,19 @@ uvicorn app.main:app --reload --port 8001
 altera colunas de tabelas já criadas. Qualquer mudança de schema em produção
 exige `ALTER TABLE`/`CREATE TABLE` manual no Postgres (com backup — `pg_dump`
 — antes de cada alteração).
+
+Para o reaproveitamento assistido de candidatos, aplique uma única vez na base
+existente:
+
+```sql
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS vaga_origem_id INTEGER REFERENCES vagas(id);
+CREATE INDEX IF NOT EXISTS ix_vagas_vaga_origem_id ON vagas (vaga_origem_id);
+```
+
+Ao criar uma vaga vinculada a um perfil, ou clonar uma vaga encerrada, o painel
+lista os candidatos ainda pendentes e exige seleção e confirmação explícitas.
+Somente então cria as novas candidaturas em `Inscritos`; a candidatura e o
+histórico da vaga anterior são preservados.
 
 Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
 banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
@@ -103,6 +128,11 @@ transições do Pipeline e a etapa "Analisados IAAP", candidatura/currículo/Ban
 de Talentos, expiração/invalidação de sessão, e a Agenda de Entrevistas
 (agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
 passado).
+
+Use `backend/scripts/testar.sh` para criar (uma única vez) um ambiente de
+testes separado e executar a suíte. Ele fixa versões compatíveis de
+FastAPI/Starlette/httpx em `requirements-dev.txt`, sem alterar as bibliotecas
+do serviço de produção.
 
 Front-end (arquivos estáticos, sem build) — **use `servidor_site.py`, não
 `python3 -m http.server` puro**, já que este último serviria também
@@ -140,6 +170,15 @@ CORS: `CORS_ALLOWED_ORIGINS` no `.env` — lista (separada por vírgula) das
 origens (protocolo+host+porta) autorizadas a chamar a API pelo navegador; sem
 isso, cai no padrão de desenvolvimento local (`localhost`/`127.0.0.1:8090`).
 Em produção está configurado com a origem real do painel/site de vagas.
+
+### Backup e restauração
+
+`backend/scripts/backup_postgres.py` gera dump PostgreSQL em formato custom,
+valida-o com `pg_restore --list` e mantém 30 dias em `backend/backups/`
+(diretório ignorado pelo Git). As unidades em `deploy/` agendam a rotina para
+02:15 diariamente. A restauração é manual e deve ser feita apenas em janela de
+manutenção: `pg_restore --clean --if-exists --no-owner -d <URL_DA_BASE>
+backend/backups/arq-rsia-AAAAMMDD-HHMMSS.dump`.
 
 ## Autenticação
 

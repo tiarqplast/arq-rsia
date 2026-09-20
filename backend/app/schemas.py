@@ -65,14 +65,34 @@ class VagaOut(VagaBase):
     atualizado_em: Optional[datetime] = None
     visualizacoes: int = 0
     total_candidatos: int = 0
-    # Retornado somente após criar/clonar uma vaga, para a interface informar
-    # quantos processos pendentes foram reaproveitados de vagas encerradas.
+    # Retornado somente após criar/clonar uma vaga. A seleção efetiva é uma
+    # ação separada e explícita do recrutador.
     candidatos_reaproveitados: int = 0
+    candidatos_reaproveitaveis: list[dict] = []
     quantidade_preenchida: int = 0
     quantidade_disponivel: int = 0
 
     class Config:
         from_attributes = True
+
+
+class CandidatoReaproveitavelOut(BaseModel):
+    candidatura_origem_id: int
+    candidato_id: int
+    nome: str
+    email: str
+    status_origem: str
+    vaga_origem_id: int
+    vaga_origem_titulo: str
+    vaga_origem_codigo: Optional[str] = None
+
+
+class ReaproveitarCandidaturasInput(BaseModel):
+    candidaturas_origem_ids: list[int]
+
+
+class ReaproveitamentoResultadoOut(BaseModel):
+    candidatos_reaproveitados: int
 
 
 class PerfilVagaBase(BaseModel):
@@ -210,6 +230,8 @@ class ProcessoSeletivoOut(BaseModel):
     status_atual: str
     historico: list[CandidaturaHistoricoOut] = []
     analise_aderencia_veredito: Optional[str] = None
+    # Estado persistido do trabalho IAAP ativo, quando existir.
+    analise_iaap_status: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
     observacao_analise: Optional[str] = None
 

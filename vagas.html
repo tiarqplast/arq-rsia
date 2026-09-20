@@ -588,7 +588,7 @@
         <div>
           <div class="auth-field">
             <label for="auth-signup-nome">Nome Completo *</label>
-            <input id="auth-signup-nome" type="text" required>
+            <input id="auth-signup-nome" type="text" autocomplete="name" required>
           </div>
           <div class="auth-row">
             <div class="auth-field">
@@ -611,21 +611,21 @@
           <div class="auth-row">
             <div class="auth-field">
               <label for="auth-signup-cpf">Seu CPF *</label>
-              <input id="auth-signup-cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" required>
+              <input id="auth-signup-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" required>
             </div>
             <div class="auth-field">
               <label for="auth-signup-nasc">Data de Nascimento *</label>
-              <input id="auth-signup-nasc" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" required>
+              <input id="auth-signup-nasc" type="text" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa" maxlength="10" required>
             </div>
           </div>
           <div class="auth-row">
             <div class="auth-field">
               <label for="auth-signup-tel">Telefone Celular *</label>
-              <input id="auth-signup-tel" type="text" inputmode="numeric" placeholder="(00) 00000-0000" maxlength="15" required>
+              <input id="auth-signup-tel" type="text" inputmode="numeric" autocomplete="tel" placeholder="(00) 00000-0000" maxlength="15" required>
             </div>
             <div class="auth-field">
               <label for="auth-signup-cep">CEP</label>
-              <input id="auth-signup-cep" type="text" inputmode="numeric" placeholder="00000-000" maxlength="9">
+              <input id="auth-signup-cep" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9">
               <small>Não sabe? <a href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Consultar nos Correios.</a></small>
             </div>
           </div>
@@ -662,11 +662,11 @@
         <div>
           <div class="auth-field">
             <label for="auth-signup-email">Seu e-mail *</label>
-            <input id="auth-signup-email" type="email" required>
+            <input id="auth-signup-email" type="email" autocomplete="email" required>
           </div>
           <div class="auth-field">
             <label for="auth-signup-email2">Repita seu e-mail *</label>
-            <input id="auth-signup-email2" type="email" required>
+            <input id="auth-signup-email2" type="email" autocomplete="email" required>
           </div>
           <div class="auth-row">
             <div class="auth-field">
@@ -715,11 +715,8 @@
         </div>
 
         <div class="auth-terms">
-          Ao clicar em Enviar candidatura, você aceita os seguintes itens e termos:
-          <ul>
-            <li>Uso de cookies e outras tecnologias semelhantes para melhorar a sua experiência em nossos serviços.</li>
-            <li>Política de privacidade e proteção de dados da Arqplast.</li>
-          </ul>
+          <label class="check-row"><input id="auth-signup-consentimento" type="checkbox" required> Li e concordo com a <a href="politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o tratamento dos meus dados para este processo seletivo.</label>
+          <small>Você pode solicitar informações, atualização ou exclusão dos seus dados pelos canais indicados na política.</small>
         </div>
 
         <button type="submit" class="btn btn--leaf auth-submit">Enviar candidatura</button>
@@ -1068,6 +1065,13 @@
   var nomeCurriculo = document.getElementById('auth-signup-curriculo-nome');
   inputCurriculo.addEventListener('change', function () {
     var arquivo = inputCurriculo.files[0];
+    if (arquivo && (!/\.(pdf|doc|docx)$/i.test(arquivo.name) || arquivo.size > 5 * 1024 * 1024)) {
+      inputCurriculo.value = '';
+      nomeCurriculo.textContent = 'Nenhum arquivo selecionado';
+      fileUploadCurriculo.classList.remove('has-file');
+      mostrarAuthMsg('Envie um currículo em PDF, DOC ou DOCX com até 5 MB.', 'erro');
+      return;
+    }
     nomeCurriculo.textContent = arquivo ? arquivo.name : 'Nenhum arquivo selecionado';
     fileUploadCurriculo.classList.toggle('has-file', !!arquivo);
   });
@@ -1138,6 +1142,14 @@
     var email = document.getElementById('auth-signup-email').value.trim();
     var email2 = document.getElementById('auth-signup-email2').value.trim();
     if (email !== email2) { mostrarAuthMsg('Os e-mails informados não conferem.', 'erro'); return false; }
+    var cpf = document.getElementById('auth-signup-cpf').value.replace(/\D/g, '');
+    var telefone = document.getElementById('auth-signup-tel').value.replace(/\D/g, '');
+    var nascimento = document.getElementById('auth-signup-nasc').value.trim();
+    var cep = document.getElementById('auth-signup-cep').value.replace(/\D/g, '');
+    if (cpf.length !== 11) { mostrarAuthMsg('Informe os 11 dígitos do CPF.', 'erro'); return false; }
+    if (telefone.length < 10 || telefone.length > 11) { mostrarAuthMsg('Informe um telefone celular válido.', 'erro'); return false; }
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(nascimento)) { mostrarAuthMsg('Informe a data de nascimento no formato dd/mm/aaaa.', 'erro'); return false; }
+    if (cep && cep.length !== 8) { mostrarAuthMsg('Informe os 8 dígitos do CEP ou deixe o campo em branco.', 'erro'); return false; }
 
     var fd = new FormData();
     fd.append('nome', document.getElementById('auth-signup-nome').value.trim());
@@ -1153,6 +1165,7 @@
     fd.append('estado_civil', document.getElementById('auth-signup-estado-civil').value);
     fd.append('formacao', document.getElementById('auth-signup-formacao').value);
     fd.append('ultimo_cargo', document.getElementById('auth-signup-ultimo-cargo').value.trim());
+    fd.append('consentimento_privacidade', document.getElementById('auth-signup-consentimento').checked ? 'true' : 'false');
     if (vagaId) fd.append('vaga_id', vagaId);
     var arquivo = document.getElementById('auth-signup-curriculo').files[0];
     if (arquivo) fd.append('curriculo', arquivo);

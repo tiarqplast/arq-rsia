@@ -3,9 +3,9 @@ import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import CORS_ALLOWED_ORIGINS, SEED_DADOS_INICIAIS
+from .config import CORS_ALLOWED_ORIGINS, SEED_DADOS_INICIAIS, TESTING
 from .database import Base, SessionLocal, engine
-from .routers import auth, candidaturas, candidatos, entrevistas, perfis_vaga, recrutadores, vagas
+from .routers import auditoria, auth, candidaturas, candidatos, entrevistas, perfis_vaga, recrutadores, vagas
 from .seed import seed_admin_ldap, seed_perfil_admin_if_empty, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
 
 Base.metadata.create_all(bind=engine)
@@ -20,6 +20,7 @@ app.add_middleware(
 )
 
 app.include_router(vagas.router)
+app.include_router(auditoria.router)
 app.include_router(perfis_vaga.router)
 app.include_router(auth.router)
 app.include_router(recrutadores.perfis_router)
@@ -38,6 +39,10 @@ def _trabalhador_iaap():
 
 @app.on_event("startup")
 def on_startup():
+    # As fixtures criam apenas os registros necessários em cada teste. Pular
+    # seeds e serviços de fundo evita I/O e hashes desnecessários no startup.
+    if TESTING:
+        return
     db = SessionLocal()
     try:
         seed_perfil_admin_if_empty(db)
@@ -48,4 +53,7 @@ def on_startup():
         seed_admin_ldap(db)
     finally:
         db.close()
+    # A fila é um processo de produção. Em testes ela não deve tocar o banco
+    # global nem competir com as sessões isoladas do TestClient.
+    candidaturas.recuperar_analises_iaap_interrompidas()
     threading.Thread(target=_trabalhador_iaap, name="fila-iaap", daemon=True).start()
