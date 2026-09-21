@@ -274,7 +274,11 @@ no Banco de Talentos caso o mesmo candidato apareça numa vaga futura. Um
 candidato em "Integração" não pode ser movido para "Reprovado" nem para
 "Banco de Talentos" — já passou por toda a aprovação e está se integrando na
 empresa. Mover um candidato para "Analisados" aceita uma observação opcional
-do recrutador (visível no histórico do candidato).
+do recrutador (visível no histórico do candidato). Ao mover de "Proposta"
+para "Aprovado", o painel também abre um diálogo para registrar uma observação
+opcional, vinculada à etapa "Proposta" no histórico. Nesse mesmo diálogo, o
+recrutador pode reprovar o candidato diretamente; nesse caso, o texto é
+obrigatório e fica registrado como motivo da reprovação.
 
 Cada mudança de etapa é registrada no histórico do candidato (visível na
 tela "Histórico", por candidatura) junto com quem alterou e, quando houver,

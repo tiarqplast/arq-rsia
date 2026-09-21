@@ -280,6 +280,9 @@ class CandidaturaUpdate(BaseModel):
     motivo_reprovacao: Optional[str] = None
     # Opcional quando status="analisados" (ver routers/candidaturas.py).
     observacao_analise: Optional[str] = None
+    # Opcional na transição proposta → aprovado; fica vinculada à etapa
+    # "Proposta" no histórico do candidato.
+    observacao_proposta: Optional[str] = None
     # Obrigatórios quando status="entrevista" (criam a primeira Entrevista da
     # candidatura junto com a transição — ver routers/candidaturas.py).
     entrevista_data_hora: Optional[datetime] = None
@@ -300,6 +303,9 @@ class CandidaturaOut(BaseModel):
     candidato_email: Optional[str] = None
     candidato_telefone: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
+    # Estado do trabalho IAAP ainda em execução. A listagem do Pipeline
+    # preenche este campo para que o indicador sobreviva a recargas da tela.
+    analise_iaap_status: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
     observacao_analise: Optional[str] = None
 

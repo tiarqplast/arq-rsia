@@ -230,6 +230,7 @@ def mock_ollama(monkeypatch):
         return StreamingResponse(gerador(), media_type="text/plain; charset=utf-8")
 
     monkeypatch.setattr(candidaturas_router, "gerar_stream_ollama", _fake_gerar_stream_ollama)
+    monkeypatch.setattr(candidaturas_router, "gerar_texto_ollama", lambda *args, **kwargs: texto_resposta["valor"])
     monkeypatch.setattr(candidaturas_router, "extrair_texto_curriculo", lambda caminho: "Texto de currículo fictício para teste.")
     return texto_resposta
 

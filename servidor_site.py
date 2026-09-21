@@ -7,6 +7,7 @@ enviados por candidatos, etc.), `.git/` e qualquer outro arquivo/pasta oculto
 (iniciado por ".") — nenhum desses deve ser acessível publicamente.
 """
 import http.server
+import http.client
 import os
 import posixpath
 import socketserver
@@ -16,6 +17,8 @@ from urllib.parse import unquote, urlsplit
 
 
 RAIZ_PUBLICA = Path(__file__).resolve().parent
+API_HOST = "127.0.0.1"
+API_PORTA = 8001
 _NOMES_SENSIVEIS = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519"}
 _EXTENSOES_SENSIVEIS = {".bak", ".db", ".dump", ".key", ".pem", ".sql", ".sqlite"}
 
@@ -50,6 +53,51 @@ def _caminho_publico(path: str) -> Path | None:
 
 
 class HandlerSeguro(http.server.SimpleHTTPRequestHandler):
+    """Arquivos públicos e proxy da API local.
+
+    O navegador conversa sempre com a mesma origem (porta 8090). O servidor
+    encaminha somente /api para o Uvicorn local (8001), portanto a porta da
+    API não precisa ficar exposta na rede e não há CORS/mixed content entre
+    painel HTTPS e API HTTP.
+    """
+
+    def _eh_api(self) -> bool:
+        caminho = urlsplit(self.path).path
+        return caminho == "/api" or caminho.startswith("/api/")
+
+    def _encaminhar_api(self) -> None:
+        tamanho = int(self.headers.get("Content-Length", "0"))
+        corpo = self.rfile.read(tamanho) if tamanho else None
+        cabecalhos = {
+            nome: valor
+            for nome, valor in self.headers.items()
+            if nome.lower() not in {"host", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"}
+        }
+        conexao = http.client.HTTPConnection(API_HOST, API_PORTA, timeout=120)
+        try:
+            conexao.request(self.command, self.path, body=corpo, headers=cabecalhos)
+            resposta = conexao.getresponse()
+            self.send_response(resposta.status, resposta.reason)
+            for nome, valor in resposta.getheaders():
+                if nome.lower() not in {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"}:
+                    self.send_header(nome, valor)
+            self.end_headers()
+            if self.command != "HEAD":
+                while trecho := resposta.read(64 * 1024):
+                    self.wfile.write(trecho)
+                    self.wfile.flush()
+        except OSError:
+            # Diferente de uma falha de rede no browser, isto chega como JSON
+            # ao painel e pode ser mostrado ao recrutador de forma clara.
+            self.send_response(502, "API indisponível")
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", "73")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(b'{"detail":"A API do sistema esta indisponivel. Contate o administrador."}')
+        finally:
+            conexao.close()
+
     def _permitido(self) -> bool:
         return _caminho_publico(self.path) is not None
 
@@ -65,16 +113,28 @@ class HandlerSeguro(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
+        if self._eh_api():
+            self._encaminhar_api()
+            return
         if not self._permitido():
             self.send_error(404, "Not Found")
             return
         super().do_GET()
 
     def do_HEAD(self):
+        if self._eh_api():
+            self._encaminhar_api()
+            return
         if not self._permitido():
             self.send_error(404, "Not Found")
             return
         super().do_HEAD()
+
+    def do_POST(self): self._encaminhar_api() if self._eh_api() else self.send_error(404, "Not Found")
+    def do_PUT(self): self._encaminhar_api() if self._eh_api() else self.send_error(404, "Not Found")
+    def do_DELETE(self): self._encaminhar_api() if self._eh_api() else self.send_error(404, "Not Found")
+    def do_PATCH(self): self._encaminhar_api() if self._eh_api() else self.send_error(404, "Not Found")
+    def do_OPTIONS(self): self._encaminhar_api() if self._eh_api() else self.send_error(404, "Not Found")
 
 
 class ServidorSeguro(socketserver.ThreadingMixIn, http.server.HTTPServer):

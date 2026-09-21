@@ -43,6 +43,28 @@ implantação da primeira camada de permissões por perfil.
 
 ### Problemas identificados na revisão de 2026-09-20
 
+#### ~~0. Pipeline não carrega candidatos — crítica~~ (concluído)
+
+**Ocorrência confirmada em 20/09/2026:** ao selecionar uma vaga no Pipeline,
+`GET /api/candidaturas?vaga_id=<id>` responde `500 Internal Server Error` e
+o painel mostra “Não foi possível carregar os candidatos desta vaga”.
+
+**Causa:** `listar_todas()` em `backend/app/routers/candidaturas.py` cria um
+`CandidaturaOut` e atribui `item.analise_iaap_status`. Porém,
+`CandidaturaOut` em `backend/app/schemas.py` não declara esse campo. O
+Pydantic rejeita a atribuição com:
+
+```
+ValueError: "CandidaturaOut" object has no field "analise_iaap_status"
+```
+
+O problema impede a listagem de qualquer vaga que tenha candidaturas (inclui
+a vaga 13, observada no log), antes de o Kanban ser renderizado.
+
+**Concluído em 2026-09-20:** `analise_iaap_status` foi adicionado ao schema
+`CandidaturaOut`; a rota voltou a responder `200` e ganhou teste de regressão
+com candidatura e análise IAAP ativa. A suíte do Pipeline passou integralmente.
+
 #### 1. Retomada de trabalhos IAAP após reinício da API — alta prioridade
 
 ~~Um trabalho com status `processando` no momento de um reinício não voltava
@@ -52,35 +74,74 @@ de iniciar o trabalhador IAAP.
 **Concluído em 2026-09-20:** trabalhos interrompidos retornam a `pendente` e
 são processados novamente, sem permanecer em `processando`.
 
-#### 2. Indicador IAAP ao recarregar o Pipeline — alta prioridade
+#### ~~2. Indicador IAAP ao recarregar o Pipeline — alta prioridade~~ (concluído)
 
 O selo “IAAP analisando…” existe apenas na memória do navegador. A análise
 continua na fila, mas outra aba ou uma recarga não exibe o trabalho ativo.
 
-**Concluído quando:** a API retorna o status ativo da análise na listagem de
-candidaturas e o Pipeline mostra o indicador em qualquer sessão.
+**Concluído em 2026-09-20:** a API retorna o status ativo na listagem de
+candidaturas e o Pipeline restaura o indicador em qualquer sessão.
 
-#### 3. Validação de `perfil_vaga_id` na edição — média prioridade
+#### ~~3. Validação de `perfil_vaga_id` na edição — média prioridade~~ (concluído)
 
 `POST /api/vagas` valida o perfil, mas `PUT /api/vagas/{id}` ainda não. Um
 ID inexistente pode resultar em erro de banco, em vez de resposta clara.
 
-**Concluído quando:** criar ou editar com perfil inexistente retorna `400`
-com “Perfil de vaga não encontrado”.
+**Concluído em 2026-09-20:** criar ou editar com perfil inexistente retorna
+`400` com “Perfil de vaga não encontrado”.
 
-#### 4. Caminhos codificados no servidor estático — crítica
+#### ~~4. Caminhos codificados no servidor estático — crítica~~ (concluído)
 
 O servidor estático precisa decodificar/normalizar a URL antes de bloquear
 `backend/` e arquivos ocultos; caso contrário, caminhos codificados podem
 expor arquivos internos no site público.
 
-**Concluído quando:** variações codificadas de `backend/.env` e `.git/HEAD`
-respondem 404/403 sem entregar conteúdo.
+**Concluído em 2026-09-20:** variações simples e duplamente codificadas de
+`backend/.env` e `.git/HEAD` respondem `404` sem entregar conteúdo.
 
-#### 5. Documentação da retomada IAAP — baixa prioridade
+#### ~~5. Documentação da retomada IAAP — baixa prioridade~~ (concluído)
 
-Até o item 1 ser concluído, a documentação não deve afirmar que a fila retoma
+O README agora corresponde ao comportamento implantado: a fila retoma
 automaticamente trabalhos interrompidos por reinício da API.
+
+### Auditoria completa dos fluxos — 2026-09-20
+
+Foram executados 82 testes automatizados: 76 passaram e 6 falharam. Pipeline,
+entrevistas, permissões, sessões, posições, vagas e reaproveitamento passaram.
+A base de produção não apresentou divergências de schema, contadores de vagas,
+status de candidaturas, entrevistas agendadas ou trabalhos IAAP ativos. API,
+site e backup diário estavam operacionais e sem erros recentes nos logs.
+
+#### A. Arquivos internos publicados pelo servidor estático — média/alta
+
+Embora `.env`, `.git`, `backend/`, backups e caminhos codificados estejam
+bloqueados, a raiz pública ainda entrega `README.md`,
+`PENDENCIAS_TECNICAS.md`, `servidor_site.py` e arquivos de `deploy/`. Esses
+arquivos revelam detalhes de arquitetura e operação. Restringir o servidor a
+uma lista explícita de páginas e recursos públicos.
+
+#### B. Site público chama diretamente a porta 8001 — média
+
+`vagas.html` usa `protocolo://host:8001/api`, enquanto o servidor do site já
+oferece o proxy de mesma origem em `/api`. O fluxo funciona hoje porque a API
+está exposta em `0.0.0.0:8001`, mas pode falhar com firewall ou HTTPS e mantém
+uma superfície de rede desnecessária. Migrar as duas bases da API no site
+público para `window.location.origin + '/api'` e, depois, vincular o Uvicorn a
+`127.0.0.1`.
+
+#### C. Seis testes automatizados desatualizados — média
+
+Quatro testes de candidatura não enviam o consentimento LGPD obrigatório e
+recebem corretamente `400`; o formulário real já envia o campo. Dois testes
+da IAAP tentam concatenar diretamente como bytes os textos produzidos pelo
+iterador do `StreamingResponse`, antes da codificação feita pela camada ASGI.
+Atualizar as fixtures/asserções para recuperar uma suíte integralmente verde.
+
+#### D. APIs de data obsoletas no backup — baixa
+
+O backup conclui e valida o dump normalmente, mas usa `datetime.utcnow()` e
+`datetime.utcfromtimestamp()`, que geram avisos de depreciação no Python 3.12.
+Migrar para objetos UTC com fuso antes da remoção futura dessas APIs.
 
 ### ~~1. Separar a API pública da administrativa de vagas~~ (concluído)
 
@@ -153,7 +214,9 @@ edição.
 
 ### ~~7. Criar testes automatizados de fluxo~~ (concluído)
 
-Suíte `pytest` em `backend/tests/` (74 testes, todos passando), com fixtures
+Suíte `pytest` em `backend/tests/` (82 testes coletados na revisão de
+2026-09-20; 76 passando e 6 aguardando atualização conforme a auditoria
+acima), com fixtures
 em `conftest.py` que isolam cada teste num banco SQLite temporário (nunca o
 Postgres de produção) e desligam/mockam AD e Ollama — nenhum teste depende de
 rede. Ver "Testes automatizados" no README para como rodar. Cobre os 6 tópicos

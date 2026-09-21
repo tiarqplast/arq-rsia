@@ -44,6 +44,28 @@ def test_resumo_do_pipeline_inclui_vaga_sem_candidaturas(client, criar_vaga, cri
     assert resumo["total_candidatos"] == 0
 
 
+def test_listagem_do_pipeline_inclui_status_de_analise_iaap_ativa(
+    client,
+    db_session,
+    criar_vaga,
+    criar_candidato,
+    criar_candidatura,
+    criar_recrutador,
+    token_recrutador,
+):
+    from app.models import AnaliseIAAPJob
+
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga())
+    db_session.add(AnaliseIAAPJob(candidatura_id=candidatura.id, status="pendente"))
+    db_session.commit()
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.get(f"/api/candidaturas?vaga_id={candidatura.vaga_id}", headers=headers)
+
+    assert resposta.status_code == 200
+    assert resposta.json()[0]["analise_iaap_status"] == "pendente"
+
+
 def test_nao_pode_pular_etapas(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga())
     headers = _headers_admin(criar_recrutador, token_recrutador)
@@ -203,6 +225,38 @@ def test_observacao_da_analise_aparece_no_historico(
     assert entrada_analisados["observacao"] == "Perfil aderente, seguir para as próximas etapas."
 
 
+def test_observacao_da_proposta_aparece_na_etapa_proposta_do_historico(
+    client,
+    db_session,
+    criar_vaga,
+    criar_candidato,
+    criar_candidatura,
+    criar_recrutador,
+    token_recrutador,
+):
+    from app.models import CandidaturaHistorico
+
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="proposta")
+    db_session.add(CandidaturaHistorico(candidatura_id=candidatura.id, status="proposta"))
+    db_session.commit()
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "aprovado", "observacao_proposta": "Proposta aceita; início acordado para 05/10."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    entrada_proposta = next(h for h in historico if h["status"] == "proposta")
+    assert entrada_proposta["observacao"] == "Proposta aceita; início acordado para 05/10."
+    entrada_aprovado = next(h for h in historico if h["status"] == "aprovado")
+    assert entrada_aprovado["observacao"] is None
+
+
 def test_nao_pode_ir_direto_de_inscritos_para_analisados_iaap(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     # "Analisados IAAP" só é preenchida automaticamente pela análise de
     # aderência — mover manualmente pra lá a partir de Inscritos é bloqueado.
@@ -217,18 +271,19 @@ def test_nao_pode_ir_direto_de_inscritos_para_analisados_iaap(client, criar_vaga
 def test_analisar_aderencia_move_para_analisados_iaap_e_salva_veredito(
     client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, mock_ollama
 ):
+    from app.routers.candidaturas import processar_proxima_analise_iaap
+
     candidato = criar_candidato(curriculo_arquivo="curriculo-fake.pdf", curriculo_nome_original="curriculo.pdf")
     candidatura = criar_candidatura(candidato, criar_vaga())
     headers = _headers_admin(criar_recrutador, token_recrutador)
 
     resposta = client.post(f"/api/candidaturas/{candidatura.id}/analisar-aderencia", headers=headers)
     assert resposta.status_code == 200
-    assert "aderente" in resposta.text.lower()
+    assert resposta.json()["status"] == "pendente"
+    assert processar_proxima_analise_iaap() is True
 
-    # A escrita acontece no callback ao_concluir, fora do ciclo de vida da
-    # requisição original (ver docstring de gerar_stream_ollama) — o
-    # TestClient já espera o gerador terminar antes de devolver a resposta,
-    # então a leitura seguinte já enxerga o resultado salvo.
+    # O trabalhador da fila persiste o resultado e move o candidato para a
+    # etapa automática; a listagem seguinte já deve refletir ambos.
     candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
     assert candidatura_atualizada[0]["status"] == "analisados_iaap"
     assert candidatura_atualizada[0]["analise_aderencia_veredito"] == "aderente"
@@ -253,17 +308,19 @@ def test_analise_ja_salva_nao_chama_ia_de_novo_sem_forcar(
     headers = _headers_admin(criar_recrutador, token_recrutador)
 
     client.post(f"/api/candidaturas/{candidatura.id}/analisar-aderencia", headers=headers)
+    assert candidaturas_router.processar_proxima_analise_iaap() is True
 
     chamadas = {"n": 0}
-    original = candidaturas_router.gerar_stream_ollama
+    original = candidaturas_router.gerar_texto_ollama
 
     def contando(*args, **kwargs):
         chamadas["n"] += 1
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(candidaturas_router, "gerar_stream_ollama", contando)
+    monkeypatch.setattr(candidaturas_router, "gerar_texto_ollama", contando)
 
     resposta = client.post(f"/api/candidaturas/{candidatura.id}/analisar-aderencia", headers=headers)
 
     assert resposta.status_code == 200
+    assert resposta.json()["status"] == "concluida"
     assert chamadas["n"] == 0  # usou o texto em cache, não chamou a IA de novo

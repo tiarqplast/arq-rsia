@@ -1486,6 +1486,23 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <dialog class="vf-dialog vf-compact-modal" id="observacao-proposta-dialog" aria-labelledby="observacaoPropostaTitle">
+        <div class="vf-compact-content">
+          <h2 id="observacaoPropostaTitle">Observação da proposta</h2>
+          <p>Registre uma observação sobre a proposta. O texto é opcional para aprovar e obrigatório para reprovar.</p>
+          <div class="field">
+            <label for="observacao-proposta-texto">Observação / motivo</label>
+            <textarea id="observacao-proposta-texto" placeholder="Ex.: Proposta aceita e início acordado; ou motivo pelo qual não seguirá com a contratação." rows="4"></textarea>
+          </div>
+          <p class="vf-field-error" id="observacao-proposta-erro" hidden>Informe o motivo para reprovar o candidato.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-observacao-proposta">Cancelar</button>
+          <button class="btn btn--danger" type="button" id="btn-reprovar-observacao-proposta">Reprovar candidato</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-observacao-proposta">Aprovar candidato</button>
+        </div>
+      </dialog>
+
       <dialog class="vf-dialog vf-compact-modal" id="agendar-entrevista-dialog" aria-labelledby="agendarEntrevistaTitle">
         <div class="vf-compact-content">
           <h2 id="agendarEntrevistaTitle">Agendar entrevista</h2>
@@ -1826,7 +1843,9 @@ Vale Transporte para Boituva</textarea>
 
 <script>
 (function () {
-  var API_BASE = window.location.protocol + '//' + window.location.hostname + ':8001/api';
+  // A API é encaminhada pelo servidor do site em /api. Assim, painel e API
+  // compartilham a origem, inclusive quando o painel é aberto por HTTPS.
+  var API_BASE = window.location.origin + '/api';
   var TOKEN_KEY = 'arq_rsia_recrutador_token';
   // Guarda a última tela/subtela aberta (por aba, não sobrevive a fechar o
   // navegador) para restaurar ao atualizar a página em vez de voltar sempre
@@ -2958,6 +2977,48 @@ Vale Transporte para Boituva</textarea>
     observacaoAnaliseCallback = null;
   });
 
+  // ---- Observação da proposta (opcional ao mover de "Proposta" para "Aprovado") ----
+  var observacaoPropostaDialog = document.getElementById('observacao-proposta-dialog');
+  var observacaoPropostaTexto = document.getElementById('observacao-proposta-texto');
+  var observacaoPropostaErro = document.getElementById('observacao-proposta-erro');
+  var observacaoPropostaAprovarCallback = null;
+  var observacaoPropostaReprovarCallback = null;
+
+  function pedirObservacaoProposta(aoAprovar, aoReprovar) {
+    observacaoPropostaTexto.value = '';
+    observacaoPropostaErro.hidden = true;
+    observacaoPropostaAprovarCallback = aoAprovar;
+    observacaoPropostaReprovarCallback = aoReprovar;
+    observacaoPropostaDialog.showModal();
+    observacaoPropostaTexto.focus();
+  }
+  document.getElementById('btn-confirmar-observacao-proposta').addEventListener('click', function () {
+    var observacao = observacaoPropostaTexto.value.trim();
+    var callback = observacaoPropostaAprovarCallback;
+    observacaoPropostaDialog.close();
+    observacaoPropostaAprovarCallback = null;
+    observacaoPropostaReprovarCallback = null;
+    if (callback) callback(observacao);
+  });
+  document.getElementById('btn-reprovar-observacao-proposta').addEventListener('click', function () {
+    var motivo = observacaoPropostaTexto.value.trim();
+    if (!motivo) {
+      observacaoPropostaErro.hidden = false;
+      observacaoPropostaTexto.focus();
+      return;
+    }
+    var callback = observacaoPropostaReprovarCallback;
+    observacaoPropostaDialog.close();
+    observacaoPropostaAprovarCallback = null;
+    observacaoPropostaReprovarCallback = null;
+    if (callback) callback(motivo);
+  });
+  document.getElementById('btn-cancelar-observacao-proposta').addEventListener('click', function () {
+    observacaoPropostaDialog.close();
+    observacaoPropostaAprovarCallback = null;
+    observacaoPropostaReprovarCallback = null;
+  });
+
   // ---- Agendar entrevista (obrigatório ao mover um candidato pro Pipeline "Entrevista") ----
   var agendarEntrevistaDialog = document.getElementById('agendar-entrevista-dialog');
   var agendarEntrevistaData = document.getElementById('agendar-entrevista-data');
@@ -3419,6 +3480,9 @@ Vale Transporte para Boituva</textarea>
     if (!evt.relatedTarget || !pipelineBoard.contains(evt.relatedTarget)) pipelinePararAutoScroll();
   });
   var pipelineCandidaturasCache = [];
+  // Evita que uma resposta mais lenta de uma vaga anteriormente selecionada
+  // substitua o quadro da vaga que o recrutador acabou de escolher.
+  var pipelineCarregamentoAtual = 0;
   // Estado visual transitório: existe somente enquanto o navegador mantém
   // a conexão do streaming aberta. A confirmação definitiva continua sendo
   // a análise salva pela API e a consequente mudança de etapa.
@@ -3426,8 +3490,16 @@ Vale Transporte para Boituva</textarea>
 
   function carregarPipelineVagas() {
     return apiFetch('/candidaturas/vagas-resumo')
-      .then(function (res) { return res.json(); })
+      .then(function (res) {
+        if (!res.ok) {
+          return res.json().catch(function () { return {}; }).then(function (dados) {
+            throw new Error(dados.detail || 'Não foi possível carregar as vagas do Pipeline.');
+          });
+        }
+        return res.json();
+      })
       .then(function (vagas) {
+        if (!Array.isArray(vagas)) throw new Error('A lista de vagas do Pipeline recebeu um formato inválido.');
         var selecaoAtual = pipelineVagaSelect.value || pipelineVagaAtual;
         pipelineVagaSelect.innerHTML = '<option value="">Selecione uma vaga</option>' +
           vagas.map(function (v) {
@@ -3455,6 +3527,10 @@ Vale Transporte para Boituva</textarea>
             : undefined;
           mostrarPipelineVazio(mensagem);
         }
+      })
+      .catch(function (err) {
+        mostrarPipelineVazio('Não foi possível carregar o Pipeline. Tente novamente em instantes.');
+        mostrarVagaToast(err.message || 'Não foi possível carregar o Pipeline.', 'error');
       });
   }
 
@@ -3479,15 +3555,35 @@ Vale Transporte para Boituva</textarea>
   });
 
   function carregarPipeline(vagaId) {
+    var carregamentoId = ++pipelineCarregamentoAtual;
+    pipelineEmpty.textContent = 'Carregando candidatos…';
+    pipelineEmpty.hidden = false;
+    pipelineBoard.hidden = true;
+    pipelineStats.hidden = true;
     return apiFetch('/candidaturas?vaga_id=' + encodeURIComponent(vagaId))
-      .then(function (res) { return res.json(); })
+      .then(function (res) {
+        if (!res.ok) {
+          return res.json().catch(function () { return {}; }).then(function (dados) {
+            throw new Error(dados.detail || 'Não foi possível carregar os candidatos desta vaga.');
+          });
+        }
+        return res.json();
+      })
       .then(function (candidaturas) {
+        if (carregamentoId !== pipelineCarregamentoAtual || String(vagaId) !== String(pipelineVagaAtual)) return;
+        if (!Array.isArray(candidaturas)) throw new Error('A lista de candidatos recebeu um formato inválido.');
         pipelineCandidaturasCache = candidaturas;
         renderizarPipelineStats(candidaturas);
         renderizarPipelineBoard(candidaturas);
         pipelineEmpty.hidden = true;
         pipelineBoard.hidden = false;
         pipelineStats.hidden = false;
+      })
+      .catch(function (err) {
+        if (carregamentoId !== pipelineCarregamentoAtual || String(vagaId) !== String(pipelineVagaAtual)) return;
+        pipelineCandidaturasCache = [];
+        mostrarPipelineVazio('Não foi possível carregar os candidatos desta vaga. Tente novamente em instantes.');
+        mostrarVagaToast(err.message || 'Não foi possível carregar os candidatos desta vaga.', 'error');
       });
   }
 
@@ -3601,6 +3697,14 @@ Vale Transporte para Boituva</textarea>
         if (novoStatus === 'analisados') {
           pedirObservacaoAnalise(function (observacao) {
             moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_analise: observacao });
+          });
+          return;
+        }
+        if (pipelineDragStatusOrigem === 'proposta' && novoStatus === 'aprovado') {
+          pedirObservacaoProposta(function (observacao) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_proposta: observacao });
+          }, function (motivo) {
+            moverCandidaturaPipeline(candidaturaId, 'reprovado', { motivo_reprovacao: motivo });
           });
           return;
         }

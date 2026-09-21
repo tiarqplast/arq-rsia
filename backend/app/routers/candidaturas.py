@@ -260,6 +260,10 @@ def atualizar_status_candidatura(
     if status_mudou and payload.status == "analisados":
         candidatura.observacao_analise = (payload.observacao_analise or "").strip() or None
 
+    observacao_proposta = None
+    if status_mudou and status_anterior == "proposta" and payload.status == "aprovado":
+        observacao_proposta = (payload.observacao_proposta or "").strip() or None
+
     if status_mudou and payload.status == "entrevista":
         entrevistador = (payload.entrevista_entrevistador or "").strip()
         modalidade = (payload.entrevista_modalidade or "").strip()
@@ -348,6 +352,10 @@ def atualizar_status_candidatura(
     db.commit()
     db.refresh(candidatura)
     if status_mudou:
+        # A nota é sobre a negociação/proposta, portanto complementa a etapa
+        # anterior em vez de aparecer como uma observação da aprovação.
+        if observacao_proposta:
+            anexar_observacao_etapa(db, candidatura.id, "proposta", observacao_proposta)
         observacao_historico = (
             candidatura.motivo_reprovacao if payload.status == "reprovado"
             else candidatura.observacao_analise if payload.status == "analisados"
