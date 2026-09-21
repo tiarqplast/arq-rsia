@@ -33,7 +33,11 @@ class _ClienteOllamaFalso:
 
 
 async def _ler_stream(resposta):
-    return b"".join([pedaco async for pedaco in resposta.body_iterator])
+    # Starlette aceita str no iterador e faz a codificação ao enviar pela
+    # rede. Aqui consumimos o iterador diretamente, então normalizamos como o
+    # servidor ASGI faria em produção.
+    pedacos = [pedaco async for pedaco in resposta.body_iterator]
+    return b"".join(p.encode("utf-8") if isinstance(p, str) else p for p in pedacos)
 
 
 def test_stream_salva_callback_somente_apos_sinal_de_conclusao(monkeypatch):

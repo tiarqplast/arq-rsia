@@ -207,7 +207,7 @@
 
   .page-head{flex:0 0 auto;margin-bottom:1.5rem;}
   #view-vagas-cadastro .page-head{margin-bottom:0.8rem;}
-  #subview-vaga-form,#subview-perfis-vaga{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #subview-vaga-form,#subview-perfis-vaga,#subview-banco-lista,#subview-importar-curriculo{flex:1;min-height:0;display:flex;flex-direction:column;}
   .page-head h1{display:flex;align-items:center;gap:0.5rem;font-size:1.4rem;}
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
@@ -259,6 +259,52 @@
   .indicador-lista strong{color:var(--ink-800);white-space:nowrap;}
   .indicador-vazio{font-size:.82rem!important;color:var(--ink-500);font-style:italic;}
   @media(max-width:760px){.indicadores-grid{grid-template-columns:1fr;}.funil-linha{grid-template-columns:82px 1fr 62px;}}
+
+  /* Dashboard compacto para notebooks: mantém métricas, filtros e os quatro
+     grupos de indicadores dentro da altura útil da janela, sem rolagem da
+     página. A largura mínima preserva o comportamento empilhado dos celulares. */
+  @media (min-width:821px) and (max-height:900px){
+    .app-main--dashboard{padding:.7rem 1rem;overflow:hidden;}
+    .app-main--dashboard #view-dashboard{overflow:hidden;}
+    #view-dashboard .page-head{margin-bottom:.45rem;}
+    #view-dashboard .page-head h1{font-size:1.12rem;line-height:1.1;}
+    #view-dashboard .page-head p{margin-top:.12rem;font-size:.68rem;line-height:1.1;}
+
+    #view-dashboard .stat-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem;flex:0 0 auto;}
+    #view-dashboard .stat-tile{min-width:0;padding:.55rem .65rem;gap:.08rem;}
+    #view-dashboard .stat-tile__label{font-size:clamp(.58rem,1.2vh,.68rem);line-height:1.05;min-height:2.1em;}
+    #view-dashboard .stat-tile__value{font-size:clamp(1.1rem,2.7vh,1.45rem);line-height:1;}
+
+    #view-dashboard .dash-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:.4rem;margin-top:.5rem;padding:.48rem .6rem;flex:0 0 auto;}
+    #view-dashboard .dash-filters .field{min-width:0;gap:.12rem;}
+    #view-dashboard .dash-filters label{font-size:.58rem;line-height:1;}
+    #view-dashboard .dash-filters input,#view-dashboard .dash-filters select{width:100%;height:27px;padding:.2rem .4rem;font-size:.7rem;}
+    #view-dashboard .dash-filters__action{align-self:end;}
+    #view-dashboard .dash-filters__action label{display:none;}
+    #view-dashboard #btn-aplicar-indicadores{height:27px;padding:0 .7rem;font-size:.7rem;transform:none;}
+
+    #view-dashboard .indicadores-grid{flex:1;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:.5rem;margin-top:.5rem;padding-bottom:0;}
+    #view-dashboard .indicador-card{min-width:0;min-height:0;padding:.65rem;overflow:hidden;}
+    #view-dashboard .indicador-card h2{font-size:clamp(.72rem,1.55vh,.86rem);line-height:1.1;margin:0 0 clamp(.28rem,.7vh,.45rem);}
+    #view-dashboard .indicador-card p{font-size:clamp(.58rem,1.15vh,.68rem);line-height:1.15;margin:-.15rem 0 clamp(.25rem,.6vh,.4rem);}
+    #view-dashboard .funil-linha{grid-template-columns:minmax(56px,72px) minmax(16px,1fr) minmax(45px,58px);gap:.28rem;margin:clamp(.18rem,.55vh,.35rem) 0;font-size:clamp(.56rem,1.15vh,.68rem);line-height:1.05;}
+    #view-dashboard .funil-barra{height:6px;}
+    #view-dashboard .funil-linha strong{font-size:clamp(.54rem,1.05vh,.64rem);}
+    #view-dashboard .indicador-lista{gap:clamp(.12rem,.4vh,.25rem);}
+    #view-dashboard .indicador-lista li{gap:.35rem;padding-bottom:clamp(.12rem,.4vh,.25rem);font-size:clamp(.56rem,1.15vh,.68rem);line-height:1.1;}
+    #view-dashboard .indicador-vazio{font-size:.65rem!important;}
+  }
+
+  /* Em notebooks estreitos, recolhe visualmente a barra lateral somente
+     enquanto o modo compacto estiver ativo, sem sobrescrever a preferência
+     gravada pelo usuário para janelas maiores. */
+  @media (min-width:821px) and (max-width:1100px) and (max-height:900px){
+    .dashboard--dashboard-view .app-sidebar{flex-basis:64px;width:64px;}
+    .dashboard--dashboard-view .app-sidebar .app-nav-toggle{justify-content:center;padding-left:0;padding-right:0;}
+    .dashboard--dashboard-view .app-sidebar .app-nav__item{justify-content:center;padding-left:0;padding-right:0;}
+    .dashboard--dashboard-view .app-sidebar .app-nav__subitem{padding-left:0;}
+    .dashboard--dashboard-view .app-sidebar .app-nav__subitem::before,.dashboard--dashboard-view .app-sidebar .app-nav__label,.dashboard--dashboard-view .app-sidebar .app-nav-toggle__label,.dashboard--dashboard-view .app-sidebar .app-sidebar__footer{display:none;}
+  }
 
   .vaga-row{display:flex;align-items:flex-start;gap:0.9rem;padding:1rem 1.4rem;border-bottom:1px solid var(--line-soft);}
   .vaga-row:last-child{border-bottom:none;}
@@ -699,6 +745,25 @@
   .talent-filters__field--busca{flex:1 1 220px;min-width:200px;}
   .talent-filters__field--busca input{width:100%;}
   .talent-filters__field--idade input{min-width:90px;max-width:100px;}
+  .import-layout{display:grid;grid-template-columns:minmax(260px,.72fr) minmax(0,1.55fr);gap:1.25rem;min-height:0;flex:1;}
+  .import-upload-card,.import-review-card{padding:1.35rem;min-height:0;overflow-y:auto;}
+  .import-upload-card h2,.import-review-card h2{font-size:1.05rem;margin-bottom:.35rem;}
+  .import-intro{font-size:.84rem;color:var(--ink-500);line-height:1.5;margin-bottom:1rem;}
+  .import-dropzone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.65rem;padding:1.5rem 1rem;border:1.5px dashed rgba(11,82,148,.35);border-radius:12px;background:rgba(59,130,246,.04);cursor:pointer;}
+  .import-dropzone:hover,.import-dropzone:focus-within{border-color:var(--brand-700);background:rgba(59,130,246,.08);}
+  .import-dropzone svg{color:var(--brand-700);}
+  .import-dropzone strong{font-size:.9rem;color:var(--ink-800);}
+  .import-dropzone span{font-size:.76rem;color:var(--ink-500);word-break:break-word;}
+  .import-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+  .import-upload-card .btn{width:100%;justify-content:center;margin-top:1rem;}
+  .import-security-note{margin-top:1rem;padding:.75rem;border-radius:8px;background:var(--line-soft);font-size:.75rem;color:var(--ink-500);line-height:1.45;}
+  .import-review-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem;padding-bottom:.8rem;border-bottom:1px solid var(--line-soft);}
+  .import-review-head p{font-size:.78rem;color:var(--ink-500);margin-top:.2rem;}
+  .import-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .8rem;}
+  .import-review-grid .field--full{grid-column:1/-1;}
+  .import-origin-check{display:flex;align-items:flex-start;gap:.55rem;font-size:.8rem;line-height:1.4;color:var(--ink-700);margin:.25rem 0 1rem;}
+  .import-origin-check input{width:auto;margin-top:.15rem;accent-color:var(--brand-700);}
+  @media(max-width:980px){.import-layout{grid-template-columns:1fr;overflow-y:auto;}.import-upload-card,.import-review-card{overflow:visible}.import-review-grid{grid-template-columns:1fr}.import-review-grid .field--full{grid-column:auto;}}
   .vaga-row__actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem;flex:0 0 auto;justify-content:flex-end;}
   .vaga-row__stats{display:flex;gap:0.5rem;}
   .vaga-row__stat{display:inline-flex;align-items:center;gap:0.35rem;padding:0.3rem 0.65rem;border-radius:999px;font-size:0.78rem;font-weight:700;white-space:nowrap;}
@@ -833,9 +898,13 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg>
             <span class="app-nav__label">Agenda de Entrevistas</span>
           </button>
-          <button type="button" class="app-nav__item" data-nav="banco-talentos">
+          <button type="button" class="app-nav__item" data-nav="banco-talentos" data-subview-banco="lista">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg>
             <span class="app-nav__label">Banco de Talentos</span>
+          </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="banco-talentos" data-subview-banco="importar" data-requer-edicao="banco_talentos">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg>
+            <span class="app-nav__label">Importar Currículo</span>
           </button>
           <button type="button" class="app-nav__item" data-nav="auditoria">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-list"/></svg>
@@ -1346,7 +1415,39 @@ Vale Transporte para Boituva</textarea>
             <p id="candidato-detalhe-criado-em">—</p>
           </section>
         </div>
-        <div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-fechar-candidato-detalhe-2">Fechar</button></div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-fechar-candidato-detalhe-2">Fechar</button>
+          <button class="btn btn--primary" type="button" id="btn-editar-candidato">Editar cadastro</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog" id="editar-candidato-dialog" aria-labelledby="editarCandidatoTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="editarCandidatoTitle">Editar candidato</h2><p class="vf-modal-subtitle">Complete ou corrija os dados cadastrados no Banco de Talentos.</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-editar-candidato" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <form id="editar-candidato-form" class="vf-preview-content">
+          <div id="editar-candidato-erro" class="form-error" hidden></div>
+          <div class="import-review-grid">
+            <div class="field field--full"><label for="editar-candidato-nome">Nome completo *</label><input id="editar-candidato-nome" name="nome" required autocomplete="name"></div>
+            <div class="field"><label for="editar-candidato-email">E-mail *</label><input id="editar-candidato-email" name="email" type="email" required autocomplete="email"></div>
+            <div class="field"><label for="editar-candidato-cpf">CPF *</label><input id="editar-candidato-cpf" name="cpf" required maxlength="14"></div>
+            <div class="field"><label for="editar-candidato-genero">Gênero</label><select id="editar-candidato-genero" name="genero"><option value="">Selecione</option><option>Não Identificado</option><option>Feminino</option><option>Masculino</option><option>Prefiro não informar</option></select></div>
+            <div class="field"><label for="editar-candidato-pais">País de origem</label><input id="editar-candidato-pais" name="pais"></div>
+            <div class="field"><label for="editar-candidato-nascimento">Data de nascimento</label><input id="editar-candidato-nascimento" name="nascimento" maxlength="10" placeholder="dd/mm/aaaa"></div>
+            <div class="field"><label for="editar-candidato-telefone">Telefone celular</label><input id="editar-candidato-telefone" name="telefone" maxlength="20"></div>
+            <div class="field"><label for="editar-candidato-cep">CEP</label><input id="editar-candidato-cep" name="cep" maxlength="9"></div>
+            <div class="field"><label for="editar-candidato-estado">Estado (UF)</label><input id="editar-candidato-estado" name="estado" maxlength="2"></div>
+            <div class="field"><label for="editar-candidato-cidade">Cidade</label><input id="editar-candidato-cidade" name="cidade"></div>
+            <div class="field"><label for="editar-candidato-estado-civil">Estado civil</label><select id="editar-candidato-estado-civil" name="estado_civil"><option value="">Selecione</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União estável</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>Prefiro não informar</option></select></div>
+            <div class="field"><label for="editar-candidato-formacao">Formação</label><select id="editar-candidato-formacao" name="formacao"><option value="">Selecione</option><option>Ensino Fundamental</option><option>Ensino Médio</option><option>Ensino Técnico</option><option>Ensino Superior incompleto</option><option>Ensino Superior completo</option><option>Pós-graduação</option><option>Mestrado</option><option>Doutorado</option></select></div>
+            <div class="field field--full"><label for="editar-candidato-ultimo-cargo">Último cargo</label><input id="editar-candidato-ultimo-cargo" name="ultimo_cargo"></div>
+          </div>
+        </form>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-editar-candidato">Cancelar</button>
+          <button class="btn btn--primary" type="submit" form="editar-candidato-form" id="btn-salvar-editar-candidato">Salvar alterações</button>
+        </div>
       </dialog>
 
       <dialog class="vf-dialog" id="candidato-historico-dialog" aria-labelledby="candidatoHistoricoTitle">
@@ -1595,11 +1696,12 @@ Vale Transporte para Boituva</textarea>
       </div>
 
       <div id="view-banco-talentos" hidden>
-        <div class="page-head">
-          <h1>Banco de Talentos<span class="dot"></span></h1>
-          <p>Todos os candidatos já cadastrados pelo site de vagas.</p>
-        </div>
-        <div class="card list-card" style="padding:0;">
+        <div id="subview-banco-lista">
+          <div class="page-head">
+            <h1>Banco de Talentos<span class="dot"></span></h1>
+            <p>Candidatos cadastrados pelo site de vagas ou importados pela equipe de recrutamento.</p>
+          </div>
+          <div class="card list-card" style="padding:0;">
           <div class="list-head" style="padding:1.1rem 1.4rem 0.8rem;">
             <h2>Candidatos cadastrados</h2>
           </div>
@@ -1637,7 +1739,7 @@ Vale Transporte para Boituva</textarea>
               <input type="number" id="banco-talentos-filtro-idade-max" min="0" max="120" placeholder="Ex.: 40">
             </div>
           </div>
-          <div class="talent-table-wrap" id="banco-talentos-wrap">
+            <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
               <colgroup>
                 <col style="width:4%;"><col style="width:13%;"><col style="width:5%;">
@@ -1659,6 +1761,58 @@ Vale Transporte para Boituva</textarea>
               </thead>
               <tbody id="banco-talentos-tbody"></tbody>
             </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="subview-importar-curriculo" hidden>
+          <div class="page-head">
+            <h1>Importar Currículo<span class="dot"></span></h1>
+            <p>A IAAP extrai os dados do arquivo para revisão antes de incluir o candidato no Banco de Talentos.</p>
+          </div>
+          <div class="import-layout">
+            <section class="card import-upload-card">
+              <h2>1. Selecione o currículo</h2>
+              <p class="import-intro">Envie um PDF ou DOCX com texto selecionável. O arquivo só será armazenado quando você confirmar o cadastro.</p>
+              <label class="import-dropzone" for="importar-curriculo-arquivo">
+                <svg width="34" height="34" aria-hidden="true"><use href="#i-download"/></svg>
+                <strong>Escolher currículo</strong>
+                <span id="importar-curriculo-nome">Nenhum arquivo selecionado</span>
+                <input id="importar-curriculo-arquivo" type="file" accept=".pdf,.docx">
+              </label>
+              <button type="button" class="btn btn--primary" id="btn-analisar-curriculo-iaap">Analisar com IAAP</button>
+              <div id="importar-curriculo-erro" class="form-error" hidden></div>
+              <p class="import-security-note"><strong>Revisão obrigatória:</strong> a IAAP pode interpretar algum dado incorretamente. Confira todos os campos antes de salvar.</p>
+            </section>
+
+            <section class="card import-review-card" id="importar-curriculo-revisao" hidden>
+              <div class="import-review-head">
+                <div><h2>2. Revise o cadastro</h2><p>Campos obrigatórios que não estiverem no currículo devem ser preenchidos manualmente.</p></div>
+                <span class="badge">Pré-preenchido pela IAAP</span>
+              </div>
+              <form id="importar-curriculo-form">
+                <div class="import-review-grid">
+                  <div class="field field--full"><label for="importar-nome">Nome completo *</label><input id="importar-nome" name="nome" required autocomplete="name"></div>
+                  <div class="field"><label for="importar-email">E-mail *</label><input id="importar-email" name="email" type="email" required autocomplete="email"></div>
+                  <div class="field"><label for="importar-cpf">CPF *</label><input id="importar-cpf" name="cpf" required maxlength="14" placeholder="000.000.000-00"></div>
+                  <div class="field"><label for="importar-genero">Gênero</label><select id="importar-genero" name="genero"><option value="">Selecione</option><option>Não Identificado</option><option>Feminino</option><option>Masculino</option><option>Prefiro não informar</option></select></div>
+                  <div class="field"><label for="importar-pais">País de origem</label><input id="importar-pais" name="pais"></div>
+                  <div class="field"><label for="importar-nascimento">Data de nascimento</label><input id="importar-nascimento" name="nascimento" maxlength="10" placeholder="dd/mm/aaaa"></div>
+                  <div class="field"><label for="importar-telefone">Telefone celular</label><input id="importar-telefone" name="telefone" maxlength="20"></div>
+                  <div class="field"><label for="importar-cep">CEP</label><input id="importar-cep" name="cep" maxlength="9" placeholder="00000-000"></div>
+                  <div class="field"><label for="importar-estado">Estado (UF)</label><input id="importar-estado" name="estado" maxlength="2" placeholder="SP"></div>
+                  <div class="field"><label for="importar-cidade">Cidade</label><input id="importar-cidade" name="cidade"></div>
+                  <div class="field"><label for="importar-estado-civil">Estado civil</label><select id="importar-estado-civil" name="estado_civil"><option value="">Selecione</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União estável</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>Prefiro não informar</option></select></div>
+                  <div class="field"><label for="importar-formacao">Formação</label><select id="importar-formacao" name="formacao"><option value="">Selecione</option><option>Ensino Fundamental</option><option>Ensino Médio</option><option>Ensino Técnico</option><option>Ensino Superior incompleto</option><option>Ensino Superior completo</option><option>Pós-graduação</option><option>Mestrado</option><option>Doutorado</option></select></div>
+                  <div class="field field--full"><label for="importar-ultimo-cargo">Último cargo</label><input id="importar-ultimo-cargo" name="ultimo_cargo"></div>
+                </div>
+                <label class="import-origin-check"><input type="checkbox" id="importar-origem-autorizada" required> Confirmo que este currículo foi recebido por um canal autorizado e pode ser tratado para fins de recrutamento.</label>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn--primary" id="btn-confirmar-importacao">Confirmar e cadastrar</button>
+                  <button type="button" class="btn btn--ghost" id="btn-limpar-importacao">Limpar</button>
+                </div>
+              </form>
+            </section>
           </div>
         </div>
       </div>
@@ -1870,7 +2024,7 @@ Vale Transporte para Boituva</textarea>
     options.headers = Object.assign({}, options.headers, {
       'Authorization': 'Bearer ' + getToken()
     });
-    if (options.body && !(options.headers['Content-Type'])) {
+    if (options.body && !(options.body instanceof FormData) && !(options.headers['Content-Type'])) {
       options.headers['Content-Type'] = 'application/json';
     }
     return fetch(API_BASE + path, options).then(function (res) {
@@ -1917,6 +2071,7 @@ Vale Transporte para Boituva</textarea>
     var editaPerfisVaga = podeEditarTela('perfis_vaga');
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-perfil'), !editaPerfisVaga);
     document.getElementById('btn-gerar-descricao-ia').hidden = !editaPerfisVaga;
+    document.getElementById('btn-analisar-curriculo-iaap').hidden = !podeEditarTela('banco_talentos');
   }
   var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
 
@@ -1943,7 +2098,10 @@ Vale Transporte para Boituva</textarea>
   });
 
   function mostrarView(nome, subview) {
-    subview = subview || 'form';
+    subview = subview || (nome === 'banco-talentos' ? 'lista' : 'form');
+    if (nome === 'banco-talentos' && subview === 'importar' && !podeEditarTela('banco_talentos')) subview = 'lista';
+    dashboard.classList.toggle('dashboard--dashboard-view', nome === 'dashboard');
+    document.querySelector('.app-main').classList.toggle('app-main--dashboard', nome === 'dashboard');
     document.getElementById('view-dashboard').hidden = nome !== 'dashboard';
     document.getElementById('view-vagas-cadastro').hidden = nome !== 'vagas-cadastro';
     document.getElementById('view-vagas-lista').hidden = nome !== 'vagas-lista';
@@ -1957,12 +2115,16 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('subview-perfis-vaga').hidden = subview !== 'perfis';
       if (subview === 'perfis') carregarPerfisVaga();
     }
+    if (nome === 'banco-talentos') {
+      document.getElementById('subview-banco-lista').hidden = subview !== 'lista';
+      document.getElementById('subview-importar-curriculo').hidden = subview !== 'importar';
+      if (subview === 'lista') carregarBancoTalentos();
+    }
     if (nome === 'pipeline') carregarPipelineVagas();
-    if (nome === 'banco-talentos') carregarBancoTalentos();
     if (nome === 'agenda-entrevistas') carregarAgendaEntrevistas();
     if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
-      var itemSubview = item.getAttribute('data-subview-cadastro');
+      var itemSubview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
       var ativo = item.getAttribute('data-nav') === nome && (itemSubview === null || itemSubview === subview);
       item.classList.toggle('app-nav__item--active', ativo);
     });
@@ -1973,7 +2135,7 @@ Vale Transporte para Boituva</textarea>
 
   document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
     item.addEventListener('click', function () {
-      mostrarView(item.getAttribute('data-nav'), item.getAttribute('data-subview-cadastro'));
+      mostrarView(item.getAttribute('data-nav'), item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco'));
     });
   });
 
@@ -2088,10 +2250,14 @@ Vale Transporte para Boituva</textarea>
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
-      var subview = item.getAttribute('data-subview-cadastro');
+      var subview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
         (tela === 'vagas-lista' ? 'vagas' : tela === 'auditoria' ? 'dashboard' : tela.replace(/-/g, '_'));
-      if (tela !== 'recrutadores') item.hidden = !['visualizar', 'editar'].includes(permissoesAtuais[chave]);
+      if (tela !== 'recrutadores') {
+        var temAcesso = ['visualizar', 'editar'].includes(permissoesAtuais[chave]);
+        if (item.getAttribute('data-requer-edicao')) temAcesso = permissoesAtuais[chave] === 'editar';
+        item.hidden = !temAcesso;
+      }
     });
 
     var viewRestaurada = null;
@@ -4243,6 +4409,150 @@ Vale Transporte para Boituva</textarea>
   });
 
   // ---- Banco de Talentos ----
+  var importarCurriculoArquivo = document.getElementById('importar-curriculo-arquivo');
+  var importarCurriculoNome = document.getElementById('importar-curriculo-nome');
+  var importarCurriculoErro = document.getElementById('importar-curriculo-erro');
+  var importarCurriculoRevisao = document.getElementById('importar-curriculo-revisao');
+  var importarCurriculoForm = document.getElementById('importar-curriculo-form');
+  var btnAnalisarCurriculo = document.getElementById('btn-analisar-curriculo-iaap');
+  var btnConfirmarImportacao = document.getElementById('btn-confirmar-importacao');
+
+  function mostrarErroImportacao(mensagem) {
+    importarCurriculoErro.textContent = mensagem;
+    importarCurriculoErro.hidden = !mensagem;
+  }
+
+  function limparImportacao() {
+    importarCurriculoForm.reset();
+    importarCurriculoArquivo.value = '';
+    importarCurriculoNome.textContent = 'Nenhum arquivo selecionado';
+    importarCurriculoRevisao.hidden = true;
+    mostrarErroImportacao('');
+  }
+
+  function obterJsonDaIAAP(texto) {
+    var limpo = texto.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/i, '').trim();
+    var inicio = limpo.indexOf('{');
+    var fim = limpo.lastIndexOf('}');
+    if (inicio === -1 || fim <= inicio) throw new Error('A IAAP não devolveu dados estruturados. Tente analisar novamente.');
+    try { return JSON.parse(limpo.slice(inicio, fim + 1)); }
+    catch (e) { throw new Error('Não foi possível interpretar a resposta da IAAP. Tente analisar novamente.'); }
+  }
+
+  function normalizarNomeCadastro(nome) {
+    var particulas = ['da', 'das', 'de', 'do', 'dos', 'e'];
+    return String(nome || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR').split(' ').map(function (palavra, indice) {
+      if (indice > 0 && particulas.indexOf(palavra) !== -1) return palavra;
+      return palavra.replace(/(^|[-'])([a-zà-öø-ÿ])/g, function (_, separador, letra) {
+        return separador + letra.toLocaleUpperCase('pt-BR');
+      });
+    }).join(' ');
+  }
+
+  function preencherCampoImportacao(nome, valor) {
+    var campo = document.querySelector('#importar-curriculo-form [name="' + nome + '"]');
+    if (!campo) return;
+    valor = valor == null ? '' : String(valor).trim();
+    if (nome === 'nome') valor = normalizarNomeCadastro(valor);
+    if (campo.tagName === 'SELECT' && valor) {
+      var correspondente = Array.prototype.find.call(campo.options, function (opcao) {
+        return opcao.value.toLocaleLowerCase('pt-BR') === valor.toLocaleLowerCase('pt-BR');
+      });
+      campo.value = correspondente ? correspondente.value : '';
+    } else {
+      campo.value = valor;
+    }
+  }
+
+  importarCurriculoArquivo.addEventListener('change', function () {
+    var arquivo = importarCurriculoArquivo.files[0];
+    importarCurriculoNome.textContent = arquivo ? arquivo.name : 'Nenhum arquivo selecionado';
+    importarCurriculoRevisao.hidden = true;
+    importarCurriculoForm.reset();
+    mostrarErroImportacao('');
+  });
+
+  document.getElementById('importar-nome').addEventListener('blur', function () {
+    this.value = normalizarNomeCadastro(this.value);
+  });
+
+  btnAnalisarCurriculo.addEventListener('click', function () {
+    var arquivo = importarCurriculoArquivo.files[0];
+    if (!arquivo) { mostrarErroImportacao('Selecione um currículo em PDF ou DOCX.'); return; }
+    if (arquivo.size > 5 * 1024 * 1024) { mostrarErroImportacao('O currículo deve ter no máximo 5 MB.'); return; }
+
+    mostrarErroImportacao('');
+    importarCurriculoRevisao.hidden = true;
+    var dadosEnvio = new FormData();
+    dadosEnvio.append('curriculo', arquivo);
+    var textoOriginal = btnAnalisarCurriculo.textContent;
+    btnAnalisarCurriculo.disabled = true;
+    btnAnalisarCurriculo.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>IAAP analisando…';
+
+    apiFetch('/candidatos/importar-curriculo/analisar', { method: 'POST', body: dadosEnvio })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível analisar o currículo.'); });
+        var leitor = res.body.getReader();
+        var decodificador = new TextDecoder('utf-8');
+        var resposta = '';
+        function ler() {
+          return leitor.read().then(function (parte) {
+            if (parte.done) { resposta += decodificador.decode(); return resposta; }
+            resposta += decodificador.decode(parte.value, { stream: true });
+            return ler();
+          });
+        }
+        return ler();
+      })
+      .then(function (texto) {
+        var dados = obterJsonDaIAAP(texto);
+        ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo'].forEach(function (campo) {
+          preencherCampoImportacao(campo, dados[campo]);
+        });
+        importarCurriculoRevisao.hidden = false;
+        var primeiroVazio = importarCurriculoForm.querySelector('input[required]:invalid');
+        if (primeiroVazio) primeiroVazio.focus();
+        else importarCurriculoRevisao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+      .catch(function (erro) { mostrarErroImportacao(erro.message); })
+      .finally(function () {
+        btnAnalisarCurriculo.disabled = false;
+        btnAnalisarCurriculo.textContent = textoOriginal;
+      });
+  });
+
+  importarCurriculoForm.addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    var arquivo = importarCurriculoArquivo.files[0];
+    if (!arquivo) { mostrarErroImportacao('Selecione e analise o currículo antes de cadastrar.'); return; }
+    mostrarErroImportacao('');
+    document.getElementById('importar-nome').value = normalizarNomeCadastro(document.getElementById('importar-nome').value);
+    var dadosEnvio = new FormData(importarCurriculoForm);
+    dadosEnvio.append('origem_autorizada', document.getElementById('importar-origem-autorizada').checked ? 'true' : 'false');
+    dadosEnvio.append('curriculo', arquivo);
+    var textoOriginal = btnConfirmarImportacao.textContent;
+    btnConfirmarImportacao.disabled = true;
+    btnConfirmarImportacao.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Cadastrando…';
+
+    apiFetch('/candidatos/importar-curriculo', { method: 'POST', body: dadosEnvio })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível cadastrar o candidato.'); });
+        return res.json();
+      })
+      .then(function (candidato) {
+        limparImportacao();
+        mostrarView('banco-talentos', 'lista');
+        mostrarVagaToast('Currículo de "' + candidato.nome + '" importado com sucesso.');
+      })
+      .catch(function (erro) { mostrarErroImportacao(erro.message); })
+      .finally(function () {
+        btnConfirmarImportacao.disabled = false;
+        btnConfirmarImportacao.textContent = textoOriginal;
+      });
+  });
+
+  document.getElementById('btn-limpar-importacao').addEventListener('click', limparImportacao);
+
   var bancoTalentosTbody = document.getElementById('banco-talentos-tbody');
   var bancoTalentosCache = [];
   var bancoTalentosBusca = document.getElementById('banco-talentos-busca');
@@ -4280,6 +4590,7 @@ Vale Transporte para Boituva</textarea>
     return apiFetch('/candidatos')
       .then(function (res) { return res.json(); })
       .then(function (candidatos) {
+        candidatos.forEach(function (candidato) { candidato.nome = normalizarNomeCadastro(candidato.nome); });
         bancoTalentosCache = candidatos;
         popularFiltrosBancoTalentos(candidatos);
         aplicarFiltrosBancoTalentos();
@@ -4593,6 +4904,7 @@ Vale Transporte para Boituva</textarea>
 
     candidatoDetalheAtual = c;
     renderizarProcessosCandidato(c);
+    document.getElementById('btn-editar-candidato').hidden = !podeEditarTela('banco_talentos');
 
     var btnVisualizar = document.getElementById('btn-visualizar-curriculo-detalhe');
     var statusCurriculo = document.getElementById('candidato-detalhe-curriculo-status');
@@ -4613,6 +4925,90 @@ Vale Transporte para Boituva</textarea>
 
   document.getElementById('btn-fechar-candidato-detalhe').addEventListener('click', function () { document.getElementById('candidato-detalhe-dialog').close(); });
   document.getElementById('btn-fechar-candidato-detalhe-2').addEventListener('click', function () { document.getElementById('candidato-detalhe-dialog').close(); });
+
+  var editarCandidatoDialog = document.getElementById('editar-candidato-dialog');
+  var editarCandidatoForm = document.getElementById('editar-candidato-form');
+  var editarCandidatoErro = document.getElementById('editar-candidato-erro');
+  var btnSalvarEditarCandidato = document.getElementById('btn-salvar-editar-candidato');
+
+  function preencherSelectEdicao(campo, valor) {
+    valor = valor || '';
+    var existe = Array.prototype.some.call(campo.options, function (opcao) { return opcao.value === valor; });
+    if (valor && !existe) campo.add(new Option(valor, valor));
+    campo.value = valor;
+  }
+
+  function abrirEdicaoCandidato() {
+    if (!candidatoDetalheAtual || !podeEditarTela('banco_talentos')) return;
+    var c = candidatoDetalheAtual;
+    editarCandidatoErro.hidden = true;
+    editarCandidatoForm.elements.nome.value = normalizarNomeCadastro(c.nome);
+    editarCandidatoForm.elements.email.value = c.email || '';
+    editarCandidatoForm.elements.cpf.value = c.cpf || '';
+    preencherSelectEdicao(editarCandidatoForm.elements.genero, c.genero);
+    editarCandidatoForm.elements.pais.value = c.pais || '';
+    editarCandidatoForm.elements.nascimento.value = c.nascimento || '';
+    editarCandidatoForm.elements.telefone.value = c.telefone || '';
+    editarCandidatoForm.elements.cep.value = c.cep || '';
+    editarCandidatoForm.elements.estado.value = c.estado || '';
+    editarCandidatoForm.elements.cidade.value = c.cidade || '';
+    preencherSelectEdicao(editarCandidatoForm.elements.estado_civil, c.estado_civil);
+    preencherSelectEdicao(editarCandidatoForm.elements.formacao, c.formacao);
+    editarCandidatoForm.elements.ultimo_cargo.value = c.ultimo_cargo || '';
+    document.getElementById('editarCandidatoTitle').textContent = 'Editar — ' + normalizarNomeCadastro(c.nome);
+    document.getElementById('candidato-detalhe-dialog').close();
+    editarCandidatoDialog.showModal();
+  }
+
+  function cancelarEdicaoCandidato() {
+    editarCandidatoDialog.close();
+    if (candidatoDetalheAtual) abrirCandidatoDetalhe(candidatoDetalheAtual);
+  }
+
+  document.getElementById('btn-editar-candidato').addEventListener('click', abrirEdicaoCandidato);
+  document.getElementById('btn-fechar-editar-candidato').addEventListener('click', cancelarEdicaoCandidato);
+  document.getElementById('btn-cancelar-editar-candidato').addEventListener('click', cancelarEdicaoCandidato);
+  document.getElementById('editar-candidato-nome').addEventListener('blur', function () { this.value = normalizarNomeCadastro(this.value); });
+
+  editarCandidatoForm.addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    if (!candidatoDetalheAtual) return;
+    editarCandidatoErro.hidden = true;
+    var campos = editarCandidatoForm.elements;
+    campos.nome.value = normalizarNomeCadastro(campos.nome.value);
+    campos.estado.value = campos.estado.value.trim().toLocaleUpperCase('pt-BR');
+    var payload = {};
+    ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo'].forEach(function (campo) {
+      payload[campo] = campos[campo].value.trim() || null;
+    });
+    var textoOriginal = btnSalvarEditarCandidato.textContent;
+    btnSalvarEditarCandidato.disabled = true;
+    btnSalvarEditarCandidato.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Salvando…';
+
+    apiFetch('/candidatos/' + candidatoDetalheAtual.id, { method: 'PUT', body: JSON.stringify(payload) })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível atualizar o candidato.'); });
+        return res.json();
+      })
+      .then(function (candidato) {
+        candidato.nome = normalizarNomeCadastro(candidato.nome);
+        var indice = bancoTalentosCache.findIndex(function (item) { return item.id === candidato.id; });
+        if (indice !== -1) bancoTalentosCache[indice] = candidato;
+        aplicarFiltrosBancoTalentos();
+        candidatoDetalheAtual = candidato;
+        editarCandidatoDialog.close();
+        abrirCandidatoDetalhe(candidato);
+        mostrarVagaToast('Cadastro de "' + candidato.nome + '" atualizado com sucesso.');
+      })
+      .catch(function (erro) {
+        editarCandidatoErro.textContent = erro.message;
+        editarCandidatoErro.hidden = false;
+      })
+      .finally(function () {
+        btnSalvarEditarCandidato.disabled = false;
+        btnSalvarEditarCandidato.textContent = textoOriginal;
+      });
+  });
 
   function visualizarCurriculoCandidato(candidatoId, nomeArquivo, btn) {
     var conteudoOriginal = btn.innerHTML;

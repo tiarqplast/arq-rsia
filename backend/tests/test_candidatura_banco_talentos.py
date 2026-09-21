@@ -3,7 +3,12 @@ PENDENCIAS_TECNICAS.md)."""
 
 
 def _cadastro_payload(vaga_id=None, **overrides):
-    dados = dict(nome="Fulano de Tal", email="fulano@teste.com", cpf="111.111.111-11")
+    dados = dict(
+        nome="Fulano de Tal",
+        email="fulano@teste.com",
+        cpf="111.111.111-11",
+        consentimento_privacidade="true",
+    )
     if vaga_id is not None:
         dados["vaga_id"] = vaga_id
     dados.update(overrides)
@@ -105,3 +110,183 @@ def test_contagem_por_area_conta_candidatos_distintos(client, criar_vaga, criar_
 
     contagens = {linha["area"]: linha["total"] for linha in resposta.json()}
     assert contagens == {"Tecnologia da Informação": 1, "Recursos Humanos": 2}
+
+
+def test_analisar_curriculo_retorna_sugestao_sem_criar_candidato(
+    client, db_session, criar_recrutador, token_recrutador, monkeypatch
+):
+    from fastapi.responses import StreamingResponse
+    from app.models import Candidato
+    import app.routers.candidatos as candidatos_router
+
+    admin = criar_recrutador()
+    resposta_ia = '{"nome":"Ana Souza","email":"ana@teste.com","cpf":"","genero":"Feminino","pais":"Brasil","nascimento":"","telefone":"","cep":"","estado":"SP","cidade":"Boituva","estado_civil":"","formacao":"Ensino Médio","ultimo_cargo":"Auxiliar"}'
+    monkeypatch.setattr(candidatos_router, "extrair_texto_curriculo", lambda caminho: "Currículo de Ana Souza")
+    monkeypatch.setattr(
+        candidatos_router,
+        "gerar_stream_ollama",
+        lambda *args, **kwargs: StreamingResponse(iter([resposta_ia]), media_type="text/plain"),
+    )
+
+    resposta = client.post(
+        "/api/candidatos/importar-curriculo/analisar",
+        headers=token_recrutador(admin),
+        files={"curriculo": ("ana.pdf", b"%PDF-1.4 fake", "application/pdf")},
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["nome"] == "Ana Souza"
+    assert db_session.query(Candidato).count() == 0
+
+
+def test_importar_curriculo_cria_candidato_arquivo_e_auditoria(
+    client, db_session, criar_recrutador, token_recrutador, tmp_path
+):
+    from app.models import AuditoriaEvento, Candidato, Candidatura
+
+    admin = criar_recrutador(nome="Maria RH")
+    resposta = client.post(
+        "/api/candidatos/importar-curriculo",
+        headers=token_recrutador(admin),
+        data={
+            "nome": "ANA SOUZA DA SILVA",
+            "email": "ANA@TESTE.COM",
+            "cpf": "222.222.222-22",
+            "cidade": "Boituva",
+            "ultimo_cargo": "Auxiliar de Logística",
+            "origem_autorizada": "true",
+        },
+        files={"curriculo": ("Curriculo Ana.pdf", b"%PDF-1.4 conteudo", "application/pdf")},
+    )
+
+    assert resposta.status_code == 201
+    assert resposta.json()["nome"] == "Ana Souza da Silva"
+    assert resposta.json()["email"] == "ana@teste.com"
+    candidato = db_session.query(Candidato).one()
+    assert candidato.curriculo_nome_original == "Curriculo Ana.pdf"
+    assert candidato.consentimento_privacidade_em is None
+    assert (tmp_path / "curriculos" / candidato.curriculo_arquivo).read_bytes() == b"%PDF-1.4 conteudo"
+    assert db_session.query(Candidatura).count() == 0
+    auditoria = db_session.query(AuditoriaEvento).one()
+    assert auditoria.responsavel == "Maria RH"
+    assert auditoria.entidade_id == candidato.id
+
+
+def test_importar_curriculo_bloqueia_duplicidade(client, criar_candidato, criar_recrutador, token_recrutador):
+    criar_candidato(email="existente@teste.com")
+    admin = criar_recrutador()
+
+    resposta = client.post(
+        "/api/candidatos/importar-curriculo",
+        headers=token_recrutador(admin),
+        data={
+            "nome": "Outra Pessoa",
+            "email": "EXISTENTE@TESTE.COM",
+            "cpf": "333.333.333-33",
+            "origem_autorizada": "true",
+        },
+        files={"curriculo": ("curriculo.pdf", b"conteudo", "application/pdf")},
+    )
+
+    assert resposta.status_code == 409
+    assert "Já existe" in resposta.json()["detail"]
+
+
+def test_importar_curriculo_exige_permissao_de_edicao(
+    client, criar_recrutador, criar_perfil_acesso, token_recrutador
+):
+    criar_perfil_acesso("somente_visualiza_banco", banco_talentos="visualizar")
+    recrutador = criar_recrutador(perfil="somente_visualiza_banco")
+
+    resposta = client.post(
+        "/api/candidatos/importar-curriculo/analisar",
+        headers=token_recrutador(recrutador),
+        files={"curriculo": ("curriculo.pdf", b"conteudo", "application/pdf")},
+    )
+
+    assert resposta.status_code == 403
+
+
+def test_importar_curriculo_exige_origem_autorizada(client, criar_recrutador, token_recrutador):
+    admin = criar_recrutador()
+    resposta = client.post(
+        "/api/candidatos/importar-curriculo",
+        headers=token_recrutador(admin),
+        data={"nome": "Ana", "email": "ana@teste.com", "cpf": "444.444.444-44"},
+        files={"curriculo": ("curriculo.pdf", b"conteudo", "application/pdf")},
+    )
+
+    assert resposta.status_code == 400
+    assert "canal autorizado" in resposta.json()["detail"]
+
+
+def test_editar_candidato_completa_dados_e_registra_auditoria(
+    client, db_session, criar_candidato, criar_recrutador, token_recrutador
+):
+    from app.models import AuditoriaEvento
+
+    candidato = criar_candidato(nome="JOAO CARLOS", cidade=None, telefone=None)
+    admin = criar_recrutador(nome="Maria RH")
+    resposta = client.put(
+        f"/api/candidatos/{candidato.id}",
+        headers=token_recrutador(admin),
+        json={
+            "nome": "JOAO CARLOS DOS SANTOS",
+            "email": candidato.email.upper(),
+            "cpf": candidato.cpf,
+            "genero": "Masculino",
+            "pais": "Brasil",
+            "nascimento": "10/05/1990",
+            "telefone": "(15) 99999-9999",
+            "cep": "18550-000",
+            "estado": "SP",
+            "cidade": "Boituva",
+            "estado_civil": "Casado(a)",
+            "formacao": "Ensino Médio",
+            "ultimo_cargo": "Operador de Produção",
+        },
+    )
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["nome"] == "Joao Carlos dos Santos"
+    assert corpo["email"] == candidato.email
+    assert corpo["cidade"] == "Boituva"
+    db_session.expire_all()
+    evento = db_session.query(AuditoriaEvento).one()
+    assert evento.acao == "atualizou cadastro"
+    assert evento.responsavel == "Maria RH"
+    assert "telefone" in evento.descricao
+
+
+def test_editar_candidato_bloqueia_email_ou_cpf_duplicado(
+    client, criar_candidato, criar_recrutador, token_recrutador
+):
+    primeiro = criar_candidato(email="primeiro@teste.com", cpf="111")
+    segundo = criar_candidato(email="segundo@teste.com", cpf="222")
+    admin = criar_recrutador()
+
+    resposta = client.put(
+        f"/api/candidatos/{segundo.id}",
+        headers=token_recrutador(admin),
+        json={"nome": segundo.nome, "email": primeiro.email.upper(), "cpf": segundo.cpf},
+    )
+
+    assert resposta.status_code == 409
+    assert primeiro.nome in resposta.json()["detail"]
+
+
+def test_editar_candidato_exige_permissao_de_edicao(
+    client, criar_candidato, criar_recrutador, criar_perfil_acesso, token_recrutador
+):
+    candidato = criar_candidato()
+    criar_perfil_acesso("banco_somente_leitura", banco_talentos="visualizar")
+    recrutador = criar_recrutador(perfil="banco_somente_leitura")
+
+    resposta = client.put(
+        f"/api/candidatos/{candidato.id}",
+        headers=token_recrutador(recrutador),
+        json={"nome": candidato.nome, "email": candidato.email, "cpf": candidato.cpf},
+    )
+
+    assert resposta.status_code == 403

@@ -23,6 +23,13 @@ puro no front-end.
 - Backup PostgreSQL diário validado, com retenção de 30 dias.
 - O cadastro público exige aceite versionado da Política de Privacidade;
   data/hora e versão do consentimento são registradas no candidato.
+- O Banco de Talentos possui a subtela **Importar Currículo**: a IAAP extrai
+  dados de PDF/DOCX, preenche um cadastro revisável e só persiste candidato e
+  arquivo após confirmação do recrutador. A origem autorizada é confirmada e
+  a importação fica registrada na Auditoria.
+- Candidatos existentes podem ser editados pelo próprio detalhe no Banco de
+  Talentos; a ação exige permissão de edição, preserva currículo e processos,
+  impede e-mail/CPF duplicados e registra os campos alterados na Auditoria.
 
 ## Estrutura do projeto
 
@@ -125,7 +132,8 @@ são desligados/mockados via `backend/tests/conftest.py`). Cobre: permissões de
 Ver/Editar e bloqueio de acesso direto à API, visibilidade pública versus
 administrativa de vagas, fechamento/reabertura/disponibilidade de posições,
 transições do Pipeline e a etapa "Analisados IAAP", candidatura/currículo/Banco
-de Talentos, expiração/invalidação de sessão, e a Agenda de Entrevistas
+de Talentos, importação assistida de currículo pela IAAP (incluindo revisão,
+duplicidade, permissões e auditoria), expiração/invalidação de sessão, e a Agenda de Entrevistas
 (agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
 passado).
 

@@ -212,6 +212,22 @@ class CandidatoOut(BaseModel):
         from_attributes = True
 
 
+class CandidatoUpdate(BaseModel):
+    nome: str
+    email: str
+    cpf: str
+    genero: Optional[str] = None
+    pais: Optional[str] = None
+    nascimento: Optional[str] = None
+    telefone: Optional[str] = None
+    cep: Optional[str] = None
+    estado: Optional[str] = None
+    cidade: Optional[str] = None
+    estado_civil: Optional[str] = None
+    formacao: Optional[str] = None
+    ultimo_cargo: Optional[str] = None
+
+
 class CandidaturaHistoricoOut(BaseModel):
     status: str
     alterado_em: datetime
