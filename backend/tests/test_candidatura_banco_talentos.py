@@ -290,3 +290,103 @@ def test_editar_candidato_exige_permissao_de_edicao(
     )
 
     assert resposta.status_code == 403
+
+
+def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
+    client, criar_candidato, criar_vaga, criar_recrutador, token_recrutador, monkeypatch, tmp_path
+):
+    from fastapi.responses import StreamingResponse
+    import app.routers.candidatos as candidatos_router
+
+    (tmp_path / "curriculos" / "perfil.pdf").write_bytes(b"%PDF fake")
+    candidato = criar_candidato(curriculo_arquivo="perfil.pdf", ultimo_cargo="Auxiliar de Logística")
+    vaga_aberta = criar_vaga(titulo="Auxiliar de Logística", status="publicada")
+    criar_vaga(titulo="Vaga encerrada", status="encerrada")
+    admin = criar_recrutador()
+    resposta_ia = (
+        '[{"vaga_id":' + str(vaga_aberta.id) + ',"pontuacao":88,'
+        '"justificativa":"Experiência compatível.","pontos_fortes":["Logística"],'
+        '"pontos_atencao":["Confirmar horário"]}]'
+    )
+    monkeypatch.setattr(candidatos_router, "extrair_texto_curriculo", lambda caminho: "Experiência em logística")
+
+    def gerar(prompt, ao_concluir=None, **kwargs):
+        assert "Vaga encerrada" not in prompt
+        if ao_concluir:
+            ao_concluir(resposta_ia)
+        return StreamingResponse(iter([resposta_ia]), media_type="application/json")
+
+    monkeypatch.setattr(candidatos_router, "gerar_stream_ollama", gerar)
+    resposta = client.post(
+        f"/api/candidatos/{candidato.id}/sugestoes-vagas/analisar",
+        headers=token_recrutador(admin),
+    )
+    assert resposta.status_code == 200
+
+    sugestoes = client.get(
+        f"/api/candidatos/{candidato.id}/sugestoes-vagas",
+        headers=token_recrutador(admin),
+    ).json()
+    assert len(sugestoes) == 1
+    assert sugestoes[0]["vaga_id"] == vaga_aberta.id
+    assert sugestoes[0]["pontuacao"] == 88
+    assert sugestoes[0]["status"] == "pendente"
+
+
+def test_adicionar_sugestoes_cria_candidaturas_em_inscritos(
+    client, db_session, criar_candidato, criar_vaga, criar_recrutador, token_recrutador
+):
+    from app.models import AuditoriaEvento, Candidatura, CandidaturaHistorico, SugestaoVagaIAAP
+
+    candidato = criar_candidato()
+    vaga_um = criar_vaga(titulo="Vaga Um", status="publicada")
+    vaga_dois = criar_vaga(titulo="Vaga Dois", status="publicada")
+    for vaga, nota in [(vaga_um, 91), (vaga_dois, 76)]:
+        db_session.add(SugestaoVagaIAAP(
+            candidato_id=candidato.id, vaga_id=vaga.id, pontuacao=nota,
+            justificativa="Perfil compatível", status="pendente",
+        ))
+    db_session.commit()
+    admin = criar_recrutador(nome="Maria RH")
+
+    resposta = client.post(
+        f"/api/candidatos/{candidato.id}/sugestoes-vagas/adicionar",
+        headers=token_recrutador(admin),
+        json={"vaga_ids": [vaga_um.id, vaga_dois.id]},
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["candidaturas_adicionadas"] == 2
+    db_session.expire_all()
+    candidaturas = db_session.query(Candidatura).order_by(Candidatura.vaga_id).all()
+    assert len(candidaturas) == 2
+    assert {c.status for c in candidaturas} == {"inscritos"}
+    historicos = db_session.query(CandidaturaHistorico).all()
+    assert len(historicos) == 2
+    assert all("sugestão da IAAP" in h.observacao for h in historicos)
+    assert all(h.alterado_por == "Maria RH" for h in historicos)
+    assert {s.status for s in db_session.query(SugestaoVagaIAAP).all()} == {"aceita"}
+    assert db_session.query(AuditoriaEvento).filter_by(acao="adicionou sugestões ao pipeline").count() == 1
+
+
+def test_adicionar_sugestoes_exige_edicao_no_pipeline(
+    client, db_session, criar_candidato, criar_vaga, criar_recrutador, criar_perfil_acesso, token_recrutador
+):
+    from app.models import SugestaoVagaIAAP
+
+    candidato = criar_candidato()
+    vaga = criar_vaga(status="publicada")
+    db_session.add(SugestaoVagaIAAP(
+        candidato_id=candidato.id, vaga_id=vaga.id, pontuacao=80, justificativa="Compatível",
+    ))
+    db_session.commit()
+    criar_perfil_acesso("sem_edicao_pipeline", banco_talentos="editar", pipeline="visualizar")
+    recrutador = criar_recrutador(perfil="sem_edicao_pipeline")
+
+    resposta = client.post(
+        f"/api/candidatos/{candidato.id}/sugestoes-vagas/adicionar",
+        headers=token_recrutador(recrutador),
+        json={"vaga_ids": [vaga.id]},
+    )
+
+    assert resposta.status_code == 403

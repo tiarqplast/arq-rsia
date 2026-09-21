@@ -228,6 +228,10 @@ class CandidatoUpdate(BaseModel):
     ultimo_cargo: Optional[str] = None
 
 
+class SugestoesVagasAdicionarInput(BaseModel):
+    vaga_ids: list[int]
+
+
 class CandidaturaHistoricoOut(BaseModel):
     status: str
     alterado_em: datetime

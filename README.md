@@ -30,6 +30,11 @@ puro no front-end.
 - Candidatos existentes podem ser editados pelo próprio detalhe no Banco de
   Talentos; a ação exige permissão de edição, preserva currículo e processos,
   impede e-mail/CPF duplicados e registra os campos alterados na Auditoria.
+- Após importar um currículo, a IAAP compara o perfil com vagas publicadas e
+  apresenta uma terceira etapa de sugestões. O recrutador seleciona e confirma
+  as vagas; só então são criadas candidaturas em `Inscritos`. As sugestões
+  ficam disponíveis também no detalhe do candidato e são persistidas em
+  `sugestoes_vagas_iaap`.
 
 ## Estrutura do projeto
 
@@ -61,7 +66,7 @@ arq-rsia/
       config.py               # Leitura do .env (DB, JWT, AD, Ollama, CORS)
       database.py             # Engine/Session SQLAlchemy
       models.py                # Vaga, PerfilVaga, Recrutador, Candidato, Candidatura,
-                                 # CandidaturaHistorico, Entrevista
+                                 # SugestaoVagaIAAP, CandidaturaHistorico, Entrevista
       schemas.py                # Schemas Pydantic (request/response)
       security.py                # JWT, hash de senha, dependências de auth, permissões
       auth_service.py             # Login local + AD, troca de senha
@@ -133,7 +138,8 @@ Ver/Editar e bloqueio de acesso direto à API, visibilidade pública versus
 administrativa de vagas, fechamento/reabertura/disponibilidade de posições,
 transições do Pipeline e a etapa "Analisados IAAP", candidatura/currículo/Banco
 de Talentos, importação assistida de currículo pela IAAP (incluindo revisão,
-duplicidade, permissões e auditoria), expiração/invalidação de sessão, e a Agenda de Entrevistas
+duplicidade, permissões, sugestões de vagas e inclusão confirmada no Pipeline),
+expiração/invalidação de sessão, e a Agenda de Entrevistas
 (agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
 passado).
 

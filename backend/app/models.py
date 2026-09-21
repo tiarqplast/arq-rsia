@@ -212,6 +212,24 @@ class Candidatura(Base):
     observacao_analise = Column(String, nullable=True)
 
 
+class SugestaoVagaIAAP(Base):
+    """Compatibilidade sugerida antes de existir uma candidatura."""
+
+    __tablename__ = "sugestoes_vagas_iaap"
+    __table_args__ = (UniqueConstraint("candidato_id", "vaga_id", name="uq_sugestao_iaap_candidato_vaga"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    candidato_id = Column(Integer, ForeignKey("candidatos.id"), nullable=False, index=True)
+    vaga_id = Column(Integer, ForeignKey("vagas.id"), nullable=False, index=True)
+    pontuacao = Column(Integer, nullable=False)
+    justificativa = Column(Text, nullable=False)
+    pontos_fortes = Column(Text, nullable=True)
+    pontos_atencao = Column(Text, nullable=True)
+    status = Column(String, nullable=False, default="pendente", index=True)
+    criado_em = Column(DateTime, default=datetime.utcnow, nullable=False)
+    atualizado_em = Column(DateTime, nullable=True)
+
+
 class CandidaturaHistorico(Base):
     """Um registro por mudança de etapa de uma candidatura (data/hora +
     quem alterou) — a primeira entrada é criada junto com a própria

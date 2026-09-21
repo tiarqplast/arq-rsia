@@ -97,6 +97,7 @@ def client(db_session, monkeypatch, tmp_path):
     import app.routers.candidaturas as candidaturas_router
 
     monkeypatch.setattr(candidatos_router, "CURRICULOS_DIR", str(curriculos_dir))
+    monkeypatch.setattr(candidatos_router, "SessionLocal", sessionmaker_teste)
     monkeypatch.setattr(candidaturas_router, "CURRICULOS_DIR", str(curriculos_dir))
 
     # analisar_aderencia() salva o resultado abrindo sua própria sessão via
