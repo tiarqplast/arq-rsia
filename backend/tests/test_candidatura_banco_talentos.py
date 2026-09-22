@@ -1,6 +1,8 @@
 """Candidatura, currículo e Banco de Talentos (item 2 do tópico de testes da
 PENDENCIAS_TECNICAS.md)."""
 
+from fastapi.responses import StreamingResponse
+
 
 def _cadastro_payload(vaga_id=None, **overrides):
     dados = dict(
@@ -115,18 +117,13 @@ def test_contagem_por_area_conta_candidatos_distintos(client, criar_vaga, criar_
 def test_analisar_curriculo_retorna_sugestao_sem_criar_candidato(
     client, db_session, criar_recrutador, token_recrutador, monkeypatch
 ):
-    from fastapi.responses import StreamingResponse
     from app.models import Candidato
     import app.routers.candidatos as candidatos_router
 
     admin = criar_recrutador()
     resposta_ia = '{"nome":"Ana Souza","email":"ana@teste.com","cpf":"","genero":"Feminino","pais":"Brasil","nascimento":"","telefone":"","cep":"","estado":"SP","cidade":"Boituva","estado_civil":"","formacao":"Ensino Médio","ultimo_cargo":"Auxiliar"}'
     monkeypatch.setattr(candidatos_router, "extrair_texto_curriculo", lambda caminho: "Currículo de Ana Souza")
-    monkeypatch.setattr(
-        candidatos_router,
-        "gerar_stream_ollama",
-        lambda *args, **kwargs: StreamingResponse(iter([resposta_ia]), media_type="text/plain"),
-    )
+    monkeypatch.setattr(candidatos_router, "gerar_stream_llm", lambda *args, **kwargs: StreamingResponse(iter([resposta_ia]), media_type="text/plain"))
 
     resposta = client.post(
         "/api/candidatos/importar-curriculo/analisar",
@@ -316,7 +313,7 @@ def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
             ao_concluir(resposta_ia)
         return StreamingResponse(iter([resposta_ia]), media_type="application/json")
 
-    monkeypatch.setattr(candidatos_router, "gerar_stream_ollama", gerar)
+    monkeypatch.setattr(candidatos_router, "gerar_stream_llm", gerar)
     resposta = client.post(
         f"/api/candidatos/{candidato.id}/sugestoes-vagas/analisar",
         headers=token_recrutador(admin),

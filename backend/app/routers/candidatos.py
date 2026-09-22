@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 from ..auditoria import registrar_auditoria
 from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, CURRICULOS_DIR
 from ..database import SessionLocal, get_db
-from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama
+from ..ia_utils import extrair_texto_curriculo
+from ..llm_gateway import gerar_stream_llm, obter_modo_llm
 from ..models import Candidato, Candidatura, CandidaturaHistorico, Recrutador, SugestaoVagaIAAP, Vaga
 from ..schemas import (
     CandidatoAuthResponse,
@@ -319,7 +320,25 @@ def _extrair_lista_sugestoes_iaap(texto: str) -> list[dict]:
     dados = json.loads(limpo[inicio : fim + 1])
     if not isinstance(dados, list):
         raise ValueError("A resposta da IAAP não é uma lista")
+    for item in dados:
+        if not isinstance(item, dict) or not {"vaga_id", "pontuacao", "justificativa"}.issubset(item):
+            raise ValueError("Uma sugestão não respeitou o contrato esperado")
+        int(item["vaga_id"])
+        pontuacao = int(item["pontuacao"])
+        if pontuacao < 0 or pontuacao > 100:
+            raise ValueError("A pontuação de compatibilidade é inválida")
     return dados
+
+
+def _validar_json_cadastro_iaap(texto: str) -> None:
+    limpo = texto.strip().replace("```json", "").replace("```", "").strip()
+    inicio, fim = limpo.find("{"), limpo.rfind("}")
+    if inicio == -1 or fim <= inicio:
+        raise ValueError("A resposta não contém um cadastro JSON válido.")
+    dados = json.loads(limpo[inicio : fim + 1])
+    obrigatorias = {"nome", "email", "cpf", "genero", "pais", "nascimento", "telefone", "cep", "estado", "cidade", "estado_civil", "formacao", "ultimo_cargo"}
+    if not isinstance(dados, dict) or not obrigatorias.issubset(dados):
+        raise ValueError("A resposta não respeitou o contrato do cadastro de candidato.")
 
 
 def _persistir_sugestoes_iaap(candidato_id: int, vagas_permitidas: dict[int, str], texto: str) -> None:
@@ -365,6 +384,7 @@ def _persistir_sugestoes_iaap(candidato_id: int, vagas_permitidas: dict[int, str
 @router.post("/importar-curriculo/analisar")
 def analisar_curriculo_para_importacao(
     curriculo: UploadFile = File(...),
+    modo_llm: str = Depends(obter_modo_llm),
     _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
     """Extrai o currículo e transmite o JSON sugerido pela IAAP.
@@ -399,12 +419,14 @@ Regras: use string vazia quando não encontrar; nascimento deve ser DD/MM/AAAA; 
 <curriculo>
 {texto}
 </curriculo>"""
-    return gerar_stream_ollama(
+    return gerar_stream_llm(
         prompt,
+        modo=modo_llm,
         num_ctx=4096,
         num_predict=650,
         temperature=0.1,
-        log_prefix="iaap-importacao-curriculo",
+        tarefa="candidatos.importar-curriculo.v1",
+        validar=_validar_json_cadastro_iaap,
     )
 
 
@@ -569,6 +591,7 @@ def listar_sugestoes_vagas(
 def analisar_vagas_compativeis(
     candidato_id: int,
     db: Session = Depends(get_db),
+    modo_llm: str = Depends(obter_modo_llm),
     _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
     candidato = db.get(Candidato, candidato_id)
@@ -628,12 +651,14 @@ Se nenhuma vaga atingir 55, retorne []. Use apenas IDs fornecidos.
 <candidato>
 """ + "\n".join(partes_candidato) + "\n</candidato>\n\n<vagas>\n" + "\n\n---\n\n".join(blocos_vagas) + "\n</vagas>"
     vagas_permitidas = {vaga.id: vaga.titulo for vaga in vagas}
-    return gerar_stream_ollama(
+    return gerar_stream_llm(
         prompt,
+        modo=modo_llm,
         num_ctx=16384,
         num_predict=2200,
         temperature=0.1,
-        log_prefix="iaap-sugestoes-vagas",
+        tarefa="candidatos.sugestoes-vagas.v1",
+        validar=_extrair_lista_sugestoes_iaap,
         ao_concluir=lambda texto: _persistir_sugestoes_iaap(candidato_id, vagas_permitidas, texto),
     )
 

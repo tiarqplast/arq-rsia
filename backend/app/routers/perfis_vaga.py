@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..ia_utils import gerar_stream_ollama
+from ..llm_gateway import gerar_stream_llm, obter_modo_llm
 from ..models import PerfilVaga, Recrutador
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
 from ..security import exigir_permissao
@@ -59,9 +59,17 @@ def _montar_prompt_descricao(titulo: str) -> str:
     )
 
 
+def _validar_descricao_gerada(texto: str) -> None:
+    normalizado = texto.lower()
+    secoes = ["o que é a vaga", "principais atividades", "perfil da vaga"]
+    if not all(secao in normalizado for secao in secoes):
+        raise ValueError("A resposta não respeitou as seções obrigatórias do perfil de vaga.")
+
+
 @router.post("/gerar-descricao")
 def gerar_descricao_com_ia(
     payload: GerarDescricaoRequest,
+    modo_llm: str = Depends(obter_modo_llm),
     _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", editar=True)),
 ):
     titulo = payload.titulo.strip()
@@ -71,7 +79,14 @@ def gerar_descricao_com_ia(
     prompt = _montar_prompt_descricao(titulo)
     # num_predict maior que o padrão — o template (3 seções: o que é a vaga,
     # atividades, perfil) gera uma resposta mais longa que uma descrição curta.
-    return gerar_stream_ollama(prompt, num_ctx=2048, num_predict=900, log_prefix="perfis_vaga.gerar-descricao")
+    return gerar_stream_llm(
+        prompt,
+        modo=modo_llm,
+        num_ctx=2048,
+        num_predict=900,
+        tarefa="perfis_vaga.gerar-descricao.v1",
+        validar=_validar_descricao_gerada,
+    )
 
 
 @router.get("", response_model=list[PerfilVagaOut])

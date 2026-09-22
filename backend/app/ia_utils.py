@@ -123,10 +123,16 @@ def gerar_stream_ollama(
     return StreamingResponse(gerador(), media_type="text/plain; charset=utf-8")
 
 
-def gerar_texto_ollama(prompt: str, num_ctx: int = 4096, num_predict: int = 700, log_prefix: str = "ia") -> str:
+def gerar_texto_ollama(
+    prompt: str,
+    num_ctx: int = 4096,
+    num_predict: int = 700,
+    temperature: float = 0.3,
+    log_prefix: str = "ia",
+) -> str:
     """Versão síncrona para o trabalhador da fila; só devolve texto quando
     o Ollama confirma término normal, nunca resultado parcial."""
-    payload = {"model": config.OLLAMA_MODEL, "stream": True, "keep_alive": "30m", "options": {"temperature": 0.3, "num_ctx": num_ctx, "num_predict": num_predict}, "messages": [{"role": "user", "content": prompt}]}
+    payload = {"model": config.OLLAMA_MODEL, "stream": True, "keep_alive": "30m", "options": {"temperature": temperature, "num_ctx": num_ctx, "num_predict": num_predict}, "messages": [{"role": "user", "content": prompt}]}
     try:
         with httpx.Client(timeout=config.OLLAMA_TIMEOUT_SECONDS) as cliente:
             with cliente.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=payload) as resposta:

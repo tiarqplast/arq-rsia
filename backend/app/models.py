@@ -263,6 +263,22 @@ class AuditoriaEvento(Base):
     criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
 
+class ExecucaoLLM(Base):
+    """Rastreabilidade técnica de cada geração feita pela camada IAAP."""
+
+    __tablename__ = "execucoes_llm"
+    id = Column(Integer, primary_key=True, index=True)
+    tarefa = Column(String, nullable=False, index=True)
+    modo_solicitado = Column(String, nullable=False)
+    provedor_usado = Column(String, nullable=True, index=True)
+    modelo_usado = Column(String, nullable=True)
+    fallback_utilizado = Column(Boolean, nullable=False, default=False)
+    sucesso = Column(Boolean, nullable=False, default=False, index=True)
+    erro = Column(Text, nullable=True)
+    duracao_ms = Column(Integer, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+
 class AnaliseIAAPJob(Base):
     """Fila persistente de análises IAAP. O trabalho sobrevive ao navegador
     ser fechado e é retomado após reinício da API."""
@@ -272,6 +288,10 @@ class AnaliseIAAPJob(Base):
     status = Column(String, nullable=False, default="pendente", index=True)
     forcar = Column(Boolean, nullable=False, default=False)
     solicitado_por = Column(String, nullable=True)
+    modo_llm = Column(String, nullable=False, default="automatico")
+    provedor_usado = Column(String, nullable=True)
+    modelo_usado = Column(String, nullable=True)
+    fallback_utilizado = Column(Boolean, nullable=False, default=False)
     erro = Column(String, nullable=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
     iniciado_em = Column(DateTime, nullable=True)

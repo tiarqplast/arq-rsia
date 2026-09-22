@@ -17,7 +17,14 @@ puro no front-end.
 - Tipo de contrato e modalidade foram separados (ex.: `PJ · Prazo determinado`).
 - O detalhe público mostra ambiente, contrato, turno e remuneração autorizada.
 - Currículos são visualizados/impressos pelo painel com autenticação.
-- A IAAP possui trabalhos registrados em `analises_iaap_jobs`.
+- A IAAP usa um gateway único de LLM com escolha entre modo Automático,
+  IAAP local e modelo secundário OpenAI-compatible. O modo automático tenta
+  o Ollama local e usa o secundário somente em caso de falha técnica ou
+  resposta fora do contrato esperado. Trabalhos e execuções ficam registrados
+  em `analises_iaap_jobs` e `execucoes_llm`.
+- O ambiente de produção usa **Gemini 2.5 Flash** como modelo secundário, com
+  credencial somente no `.env`; o seletor do painel permite forçar Local ou
+  Gemini e informa qual modelo respondeu às análises de aderência.
 - Dashboard reúne indicadores de conversão, tempo por etapa e reprovações;
   a trilha de eventos fica na tela própria de Auditoria.
 - Backup PostgreSQL diário validado, com retenção de 30 dias.
@@ -113,6 +120,17 @@ ALTER TABLE vagas ADD COLUMN IF NOT EXISTS vaga_origem_id INTEGER REFERENCES vag
 CREATE INDEX IF NOT EXISTS ix_vagas_vaga_origem_id ON vagas (vaga_origem_id);
 ```
 
+Para registrar o provedor usado nas análises de aderência, aplique uma única
+vez na base existente (a tabela nova `execucoes_llm` é criada automaticamente
+no próximo início da API):
+
+```sql
+ALTER TABLE analises_iaap_jobs ADD COLUMN IF NOT EXISTS modo_llm VARCHAR NOT NULL DEFAULT 'automatico';
+ALTER TABLE analises_iaap_jobs ADD COLUMN IF NOT EXISTS provedor_usado VARCHAR;
+ALTER TABLE analises_iaap_jobs ADD COLUMN IF NOT EXISTS modelo_usado VARCHAR;
+ALTER TABLE analises_iaap_jobs ADD COLUMN IF NOT EXISTS fallback_utilizado BOOLEAN NOT NULL DEFAULT FALSE;
+```
+
 Ao criar uma vaga vinculada a um perfil, ou clonar uma vaga encerrada, o painel
 lista os candidatos ainda pendentes e exige seleção e confirmação explícitas.
 Somente então cria as novas candidaturas em `Inscritos`; a candidatura e o
@@ -121,6 +139,13 @@ histórico da vaga anterior são preservados.
 Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
 banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
 limpeza, configure `SEED_DADOS_INICIAIS=false` no `backend/.env`.
+
+**Estado do ambiente em 22/09/2026:** os dados operacionais usados nos testes
+manuais foram removidos (vagas, perfis de vaga, candidatos, candidaturas,
+históricos, entrevistas, sugestões, auditoria e execuções de IA), preservando
+recrutador e perfis de acesso. O seed está desativado no `.env` de produção.
+O backup imediatamente anterior à limpeza é
+`backend/backups/arq-rsia-20260922-184815.dump` (arquivo local, não versionado).
 
 ### Testes automatizados
 
@@ -142,6 +167,12 @@ duplicidade, permissões, sugestões de vagas e inclusão confirmada no Pipeline
 expiração/invalidação de sessão, e a Agenda de Entrevistas
 (agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
 passado).
+
+Também cobre o gateway de LLM: seleção forçada do modelo local, fallback por
+indisponibilidade, fallback por quebra do formato esperado e bloqueio do modo
+secundário quando ele não está configurado, além do piso de tokens necessário
+para modelos com raciocínio interno. Na validação de 22/09/2026, os **99 testes
+passaram**.
 
 Use `backend/scripts/testar.sh` para criar (uma única vez) um ambiente de
 testes separado e executar a suíte. Ele fixa versões compatíveis de
@@ -177,8 +208,16 @@ Banco: PostgreSQL 16 local, banco `arq_rsia`, role `arq_rsia_app`, via TCP
 `127.0.0.1:5432`.
 
 IA: servidor Ollama próprio na rede interna (`OLLAMA_URL` no `.env`), modelo
-`qwen3:4b-instruct` (ver seção "Integração de IA" abaixo — a variante
-`qwen3:4b` sem "-instruct" não é usada de propósito).
+`qwen3:4b-instruct`. O painel oferece os modos **Automático**, **IAAP local**
+e **Modelo secundário**. Para habilitar o secundário, configure uma API
+OpenAI-compatible com `LLM_SECONDARY_URL`, `LLM_SECONDARY_MODEL` e, quando o
+servidor exigir, `LLM_SECONDARY_API_KEY`. Em Automático, dados só deixam a
+rede local se o Ollama falhar ou devolver uma resposta inválida e houver um
+secundário configurado. A seleção é enviada por requisição e, nos trabalhos
+em fila, é persistida para que continue valendo após fechar o navegador.
+Modelos que contabilizam raciocínio interno no limite de saída podem usar
+`LLM_SECONDARY_MIN_OUTPUT_TOKENS` (`4096` para o Gemini 2.5), evitando respostas
+truncadas sem obrigar o modelo a consumir todo esse teto.
 
 CORS: `CORS_ALLOWED_ORIGINS` no `.env` — lista (separada por vírgula) das
 origens (protocolo+host+porta) autorizadas a chamar a API pelo navegador; sem
@@ -227,6 +266,7 @@ oferecer o botão).
 |---|---|
 | Vagas | `GET/POST /api/vagas`, `GET/PUT/DELETE /api/vagas/{id}`, `POST /api/vagas/{id}/clonar`, `POST /api/vagas/{id}/visualizar` (público, sem auth), `GET /api/areas`, `GET /api/stats` |
 | Perfis de vaga | `GET/POST /api/perfis-vaga`, `PUT/DELETE /api/perfis-vaga/{id}`, `POST /api/perfis-vaga/gerar-descricao` (IA, streaming) |
+| Configuração de IA | `GET /api/ia/configuracao` (autenticado), `GET /api/ia/execucoes` (admin; rastreabilidade técnica) |
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
@@ -368,12 +408,25 @@ telefone/CEP e upload de currículo em PDF/DOC/DOCX), gravando a candidatura
 via `POST /api/candidatos/cadastro`. Cada clique em "Candidatar-se" também
 registra uma visualização da vaga (`POST /api/vagas/{id}/visualizar`).
 
-## Integração de IA (Ollama)
+## Integração de IA (gateway IAAP)
 
-Servidor Ollama próprio na rede interna, sem GPU (inferência só em CPU —
-relevante para os tempos de resposta abaixo). Duas features, ambas via
-streaming (o texto aparece se formando na tela em vez de esperar tudo pronto)
-e reaproveitando a mesma lógica compartilhada em `ia_utils.py`:
+O gateway em `llm_gateway.py` mantém prompts, validação de resposta e regras
+de negócio iguais para todos os modelos. O Ollama próprio na rede interna é o
+provedor principal; uma API OpenAI-compatible pode ser configurada como
+secundária. As respostas são validadas antes de serem aceitas e cada execução
+registra tarefa, modo solicitado, provedor/modelo efetivamente usado, duração,
+sucesso e uso de fallback, sem gravar prompt, currículo ou resposta no log
+técnico.
+
+O seletor do cabeçalho vale para todas as operações abaixo:
+
+- **Automático** — tenta o Ollama local e, se houver falha ou quebra do
+  contrato de saída, tenta o secundário.
+- **IAAP local** — usa somente o Ollama, sem fallback externo.
+- **Modelo secundário** — usa somente o provedor configurado; a opção fica
+  desabilitada enquanto URL e modelo não estiverem definidos.
+
+As funcionalidades atendidas são:
 
 - **"Sugerir com IAAP"** (Perfis de Vaga) — gera uma descrição de cargo de
   mercado (não específica da Arqplast) a partir só do título, em 3 seções
@@ -387,8 +440,10 @@ e reaproveitando a mesma lógica compartilhada em `ia_utils.py`:
   rodar a IA de novo, com um botão "Analisar novamente" para forçar um novo
   cálculo. O veredito (aderente/parcial/não aderente) também vira um badge
   colorido no card do Pipeline e move o candidato para "Analisados IAAP".
+- **Importação e sugestões de vaga** (Banco de Talentos) — extrai o cadastro
+  revisável do currículo e compara o perfil com as vagas abertas.
 
-Importante: o modelo configurado é sempre a variante **`-instruct`**
+No Ollama local, o modelo configurado é a variante **`-instruct`**
 (`qwen3:4b-instruct`), nunca a variante "thinking" simples (`qwen3:4b`) — essa
 última ignora `think:false` e gera um raciocínio interno enorme antes de
 responder, tornando cada chamada impraticavelmente lenta nesse hardware.

@@ -40,6 +40,11 @@ os.environ["AD_SERVERS"] = ""
 os.environ["AD_DOMAIN"] = ""
 os.environ["AD_BASE_DN"] = ""
 os.environ["OLLAMA_URL"] = "http://ollama-nao-usado-nos-testes.invalid"
+os.environ["LLM_DEFAULT_MODE"] = "automatico"
+os.environ["LLM_SECONDARY_URL"] = ""
+os.environ["LLM_SECONDARY_API_KEY"] = ""
+os.environ["LLM_SECONDARY_MODEL"] = ""
+os.environ["LLM_SECONDARY_MIN_OUTPUT_TOKENS"] = "0"
 
 from datetime import datetime, timedelta
 
@@ -219,19 +224,19 @@ def mock_ollama(monkeypatch):
 
     texto_resposta = {"valor": "Veredito: aderente, currículo compatível com a vaga.\nPontos fortes: -\nPontos de atenção: -\nResumo prático: -"}
 
-    def _fake_gerar_stream_ollama(prompt, num_ctx=2048, num_predict=900, temperature=0.3, log_prefix="ia", ao_concluir=None):
-        from fastapi.responses import StreamingResponse
+    def _fake_gerar_texto_llm(*args, **kwargs):
+        from app.llm_gateway import ResultadoLLM
 
-        if ao_concluir is not None:
-            ao_concluir(texto_resposta["valor"])
+        return ResultadoLLM(
+            texto=texto_resposta["valor"],
+            modo_solicitado=kwargs.get("modo") or "automatico",
+            provedor_usado="local",
+            modelo_usado="modelo-teste",
+            fallback_utilizado=False,
+            duracao_ms=1,
+        )
 
-        def gerador():
-            yield texto_resposta["valor"]
-
-        return StreamingResponse(gerador(), media_type="text/plain; charset=utf-8")
-
-    monkeypatch.setattr(candidaturas_router, "gerar_stream_ollama", _fake_gerar_stream_ollama)
-    monkeypatch.setattr(candidaturas_router, "gerar_texto_ollama", lambda *args, **kwargs: texto_resposta["valor"])
+    monkeypatch.setattr(candidaturas_router, "gerar_texto_llm", _fake_gerar_texto_llm)
     monkeypatch.setattr(candidaturas_router, "extrair_texto_curriculo", lambda caminho: "Texto de currículo fictício para teste.")
     return texto_resposta
 

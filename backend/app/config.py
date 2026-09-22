@@ -53,3 +53,19 @@ AD_CONNECT_TIMEOUT_MS = int(os.getenv("AD_CONNECT_TIMEOUT_MS", "5000"))
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:4b-instruct")
 OLLAMA_TIMEOUT_SECONDS = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "180"))
+
+# Gateway de LLM. O provedor secundário segue o formato OpenAI-compatible
+# (/chat/completions), permitindo usar serviços distintos sem acoplar as
+# regras de recrutamento a um fornecedor específico. Sem URL/modelo ele
+# permanece desativado e o modo automático conserva o Ollama local. A chave
+# é opcional para também aceitar um servidor compatível dentro da rede.
+LLM_DEFAULT_MODE = os.getenv("LLM_DEFAULT_MODE", "automatico").strip().lower()
+if LLM_DEFAULT_MODE not in {"automatico", "local", "secundario"}:
+    LLM_DEFAULT_MODE = "automatico"
+LLM_SECONDARY_URL = os.getenv("LLM_SECONDARY_URL", "").strip().rstrip("/")
+LLM_SECONDARY_API_KEY = os.getenv("LLM_SECONDARY_API_KEY", "").strip()
+LLM_SECONDARY_MODEL = os.getenv("LLM_SECONDARY_MODEL", "").strip()
+LLM_SECONDARY_NAME = os.getenv("LLM_SECONDARY_NAME", "Modelo secundário").strip() or "Modelo secundário"
+LLM_SECONDARY_TIMEOUT_SECONDS = int(os.getenv("LLM_SECONDARY_TIMEOUT_SECONDS", "180"))
+LLM_SECONDARY_MIN_OUTPUT_TOKENS = max(0, int(os.getenv("LLM_SECONDARY_MIN_OUTPUT_TOKENS", "0")))
+LLM_SECONDARY_CONFIGURED = bool(LLM_SECONDARY_URL and LLM_SECONDARY_MODEL)

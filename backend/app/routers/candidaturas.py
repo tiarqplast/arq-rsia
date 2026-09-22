@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from ..config import CURRICULOS_DIR
 from ..auditoria import registrar_auditoria
 from ..database import SessionLocal, get_db
-from ..ia_utils import extrair_texto_curriculo, gerar_stream_ollama, gerar_texto_ollama
+from ..ia_utils import extrair_texto_curriculo
+from ..llm_gateway import gerar_texto_llm, obter_modo_llm
 from ..models import (
     MODALIDADES_ENTREVISTA_VALIDAS,
     STATUS_CANDIDATURA_VALIDOS,
@@ -423,11 +424,21 @@ def _classificar_aderencia(texto: str) -> str:
     return "indefinido"
 
 
+def _validar_analise_aderencia(texto: str) -> None:
+    if _classificar_aderencia(texto) == "indefinido":
+        raise ValueError("A análise não apresentou um veredito válido.")
+    normalizado = texto.lower()
+    for secao in ("pontos fortes", "pontos de atenção", "resumo prático"):
+        if secao not in normalizado:
+            raise ValueError("A análise não respeitou as seções obrigatórias.")
+
+
 @router.post("/{candidatura_id}/analisar-aderencia")
 def analisar_aderencia(
     candidatura_id: int,
     forcar: bool = False,
     db: Session = Depends(get_db),
+    modo_llm: str = Depends(obter_modo_llm),
     recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
 ):
     candidatura = db.get(Candidatura, candidatura_id)
@@ -444,13 +455,22 @@ def analisar_aderencia(
     # a análise após a consulta", sem esperar a IA rodar outra vez.
     if candidatura.analise_aderencia_texto and not forcar:
         texto_salvo = candidatura.analise_aderencia_texto
-
-        return {"status": "concluida", "texto": texto_salvo}
+        ultimo_job = db.query(AnaliseIAAPJob).filter(
+            AnaliseIAAPJob.candidatura_id == candidatura_id,
+            AnaliseIAAPJob.status == "concluida",
+        ).order_by(AnaliseIAAPJob.id.desc()).first()
+        return {
+            "status": "concluida", "texto": texto_salvo,
+            "modo_llm": ultimo_job.modo_llm if ultimo_job else None,
+            "provedor_usado": ultimo_job.provedor_usado if ultimo_job else None,
+            "modelo_usado": ultimo_job.modelo_usado if ultimo_job else None,
+            "fallback_utilizado": ultimo_job.fallback_utilizado if ultimo_job else False,
+        }
 
     existente = db.query(AnaliseIAAPJob).filter(AnaliseIAAPJob.candidatura_id == candidatura_id, AnaliseIAAPJob.status.in_(["pendente", "processando"])).first()
     if existente:
         return {"id": existente.id, "status": existente.status}
-    job = AnaliseIAAPJob(candidatura_id=candidatura_id, status="pendente", forcar=forcar, solicitado_por=recrutador.nome)
+    job = AnaliseIAAPJob(candidatura_id=candidatura_id, status="pendente", forcar=forcar, solicitado_por=recrutador.nome, modo_llm=modo_llm)
     db.add(job); db.commit(); db.refresh(job)
     return {"id": job.id, "status": job.status}
 
@@ -464,7 +484,16 @@ def processar_proxima_analise_iaap() -> bool:
         job.status = "processando"; job.iniciado_em = datetime.utcnow(); sessao.commit()
         cand = sessao.get(Candidatura, job.candidatura_id); candidato = sessao.get(Candidato, cand.candidato_id) if cand else None; vaga = sessao.get(Vaga, cand.vaga_id) if cand else None
         if not cand or not candidato or not vaga or not candidato.curriculo_arquivo: raise HTTPException(status_code=400, detail="Candidatura ou currículo indisponível.")
-        texto = gerar_texto_ollama(_montar_prompt_aderencia(vaga, extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))), log_prefix="fila.iaap")
+        resultado_llm = gerar_texto_llm(
+            _montar_prompt_aderencia(vaga, extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))),
+            modo=job.modo_llm,
+            tarefa="candidaturas.aderencia.v1",
+            validar=_validar_analise_aderencia,
+        )
+        texto = resultado_llm.texto
+        job.provedor_usado = resultado_llm.provedor_usado
+        job.modelo_usado = resultado_llm.modelo_usado
+        job.fallback_utilizado = resultado_llm.fallback_utilizado
         cand.analise_aderencia_texto = texto; cand.analise_aderencia_veredito = _classificar_aderencia(texto); cand.analise_aderencia_em = datetime.utcnow()
         try:
             _validar_transicao_status(cand.status, "analisados_iaap", permitir_iaap_automatico=True); mudou = cand.status != "analisados_iaap"; cand.status = "analisados_iaap"
@@ -506,7 +535,12 @@ def status_analise_aderencia(candidatura_id: int, db: Session = Depends(get_db),
     job = db.query(AnaliseIAAPJob).filter(AnaliseIAAPJob.candidatura_id == candidatura_id).order_by(AnaliseIAAPJob.id.desc()).first()
     if not job: return {"status": "concluida" if db.get(Candidatura, candidatura_id).analise_aderencia_texto else "ausente"}
     cand = db.get(Candidatura, candidatura_id)
-    return {"id": job.id, "status": job.status, "erro": job.erro, "texto": cand.analise_aderencia_texto if job.status == "concluida" else None}
+    return {
+        "id": job.id, "status": job.status, "erro": job.erro,
+        "texto": cand.analise_aderencia_texto if job.status == "concluida" else None,
+        "modo_llm": job.modo_llm, "provedor_usado": job.provedor_usado,
+        "modelo_usado": job.modelo_usado, "fallback_utilizado": job.fallback_utilizado,
+    }
 
 @router.get("/vagas-resumo")
 def vagas_com_candidatos(

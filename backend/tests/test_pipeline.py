@@ -311,13 +311,13 @@ def test_analise_ja_salva_nao_chama_ia_de_novo_sem_forcar(
     assert candidaturas_router.processar_proxima_analise_iaap() is True
 
     chamadas = {"n": 0}
-    original = candidaturas_router.gerar_texto_ollama
+    original = candidaturas_router.gerar_texto_llm
 
     def contando(*args, **kwargs):
         chamadas["n"] += 1
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(candidaturas_router, "gerar_texto_ollama", contando)
+    monkeypatch.setattr(candidaturas_router, "gerar_texto_llm", contando)
 
     resposta = client.post(f"/api/candidaturas/{candidatura.id}/analisar-aderencia", headers=headers)
 

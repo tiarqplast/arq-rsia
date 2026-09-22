@@ -9,6 +9,8 @@ implantação da primeira camada de permissões por perfil.
 - Bloqueio de operações de edição no backend para Vagas, Perfis de Vaga,
   Pipeline e Banco de Talentos.
 - Ocultação, no painel, das telas que o perfil não pode visualizar.
+- Gateway IAAP com Ollama local, Gemini 2.5 Flash secundário, seleção manual,
+  fallback automático, validação por contrato e rastreabilidade das execuções.
 
 ## Próximas correções, em ordem de prioridade
 
@@ -104,13 +106,14 @@ expor arquivos internos no site público.
 O README agora corresponde ao comportamento implantado: a fila retoma
 automaticamente trabalhos interrompidos por reinício da API.
 
-### Auditoria completa dos fluxos — 2026-09-20
+### Auditoria completa dos fluxos — atualizada em 2026-09-22
 
-Foram executados 82 testes automatizados: 76 passaram e 6 falharam. Pipeline,
-entrevistas, permissões, sessões, posições, vagas e reaproveitamento passaram.
-A base de produção não apresentou divergências de schema, contadores de vagas,
-status de candidaturas, entrevistas agendadas ou trabalhos IAAP ativos. API,
-site e backup diário estavam operacionais e sem erros recentes nos logs.
+Foram executados **99 testes automatizados e todos passaram**. A cobertura
+inclui Pipeline, entrevistas, permissões, sessões, posições, vagas,
+reaproveitamento, importação/edição do Banco de Talentos, sugestões de vagas e
+o gateway de LLM (seleção, fallback, validação e limite de saída). A API e o
+backup permanecem operacionais. Após backup validado, a base operacional de
+testes foi reinicializada, preservando recrutador e perfis de acesso.
 
 #### A. Arquivos internos publicados pelo servidor estático — média/alta
 
@@ -129,13 +132,10 @@ uma superfície de rede desnecessária. Migrar as duas bases da API no site
 público para `window.location.origin + '/api'` e, depois, vincular o Uvicorn a
 `127.0.0.1`.
 
-#### C. Seis testes automatizados desatualizados — média
+#### ~~C. Seis testes automatizados desatualizados — média~~ (concluído)
 
-Quatro testes de candidatura não enviam o consentimento LGPD obrigatório e
-recebem corretamente `400`; o formulário real já envia o campo. Dois testes
-da IAAP tentam concatenar diretamente como bytes os textos produzidos pelo
-iterador do `StreamingResponse`, antes da codificação feita pela camada ASGI.
-Atualizar as fixtures/asserções para recuperar uma suíte integralmente verde.
+As fixtures e asserções foram atualizadas; a suíte cresceu para 99 testes e
+está integralmente verde em 22/09/2026.
 
 #### D. APIs de data obsoletas no backup — baixa
 
@@ -214,10 +214,8 @@ edição.
 
 ### ~~7. Criar testes automatizados de fluxo~~ (concluído)
 
-Suíte `pytest` em `backend/tests/` (82 testes coletados na revisão de
-2026-09-20; 76 passando e 6 aguardando atualização conforme a auditoria
-acima), com fixtures
-em `conftest.py` que isolam cada teste num banco SQLite temporário (nunca o
+Suíte `pytest` em `backend/tests/` (99 testes passando em 22/09/2026), com
+fixtures em `conftest.py` que isolam cada teste num banco SQLite temporário (nunca o
 Postgres de produção) e desligam/mockam AD e Ollama — nenhum teste depende de
 rede. Ver "Testes automatizados" no README para como rodar. Cobre os 6 tópicos
 listados: permissões de Ver/Editar e bloqueio de acesso direto à API
@@ -225,5 +223,5 @@ listados: permissões de Ver/Editar e bloqueio de acesso direto à API
 (`test_vagas_publicas.py`), fechamento/reabertura/disponibilidade de posições
 (`test_posicoes_vaga.py`), transições do Pipeline e etapa IAAP
 (`test_pipeline.py`), candidatura/currículo/Banco de Talentos
-(`test_candidatura_banco_talentos.py`) e expiração/invalidação de sessão
-(`test_sessao.py`).
+(`test_candidatura_banco_talentos.py`), expiração/invalidação de sessão
+(`test_sessao.py`) e gateway/fallback de LLM (`test_llm_gateway.py`).

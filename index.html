@@ -153,6 +153,11 @@
   .app-navbar__brand span{display:block;font-size:0.72rem;color:rgba(255,255,255,0.62);}
   .app-navbar__user{margin-left:auto;display:flex;align-items:center;gap:0.9rem;}
   .app-navbar__user span{font-size:0.88rem;color:rgba(255,255,255,0.9);}
+  .llm-selector{display:flex;align-items:center;gap:.4rem;padding:.22rem .35rem .22rem .55rem;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.07);}
+  .llm-selector span{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,.62);}
+  .llm-selector select{border:0;outline:0;background:transparent;color:#fff;font-size:.75rem;font-weight:600;padding:.15rem .2rem;cursor:pointer;}
+  .llm-selector select option{color:var(--ink-800);background:#fff;}
+  .llm-selector select:disabled{opacity:.65;cursor:default;}
 
   .app-body{flex:1;min-height:0;display:flex;align-items:stretch;}
   .app-sidebar{
@@ -203,6 +208,7 @@
     .app-nav__subitem::before{display:none;}
     .app-sidebar__footer{display:none;}
     .app-main{padding:1.25rem;}
+    .llm-selector span{display:none;}
   }
 
   .page-head{flex:0 0 auto;margin-bottom:1.5rem;}
@@ -654,9 +660,12 @@
   .agenda-cal__mes-dias{flex:0 0 auto;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(92px,1fr);border-left:1px solid var(--line-soft);}
   .agenda-cal__dia{border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);padding:0.3rem;display:flex;flex-direction:column;gap:0.2rem;min-width:0;cursor:pointer;}
   .agenda-cal__dia:hover{background:rgba(11,82,148,0.04);}
-  .agenda-cal__dia.is-fora-do-mes{background:#f8fafc;}
-  .agenda-cal__dia.is-passado{background:#f8fafc;}
-  .agenda-cal__dia.is-passado:hover{background:#f8fafc;}
+  /* Dias passados e futuros do mês atual usam o mesmo fundo. Apenas as
+     datas auxiliares do mês anterior/seguinte ficam visualmente suavizadas. */
+  .agenda-cal__dia.is-fora-do-mes{background:#eef2f6;}
+  .agenda-cal__dia.is-fora-do-mes:hover{background:#e8edf3;}
+  .agenda-cal__dia.is-passado{background:#eef2f6;}
+  .agenda-cal__dia.is-passado:hover{background:#e8edf3;}
   .agenda-cal__dia.is-dragover{background:rgba(11,82,148,0.09);box-shadow:inset 0 0 0 2px var(--brand-500);}
   .agenda-cal__dia-numero{align-self:flex-start;font-size:0.76rem;font-weight:700;color:var(--ink-700);width:21px;height:21px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;}
   .agenda-cal__dia.is-fora-do-mes .agenda-cal__dia-numero{color:var(--ink-500);font-weight:500;}
@@ -773,8 +782,16 @@
   .suggestion-card__top input{margin-top:.3rem;width:16px;height:16px;accent-color:var(--brand-700);}
   .suggestion-card__title{font-size:.92rem;color:var(--ink-800);}
   .suggestion-card__meta{font-size:.72rem;color:var(--ink-500);margin-top:.15rem;}
-  .suggestion-card__score{font-size:.78rem;font-weight:800;padding:.3rem .6rem;border-radius:999px;background:rgba(16,185,129,.13);color:var(--success-strong);white-space:nowrap;}
-  .suggestion-card__score--medium{background:rgba(245,158,11,.16);color:#92400e;}
+  .suggestion-card__progress{width:132px;display:flex;flex-direction:column;gap:.3rem;align-items:stretch;}
+  .suggestion-card__progress-label{font-size:.68rem;color:var(--ink-500);}
+  .suggestion-card__progress-row{display:flex;align-items:center;gap:.45rem;}
+  .suggestion-card__progress-value{min-width:32px;text-align:right;font-size:.76rem;color:var(--success-strong);}
+  .suggestion-card__progress-track{flex:1;height:7px;border-radius:999px;background:var(--line-soft);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(15,23,42,.04);}
+  .suggestion-card__progress-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#22c55e,#059669);transition:width .35s ease;}
+  .suggestion-card__progress--medium .suggestion-card__progress-value{color:#b45309;}
+  .suggestion-card__progress--medium .suggestion-card__progress-fill{background:linear-gradient(90deg,#fbbf24,#d97706);}
+  .suggestion-card__progress--low .suggestion-card__progress-value{color:#c2410c;}
+  .suggestion-card__progress--low .suggestion-card__progress-fill{background:linear-gradient(90deg,#fb923c,#ea580c);}
   .suggestion-card__reason{font-size:.8rem;color:var(--ink-700);line-height:1.45;margin:.7rem 0 0 1.8rem;}
   .suggestion-card details{margin:.65rem 0 0 1.8rem;font-size:.76rem;color:var(--ink-600);}
   .suggestion-card summary{cursor:pointer;color:var(--brand-700);font-weight:700;}
@@ -783,7 +800,7 @@
   .candidate-suggestions-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem;}
   .candidate-suggestions-toolbar p{font-size:.78rem;color:var(--ink-500);}
   @media(max-width:980px){.import-layout{grid-template-columns:1fr;overflow-y:auto;}.import-upload-card,.import-review-card{overflow:visible}.import-review-grid{grid-template-columns:1fr}.import-review-grid .field--full{grid-column:auto;}}
-  @media(max-width:700px){.suggestions-head{flex-direction:column}.suggestion-card__evidence{grid-template-columns:1fr}.suggestions-actions{flex-wrap:wrap}.suggestions-actions .btn{flex:1 1 auto}}
+  @media(max-width:700px){.suggestions-head{flex-direction:column}.suggestion-card__top{grid-template-columns:auto 1fr}.suggestion-card__progress{grid-column:2;width:100%;max-width:180px}.suggestion-card__evidence{grid-template-columns:1fr}.suggestions-actions{flex-wrap:wrap}.suggestions-actions .btn{flex:1 1 auto}}
   .vaga-row__actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem;flex:0 0 auto;justify-content:flex-end;}
   .vaga-row__stats{display:flex;gap:0.5rem;}
   .vaga-row__stat{display:inline-flex;align-items:center;gap:0.35rem;padding:0.3rem 0.65rem;border-radius:999px;font-size:0.78rem;font-weight:700;white-space:nowrap;}
@@ -881,6 +898,14 @@
       </div>
     </div>
     <div class="app-navbar__user">
+      <label class="llm-selector" title="Escolha qual modelo a IAAP utilizará nas próximas análises">
+        <span>IAAP</span>
+        <select id="llm-mode-select" aria-label="Modelo utilizado pela IAAP">
+          <option value="automatico">Automático</option>
+          <option value="local">IAAP local</option>
+          <option value="secundario">Modelo secundário</option>
+        </select>
+      </label>
       <span id="user-nome"></span>
       <button type="button" class="btn btn--navbar btn--small" id="btn-sair">Sair</button>
     </div>
@@ -2055,6 +2080,7 @@ Vale Transporte para Boituva</textarea>
   // compartilham a origem, inclusive quando o painel é aberto por HTTPS.
   var API_BASE = window.location.origin + '/api';
   var TOKEN_KEY = 'arq_rsia_recrutador_token';
+  var LLM_MODE_KEY = 'arq_rsia_llm_mode';
   // Guarda a última tela/subtela aberta (por aba, não sobrevive a fechar o
   // navegador) para restaurar ao atualizar a página em vez de voltar sempre
   // para o Dashboard.
@@ -2076,7 +2102,8 @@ Vale Transporte para Boituva</textarea>
   function apiFetch(path, options) {
     options = options || {};
     options.headers = Object.assign({}, options.headers, {
-      'Authorization': 'Bearer ' + getToken()
+      'Authorization': 'Bearer ' + getToken(),
+      'X-LLM-Mode': localStorage.getItem(LLM_MODE_KEY) || 'automatico'
     });
     if (options.body && !(options.body instanceof FormData) && !(options.headers['Content-Type'])) {
       options.headers['Content-Type'] = 'application/json';
@@ -2098,6 +2125,37 @@ Vale Transporte para Boituva</textarea>
       loginError.textContent = msg;
       loginError.hidden = false;
     }
+  }
+
+  var llmModeSelect = document.getElementById('llm-mode-select');
+  llmModeSelect.value = localStorage.getItem(LLM_MODE_KEY) || 'automatico';
+  llmModeSelect.addEventListener('change', function () {
+    localStorage.setItem(LLM_MODE_KEY, llmModeSelect.value);
+    if (llmModeSelect.value === 'secundario') {
+      mostrarVagaToast('Modelo secundário selecionado. Os dados analisados serão enviados ao provedor configurado.');
+    } else if (llmModeSelect.value === 'local') {
+      mostrarVagaToast('IAAP local selecionada. Não haverá fallback para provedor externo.');
+    } else {
+      mostrarVagaToast('Modo automático: IAAP local com fallback secundário quando disponível.');
+    }
+  });
+
+  function carregarConfiguracaoIA() {
+    apiFetch('/ia/configuracao')
+      .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+      .then(function (configuracao) {
+        var opcaoSecundaria = llmModeSelect.querySelector('option[value="secundario"]');
+        opcaoSecundaria.disabled = !configuracao.secundario_configurado;
+        opcaoSecundaria.textContent = configuracao.secundario_configurado ? configuracao.nome_secundario : 'Modelo secundário (não configurado)';
+        var salvo = localStorage.getItem(LLM_MODE_KEY) || configuracao.modo_padrao || 'automatico';
+        if (salvo === 'secundario' && !configuracao.secundario_configurado) salvo = 'automatico';
+        llmModeSelect.value = salvo;
+        localStorage.setItem(LLM_MODE_KEY, salvo);
+        llmModeSelect.title = configuracao.secundario_configurado
+          ? 'Local: ' + configuracao.modelo_local + ' · Secundário: ' + configuracao.modelo_secundario
+          : 'Local: ' + configuracao.modelo_local + ' · fallback secundário não configurado';
+      })
+      .catch(function () { llmModeSelect.disabled = true; });
   }
 
   var perfilAtual = null;
@@ -2301,6 +2359,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-email-side').textContent = email || '';
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
+    carregarConfiguracaoIA();
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
@@ -3501,19 +3560,7 @@ Vale Transporte para Boituva</textarea>
             throw new Error(data.detail || 'Não foi possível gerar a descrição.');
           });
         }
-        // Resposta em streaming (texto puro) — vai preenchendo o campo
-        // conforme os pedaços chegam do servidor, em vez de esperar tudo
-        // pronto de uma vez (a IA pode levar alguns segundos por resposta).
-        var leitor = res.body.getReader();
-        var decodificador = new TextDecoder('utf-8');
-        function lerProximoPedaco() {
-          return leitor.read().then(function (resultado) {
-            if (resultado.done) return;
-            descricaoField.value += decodificador.decode(resultado.value, { stream: true });
-            return lerProximoPedaco();
-          });
-        }
-        return lerProximoPedaco();
+        return lerCorpoTexto(res).then(function (texto) { descricaoField.value = texto.trim(); });
       })
       .catch(function (err) {
         perfilError.textContent = err.message;
@@ -4104,13 +4151,28 @@ Vale Transporte para Boituva</textarea>
     var inicioGrade = agendaInicioSemana(new Date(ano, mes, 1));
     var hoje = new Date();
     var eventosPorDia = agendaAgruparPorDia(agendaEntrevistasCache);
+    var container = document.getElementById('agenda-cal-mes');
 
     var cabecalhoHtml = '<div class="agenda-cal__mes-cabecalho">' + DIAS_SEMANA_ABREV.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>';
 
     var LIMITE_EVENTOS_DIA = 3;
     var diasHtml = '';
     var cursor = new Date(inicioGrade);
-    for (var i = 0; i < 42; i++) { // 6 semanas — cobre qualquer mês sem recalcular
+    var totalDiasGrade = 42; // seis semanas cobrem qualquer mês comum
+    if (ano === hoje.getFullYear() && mes === hoje.getMonth()) {
+      var cursorIndice = new Date(inicioGrade);
+      var indiceHoje = 0;
+      while (indiceHoje < 42 && !agendaMesmoDia(cursorIndice, hoje)) {
+        cursorIndice.setDate(cursorIndice.getDate() + 1);
+        indiceHoje++;
+      }
+      var linhaHoje = Math.floor(indiceHoje / 7);
+      var linhasVisiveis = Math.max(1, Math.ceil(container.clientHeight / 92));
+      // Acrescenta semanas posteriores suficientes para que, mesmo com a
+      // semana atual no topo, toda a área visível continue preenchida.
+      totalDiasGrade = Math.max(42, (linhaHoje + linhasVisiveis + 1) * 7);
+    }
+    for (var i = 0; i < totalDiasGrade; i++) {
       var chave = agendaFormatarISO(cursor);
       var foraDoMes = cursor.getMonth() !== mes;
       var ehHoje = agendaMesmoDia(cursor, hoje);
@@ -4128,7 +4190,6 @@ Vale Transporte para Boituva</textarea>
       cursor.setDate(cursor.getDate() + 1);
     }
 
-    var container = document.getElementById('agenda-cal-mes');
     container.innerHTML = cabecalhoHtml + '<div class="agenda-cal__mes-dias">' + diasHtml + '</div>';
 
     container.querySelectorAll('.agenda-cal__dia').forEach(function (dia) {
@@ -4151,6 +4212,19 @@ Vale Transporte para Boituva</textarea>
       });
     });
     agendaWireEventos(container);
+
+    // Ao abrir o mês atual, a semana de hoje fica como primeira linha útil
+    // logo abaixo do cabeçalho. As semanas anteriores continuam acessíveis
+    // ao rolar para cima e as posteriores preenchem o restante da agenda.
+    var diaHoje = container.querySelector('.agenda-cal__dia.is-hoje');
+    if (diaHoje) {
+      container.scrollTop = 0;
+      var cabecalho = container.querySelector('.agenda-cal__mes-cabecalho');
+      var topoDia = diaHoje.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+      container.scrollTop = Math.max(0, topoDia - cabecalho.offsetHeight);
+    } else {
+      container.scrollTop = 0;
+    }
   }
 
   function renderizarAgendaSemana() {
@@ -4514,7 +4588,13 @@ Vale Transporte para Boituva</textarea>
     var resposta = '';
     function ler() {
       return leitor.read().then(function (parte) {
-        if (parte.done) { resposta += decodificador.decode(); return resposta; }
+        if (parte.done) {
+          resposta += decodificador.decode();
+          var marcador = '__IAAP_ERRO__::';
+          var indiceErro = resposta.indexOf(marcador);
+          if (indiceErro !== -1) throw new Error(resposta.slice(indiceErro + marcador.length).trim() || 'A IAAP não concluiu a solicitação.');
+          return resposta;
+        }
         resposta += decodificador.decode(parte.value, { stream: true });
         return ler();
       });
@@ -4542,11 +4622,15 @@ Vale Transporte para Boituva</textarea>
     container.innerHTML = sugestoes.map(function (s) {
       var indisponivel = s.ja_inscrito || s.status === 'aceita' || s.vaga_status !== 'publicada';
       var status = s.ja_inscrito || s.status === 'aceita' ? ' · Já está em Inscritos' : (s.vaga_status !== 'publicada' ? ' · Vaga não está mais aberta' : '');
+      var pontuacao = Math.max(0, Math.min(100, Number(s.pontuacao) || 0));
+      var classeProgresso = pontuacao >= 80 ? '' : (pontuacao >= 65 ? ' suggestion-card__progress--medium' : ' suggestion-card__progress--low');
       return '<article class="suggestion-card">' +
         '<div class="suggestion-card__top">' +
         '<input type="checkbox" data-vaga-sugerida="' + s.vaga_id + '" data-vaga-titulo="' + escapeHtml(s.vaga_titulo) + '"' + (indisponivel ? ' disabled' : '') + ' aria-label="Selecionar ' + escapeHtml(s.vaga_titulo) + '">' +
         '<div><strong class="suggestion-card__title">' + escapeHtml((s.vaga_codigo ? s.vaga_codigo + ' · ' : '') + s.vaga_titulo) + '</strong><p class="suggestion-card__meta">' + escapeHtml(s.vaga_area || '') + escapeHtml(status) + '</p></div>' +
-        '<span class="suggestion-card__score' + (s.pontuacao < 80 ? ' suggestion-card__score--medium' : '') + '">' + s.pontuacao + '% compatível</span>' +
+        '<div class="suggestion-card__progress' + classeProgresso + '" role="progressbar" aria-label="Compatibilidade com a vaga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pontuacao + '">' +
+        '<div class="suggestion-card__progress-label">Compatibilidade</div>' +
+        '<div class="suggestion-card__progress-row"><div class="suggestion-card__progress-track"><span class="suggestion-card__progress-fill" style="width:' + pontuacao + '%"></span></div><strong class="suggestion-card__progress-value">' + pontuacao + '%</strong></div></div>' +
         '</div><p class="suggestion-card__reason">' + escapeHtml(s.justificativa) + '</p>' +
         '<details><summary>Ver avaliação da IAAP</summary><div class="suggestion-card__evidence"><div><strong>Pontos fortes</strong><br>' + textoEvidencia(s.pontos_fortes) + '</div><div><strong>Pontos para confirmar</strong><br>' + textoEvidencia(s.pontos_atencao) + '</div></div></details>' +
         '</article>';
@@ -4638,17 +4722,7 @@ Vale Transporte para Boituva</textarea>
     apiFetch('/candidatos/importar-curriculo/analisar', { method: 'POST', body: dadosEnvio })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível analisar o currículo.'); });
-        var leitor = res.body.getReader();
-        var decodificador = new TextDecoder('utf-8');
-        var resposta = '';
-        function ler() {
-          return leitor.read().then(function (parte) {
-            if (parte.done) { resposta += decodificador.decode(); return resposta; }
-            resposta += decodificador.decode(parte.value, { stream: true });
-            return ler();
-          });
-        }
-        return ler();
+        return lerCorpoTexto(res);
       })
       .then(function (texto) {
         var dados = obterJsonDaIAAP(texto);
@@ -5294,6 +5368,18 @@ Vale Transporte para Boituva</textarea>
     analisesAderenciaEmAndamento[chaveAnalise] = true;
     if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
 
+    function exibirResultadoAnalise(dados) {
+      var texto = escapeHtml(dados.texto || 'Análise concluída.').replace(/\n/g, '<br>');
+      var origem = '';
+      if (dados.provedor_usado) {
+        var nomeProvedor = dados.provedor_usado === 'local' ? 'IAAP local' : 'Modelo secundário';
+        origem = '<div class="form-hint" style="margin-top:12px">Gerado por ' + escapeHtml(nomeProvedor) +
+          (dados.modelo_usado ? ' · ' + escapeHtml(dados.modelo_usado) : '') +
+          (dados.fallback_utilizado ? ' · fallback automático utilizado' : '') + '</div>';
+      }
+      analiseAderenciaConteudo.innerHTML = texto + origem;
+    }
+
     function finalizarAnalise() {
       delete analisesAderenciaEmAndamento[chaveAnalise];
         // Atualiza o card do Pipeline (pode ter mudado de coluna) e o badge/
@@ -5312,7 +5398,7 @@ Vale Transporte para Boituva</textarea>
       apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia/status')
         .then(function (res) { return res.json(); })
         .then(function (dados) {
-          if (dados.status === 'concluida') { analiseAderenciaConteudo.textContent = dados.texto || 'Análise concluída.'; finalizarAnalise(); return; }
+          if (dados.status === 'concluida') { exibirResultadoAnalise(dados); finalizarAnalise(); return; }
           if (dados.status === 'falha') throw new Error(dados.erro || 'A análise não pôde ser concluída.');
           analiseAderenciaConteudo.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (dados.status === 'pendente' ? 'Aguardando na fila IAAP…' : 'Analisando currículo…');
           setTimeout(consultarStatus, 1200);
@@ -5325,7 +5411,7 @@ Vale Transporte para Boituva</textarea>
     }
     apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia' + (forcar ? '?forcar=true' : ''), { method: 'POST' })
       .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível iniciar a análise.'); }); return res.json(); })
-      .then(function (dados) { if (dados.status === 'concluida') { analiseAderenciaConteudo.textContent = dados.texto; finalizarAnalise(); } else consultarStatus(); })
+      .then(function (dados) { if (dados.status === 'concluida') { exibirResultadoAnalise(dados); finalizarAnalise(); } else consultarStatus(); })
       .catch(function (err) { analiseAderenciaConteudo.textContent = err.message; delete analisesAderenciaEmAndamento[chaveAnalise]; if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache); });
   }
 
