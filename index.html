@@ -1512,8 +1512,8 @@ Vale Transporte para Boituva</textarea>
             <div class="field"><label for="editar-candidato-ultima-empresa">Última empresa</label><input id="editar-candidato-ultima-empresa" name="ultima_empresa"></div>
             <div class="field"><label for="editar-candidato-pcd">PCD</label><select id="editar-candidato-pcd" name="pcd"><option value="">Selecione</option><option>Sim</option><option>Não</option></select></div>
             <div class="field"><label for="editar-candidato-possui-filhos">Possui filhos?</label><select id="editar-candidato-possui-filhos" name="possui_filhos"><option value="">Selecione</option><option>Não</option><option>1</option><option>Mais de 1</option><option>Mais de 5</option></select></div>
-            <div class="field"><label for="editar-candidato-pretensao-salarial">Pretensão salarial</label><input id="editar-candidato-pretensao-salarial" name="pretensao_salarial"></div>
-            <div class="field"><label for="editar-candidato-ultimo-salario">Último salário</label><input id="editar-candidato-ultimo-salario" name="ultimo_salario"></div>
+            <div class="field"><label for="editar-candidato-pretensao-salarial">Pretensão salarial</label><input id="editar-candidato-pretensao-salarial" name="pretensao_salarial" inputmode="numeric" placeholder="R$ 0,00"></div>
+            <div class="field"><label for="editar-candidato-ultimo-salario">Último salário</label><input id="editar-candidato-ultimo-salario" name="ultimo_salario" inputmode="numeric" placeholder="R$ 0,00"></div>
           </div>
         </form>
         <div class="vf-modal-footer">
@@ -1903,8 +1903,8 @@ Vale Transporte para Boituva</textarea>
                   <div class="field"><label for="importar-ultima-empresa">Última empresa</label><input id="importar-ultima-empresa" name="ultima_empresa"></div>
                   <div class="field"><label for="importar-pcd">PCD</label><select id="importar-pcd" name="pcd"><option value="">Selecione</option><option>Sim</option><option>Não</option></select></div>
                   <div class="field"><label for="importar-possui-filhos">Possui filhos?</label><select id="importar-possui-filhos" name="possui_filhos"><option value="">Selecione</option><option>Não</option><option>1</option><option>Mais de 1</option><option>Mais de 5</option></select></div>
-                  <div class="field"><label for="importar-pretensao-salarial">Pretensão salarial</label><input id="importar-pretensao-salarial" name="pretensao_salarial"></div>
-                  <div class="field"><label for="importar-ultimo-salario">Último salário</label><input id="importar-ultimo-salario" name="ultimo_salario"></div>
+                  <div class="field"><label for="importar-pretensao-salarial">Pretensão salarial</label><input id="importar-pretensao-salarial" name="pretensao_salarial" inputmode="numeric" placeholder="R$ 0,00"></div>
+                  <div class="field"><label for="importar-ultimo-salario">Último salário</label><input id="importar-ultimo-salario" name="ultimo_salario" inputmode="numeric" placeholder="R$ 0,00"></div>
                 </div>
                 <label class="import-origin-check"><input type="checkbox" id="importar-origem-autorizada" required> Confirmo que este currículo foi recebido por um canal autorizado e pode ser tratado para fins de recrutamento.</label>
                 <div class="form-actions">
@@ -4612,6 +4612,21 @@ Vale Transporte para Boituva</textarea>
       });
     }).join(' ');
   }
+
+  function aplicarMascaraMoeda(valor) {
+    var digitos = String(valor || '').replace(/\D/g, '');
+    if (!digitos) return '';
+    return 'R$ ' + (parseInt(digitos, 10) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function mascararMoeda(id) {
+    var input = document.getElementById(id);
+    input.addEventListener('input', function () {
+      input.value = aplicarMascaraMoeda(input.value);
+    });
+  }
+
+  ['editar-candidato-pretensao-salarial', 'editar-candidato-ultimo-salario', 'importar-pretensao-salarial', 'importar-ultimo-salario'].forEach(mascararMoeda);
 
   function lerCorpoTexto(res) {
     if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível concluir a análise.'); });

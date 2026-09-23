@@ -730,11 +730,11 @@
           <div class="auth-row">
             <div class="auth-field">
               <label for="auth-signup-pretensao-salarial">Pretensão salarial</label>
-              <input id="auth-signup-pretensao-salarial" type="text" placeholder="Ex.: R$ 2.500,00">
+              <input id="auth-signup-pretensao-salarial" type="text" inputmode="numeric" placeholder="R$ 0,00">
             </div>
             <div class="auth-field">
               <label for="auth-signup-ultimo-salario">Último salário</label>
-              <input id="auth-signup-ultimo-salario" type="text" placeholder="Ex.: R$ 2.200,00">
+              <input id="auth-signup-ultimo-salario" type="text" inputmode="numeric" placeholder="R$ 0,00">
             </div>
           </div>
           <div class="auth-field">
@@ -1096,6 +1096,22 @@
   mascarar('auth-signup-nasc', '00/00/0000');
   mascarar('auth-signup-tel', '(00) 00000-0000');
   mascarar('auth-signup-cep', '00000-000');
+
+  function aplicarMascaraMoeda(valor) {
+    var digitos = valor.replace(/\D/g, '');
+    if (!digitos) return '';
+    return 'R$ ' + (parseInt(digitos, 10) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function mascararMoeda(id) {
+    var input = document.getElementById(id);
+    input.addEventListener('input', function () {
+      input.value = aplicarMascaraMoeda(input.value);
+    });
+  }
+
+  mascararMoeda('auth-signup-pretensao-salarial');
+  mascararMoeda('auth-signup-ultimo-salario');
 
   var inputCurriculo = document.getElementById('auth-signup-curriculo');
   var fileUploadCurriculo = document.getElementById('file-upload-curriculo');
