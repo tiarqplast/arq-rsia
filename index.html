@@ -514,7 +514,7 @@
   .vf-preview-content{padding:26px;}
   /* Modal de detalhe do candidato: cabeçalho (nome) e rodapé fixos, só o
      corpo rola — sobrescreve o overflow:auto padrão do <dialog>. */
-  #candidato-detalhe-dialog{display:flex;flex-direction:column;overflow:hidden;}
+  #candidato-detalhe-dialog[open]{display:flex;flex-direction:column;overflow:hidden;}
   #candidato-detalhe-dialog .vf-preview-content{flex:1;min-height:0;overflow-y:auto;}
   .vf-preview-company{color:var(--brand-700);font-size:12px;font-weight:700;letter-spacing:1.1px;margin-bottom:10px;}
   .vf-preview-title{font-size:24px;color:var(--ink-900);line-height:1.3;letter-spacing:-.4px;overflow-wrap:anywhere;}
