@@ -4753,7 +4753,19 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('btn-adicionar-sugestoes-importacao'),
       document.getElementById('importar-sugestoes-status'),
       pesos
-    );
+    ).then(function (sugestoes) {
+      // Nenhuma vaga aberta atingiu o mínimo de compatibilidade — não há
+      // nada para o recrutador revisar/selecionar aqui, então o assistente
+      // se encerra sozinho e o candidato fica só no Banco de Talentos, sem
+      // exigir o clique manual em "Manter somente no Banco de Talentos".
+      // O `candidatoSugestoesImportacao === candidato` evita agir se o
+      // recrutador já tiver saído da tela enquanto a IAAP ainda analisava.
+      if (sugestoes && !sugestoes.length && candidatoSugestoesImportacao === candidato) {
+        limparImportacao();
+        mostrarView('banco-talentos', 'lista');
+        mostrarVagaToast('Nenhuma vaga aberta é compatível com "' + candidato.nome + '" — mantido no Banco de Talentos.');
+      }
+    });
   }
 
   // ---- Pesos da avaliação IAAP (modal aberto ao confirmar a importação) ----

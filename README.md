@@ -456,7 +456,10 @@ As funcionalidades atendidas são:
   As barras são deslizantes e se reequilibram automaticamente para a soma
   sempre fechar em 100%; o padrão (40/20/15/15/10) reflete o comportamento
   anterior, que já priorizava requisitos indispensáveis. Os pesos valem só
-  para essa importação — não ficam salvos como padrão do sistema.
+  para essa importação — não ficam salvos como padrão do sistema. Se nenhuma
+  vaga aberta atingir o mínimo de compatibilidade, o assistente se encerra
+  sozinho e o candidato fica só no Banco de Talentos — sem exigir o clique
+  manual em "Manter somente no Banco de Talentos".
 
 No Ollama local, o modelo configurado é a variante **`-instruct`**
 (`qwen3:4b-instruct`), nunca a variante "thinking" simples (`qwen3:4b`) — essa
