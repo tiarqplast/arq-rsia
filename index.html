@@ -4870,12 +4870,17 @@ Vale Transporte para Boituva</textarea>
       })
       .then(function (resultado) {
         confirmarSugestoesDialog.close();
-        renderizarSugestoesVagas(resultado.sugestoes, document.getElementById('importar-sugestoes-lista'), document.getElementById('btn-adicionar-sugestoes-importacao'));
-        if (candidatoDetalheAtual && candidatoDetalheAtual.id === pendente.candidato.id) {
+        mostrarVagaToast(resultado.candidaturas_adicionadas + (resultado.candidaturas_adicionadas === 1 ? ' candidatura adicionada ao Pipeline.' : ' candidaturas adicionadas ao Pipeline.'));
+        if (pendente.candidato === candidatoSugestoesImportacao) {
+          // Vem do assistente de importação: a inclusão encerra o fluxo —
+          // sem isso, a tela ficava presa na etapa de sugestões até um
+          // refresh manual do navegador.
+          limparImportacao();
+          mostrarView('banco-talentos', 'lista');
+        } else if (candidatoDetalheAtual && candidatoDetalheAtual.id === pendente.candidato.id) {
           renderizarSugestoesVagas(resultado.sugestoes, document.getElementById('candidato-sugestoes-lista'), document.getElementById('btn-adicionar-sugestoes-detalhe'));
           abrirCandidatoDetalhePorId(candidatoDetalheAtual.id);
         }
-        mostrarVagaToast(resultado.candidaturas_adicionadas + (resultado.candidaturas_adicionadas === 1 ? ' candidatura adicionada ao Pipeline.' : ' candidaturas adicionadas ao Pipeline.'));
         inclusaoSugestoesPendente = null;
       })
       .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); })
