@@ -1511,7 +1511,7 @@ Vale Transporte para Boituva</textarea>
             <div class="field"><label for="editar-candidato-email">E-mail *</label><input id="editar-candidato-email" name="email" type="email" required autocomplete="email"></div>
             <div class="field"><label for="editar-candidato-cpf">CPF</label><input id="editar-candidato-cpf" name="cpf" maxlength="14"></div>
             <div class="field"><label for="editar-candidato-genero">Gênero</label><select id="editar-candidato-genero" name="genero"><option value="">Selecione</option><option>Não Identificado</option><option>Feminino</option><option>Masculino</option><option>Prefiro não informar</option></select></div>
-            <div class="field"><label for="editar-candidato-pais">País de origem</label><input id="editar-candidato-pais" name="pais"></div>
+            <div class="field"><label for="editar-candidato-pais">País de origem</label><input id="editar-candidato-pais" name="pais" value="Brasil"></div>
             <div class="field"><label for="editar-candidato-nascimento">Data de nascimento</label><input id="editar-candidato-nascimento" name="nascimento" maxlength="10" placeholder="dd/mm/aaaa"></div>
             <div class="field"><label for="editar-candidato-telefone">Telefone celular</label><input id="editar-candidato-telefone" name="telefone" maxlength="20"></div>
             <div class="field"><label for="editar-candidato-cep">CEP</label><input id="editar-candidato-cep" name="cep" maxlength="9"></div>
@@ -5444,7 +5444,7 @@ Vale Transporte para Boituva</textarea>
     editarCandidatoForm.elements.email.value = c.email || '';
     editarCandidatoForm.elements.cpf.value = c.cpf || '';
     preencherSelectEdicao(editarCandidatoForm.elements.genero, c.genero);
-    editarCandidatoForm.elements.pais.value = c.pais || '';
+    editarCandidatoForm.elements.pais.value = c.pais || 'Brasil';
     editarCandidatoForm.elements.nascimento.value = c.nascimento || '';
     editarCandidatoForm.elements.telefone.value = c.telefone || '';
     editarCandidatoForm.elements.cep.value = c.cep || '';
