@@ -1918,7 +1918,7 @@ Vale Transporte para Boituva</textarea>
                   <div class="field"><label for="importar-email">E-mail *</label><input id="importar-email" name="email" type="email" required autocomplete="email"></div>
                   <div class="field"><label for="importar-cpf">CPF</label><input id="importar-cpf" name="cpf" maxlength="14" placeholder="000.000.000-00"></div>
                   <div class="field"><label for="importar-genero">Gênero</label><select id="importar-genero" name="genero"><option value="">Selecione</option><option>Não Identificado</option><option>Feminino</option><option>Masculino</option><option>Prefiro não informar</option></select></div>
-                  <div class="field"><label for="importar-pais">País de origem</label><input id="importar-pais" name="pais"></div>
+                  <div class="field"><label for="importar-pais">País de origem</label><input id="importar-pais" name="pais" value="Brasil"></div>
                   <div class="field"><label for="importar-nascimento">Data de nascimento</label><input id="importar-nascimento" name="nascimento" maxlength="10" placeholder="dd/mm/aaaa"></div>
                   <div class="field"><label for="importar-telefone">Telefone celular</label><input id="importar-telefone" name="telefone" maxlength="20"></div>
                   <div class="field"><label for="importar-cep">CEP</label><input id="importar-cep" name="cep" maxlength="9" placeholder="00000-000"></div>
@@ -4863,6 +4863,9 @@ Vale Transporte para Boituva</textarea>
     if (!campo) return;
     valor = valor == null ? '' : String(valor).trim();
     if (nome === 'nome') valor = normalizarNomeCadastro(valor);
+    // Currículo raramente declara nacionalidade explicitamente — sem essa
+    // informação, assume Brasil em vez de deixar o campo em branco.
+    if (nome === 'pais' && !valor) valor = 'Brasil';
     if (campo.tagName === 'SELECT' && valor) {
       var correspondente = Array.prototype.find.call(campo.options, function (opcao) {
         return opcao.value.toLocaleLowerCase('pt-BR') === valor.toLocaleLowerCase('pt-BR');
