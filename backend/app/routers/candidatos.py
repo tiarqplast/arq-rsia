@@ -679,7 +679,12 @@ def analisar_vagas_compativeis(
             "\n".join([
                 f"ID: {vaga.id}", f"Código: {vaga.codigo or '-'}", f"Título: {vaga.titulo}",
                 f"Área: {vaga.area}", f"Local: {vaga.localizacao}", f"Horário: {vaga.horario_trabalho}",
-                f"Descrição: {(vaga.descricao or '')[:450]}",
+                # Descrição inteira (sem corte) — vagas costumam ter uma seção
+                # "REQUISITOS INDISPENSÁVEIS/DESEJÁVEIS" própria embutida no
+                # corpo do texto, além dos campos estruturados abaixo; um
+                # corte curto (como 450 caracteres) cortava a descrição antes
+                # de chegar nela, escondendo requisitos reais da IAAP.
+                f"Descrição: {vaga.descricao or '(não informada)'}",
                 f"Requisitos indispensáveis: {(vaga.requisitos_indispensaveis or '')[:400]}",
                 f"Requisitos desejáveis: {(vaga.requisitos_desejaveis or '')[:250]}",
             ])
