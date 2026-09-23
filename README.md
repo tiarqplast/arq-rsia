@@ -399,7 +399,9 @@ CPF é obrigatório apenas no cadastro público (o próprio candidato se
 identifica formalmente, com aceite de LGPD). Na importação de currículo e na
 edição pelo recrutador, o CPF é opcional — o currículo pode não trazer esse
 dado, e ele pode ser completado depois. A checagem de duplicidade por CPF só
-é aplicada quando o valor é informado.
+é aplicada quando o valor é informado. O campo País de origem começa
+preenchido com "Brasil" tanto na importação quanto na edição — currículos
+raramente declaram nacionalidade, e a maioria dos candidatos é brasileira.
 
 ## Site público de vagas (`vagas.html`)
 
