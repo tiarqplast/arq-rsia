@@ -1830,14 +1830,15 @@ Vale Transporte para Boituva</textarea>
             <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
               <colgroup>
-                <col style="width:9%;"><col style="width:12%;"><col style="width:7%;">
-                <col style="width:8%;"><col style="width:8%;"><col style="width:8%;">
-                <col style="width:6%;"><col style="width:11%;"><col style="width:4%;">
-                <col style="width:4%;"><col style="width:6%;"><col style="width:7%;">
-                <col style="width:7%;"><col style="width:3%;">
+                <col style="width:3%;"><col style="width:9%;"><col style="width:12%;">
+                <col style="width:7%;"><col style="width:8%;"><col style="width:8%;">
+                <col style="width:8%;"><col style="width:6%;"><col style="width:11%;">
+                <col style="width:4%;"><col style="width:4%;"><col style="width:6%;">
+                <col style="width:7%;"><col style="width:7%;">
               </colgroup>
               <thead>
                 <tr>
+                  <th style="text-align:center;">ID</th>
                   <th>Nome</th>
                   <th>Processo seletivo</th>
                   <th>Última movimentação</th>
@@ -1851,7 +1852,6 @@ Vale Transporte para Boituva</textarea>
                   <th style="text-align:center;">Filhos</th>
                   <th>Pretensão salarial</th>
                   <th>Último salário</th>
-                  <th style="text-align:center;">ID</th>
                 </tr>
               </thead>
               <tbody id="banco-talentos-tbody"></tbody>
@@ -5047,6 +5047,7 @@ Vale Transporte para Boituva</textarea>
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       return '' +
         '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos · botão direito para mais opções">' +
+        '  <td style="text-align:center;">' + c.id + '</td>' +
         '  <td class="talent-table__nome" title="' + escapeHtml(c.nome) + '">' + escapeHtml(c.nome) + '</td>' +
         '  <td>' + processosHtml + '</td>' +
         '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
@@ -5060,7 +5061,6 @@ Vale Transporte para Boituva</textarea>
         '  <td style="text-align:center;">' + escapeHtml(c.possui_filhos || '—') + '</td>' +
         '  <td title="' + escapeHtml(c.pretensao_salarial || '') + '">' + escapeHtml(c.pretensao_salarial || '—') + '</td>' +
         '  <td title="' + escapeHtml(c.ultimo_salario || '') + '">' + escapeHtml(c.ultimo_salario || '—') + '</td>' +
-        '  <td style="text-align:center;">' + c.id + '</td>' +
         '</tr>';
     }).join('');
   }
