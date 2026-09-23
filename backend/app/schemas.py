@@ -242,6 +242,19 @@ class SugestoesVagasAdicionarInput(BaseModel):
     vaga_ids: list[int]
 
 
+class PesosAvaliacaoIAAPInput(BaseModel):
+    # Pesos (%) que orientam a IAAP ao pontuar a compatibilidade candidato x
+    # vaga na sugestão pós-importação. Os padrões refletem o comportamento
+    # anterior do prompt ("dê maior peso aos requisitos indispensáveis").
+    # Ajustados manualmente pelo recrutador no modal de importação — não são
+    # validados para somar exatamente 100 aqui; o front já garante isso.
+    indispensaveis: float = 40
+    desejaveis: float = 20
+    formacao: float = 15
+    experiencia: float = 15
+    localizacao: float = 10
+
+
 class CandidaturaHistoricoOut(BaseModel):
     status: str
     alterado_em: datetime

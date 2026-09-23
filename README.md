@@ -449,7 +449,14 @@ As funcionalidades atendidas são:
   cálculo. O veredito (aderente/parcial/não aderente) também vira um badge
   colorido no card do Pipeline e move o candidato para "Analisados IAAP".
 - **Importação e sugestões de vaga** (Banco de Talentos) — extrai o cadastro
-  revisável do currículo e compara o perfil com as vagas abertas.
+  revisável do currículo e compara o perfil com as vagas abertas. Ao clicar
+  em "Confirmar e cadastrar", um modal permite ajustar os pesos (%) que a
+  IAAP usa para pontuar a compatibilidade: Requisitos indispensáveis,
+  Requisitos desejáveis, Formação, Experiência/último cargo e Localização.
+  As barras são deslizantes e se reequilibram automaticamente para a soma
+  sempre fechar em 100%; o padrão (40/20/15/15/10) reflete o comportamento
+  anterior, que já priorizava requisitos indispensáveis. Os pesos valem só
+  para essa importação — não ficam salvos como padrão do sistema.
 
 No Ollama local, o modelo configurado é a variante **`-instruct`**
 (`qwen3:4b-instruct`), nunca a variante "thinking" simples (`qwen3:4b`) — essa
