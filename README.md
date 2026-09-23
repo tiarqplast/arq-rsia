@@ -106,6 +106,14 @@ ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ultima_empresa VARCHAR;
 ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ultimo_salario VARCHAR;
 ```
 
+Para tornar o CPF opcional na importação de currículo e na edição pelo
+recrutador (continua obrigatório no cadastro público), aplique uma única vez
+na base existente:
+
+```sql
+ALTER TABLE candidatos ALTER COLUMN cpf DROP NOT NULL;
+```
+
 Ao criar uma vaga vinculada a um perfil, ou clonar uma vaga encerrada, o painel
 lista os candidatos ainda pendentes e exige seleção e confirmação explícitas.
 Somente então cria as novas candidaturas em `Inscritos`; a candidatura e o
@@ -386,6 +394,12 @@ explícitos no texto).
 Um candidato existente pode ser editado pelo próprio detalhe no Banco de
 Talentos — a ação exige permissão de edição, preserva currículo e processos,
 impede e-mail/CPF duplicados e registra os campos alterados na Auditoria.
+
+CPF é obrigatório apenas no cadastro público (o próprio candidato se
+identifica formalmente, com aceite de LGPD). Na importação de currículo e na
+edição pelo recrutador, o CPF é opcional — o currículo pode não trazer esse
+dado, e ele pode ser completado depois. A checagem de duplicidade por CPF só
+é aplicada quando o valor é informado.
 
 ## Site público de vagas (`vagas.html`)
 

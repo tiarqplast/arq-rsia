@@ -134,7 +134,12 @@ class Candidato(Base):
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     email = Column(String, nullable=False, unique=True, index=True)
-    cpf = Column(String, nullable=False, unique=True, index=True)
+    # Obrigatório no cadastro público (o candidato se identifica formalmente);
+    # opcional quando o candidato nasce de uma importação de currículo pelo
+    # recrutador, que pode não trazer esse dado. Postgres permite múltiplos
+    # NULL numa coluna única, então a unicidade continua garantida quando
+    # preenchido.
+    cpf = Column(String, nullable=True, unique=True, index=True)
     # Nula — a candidatura pelo site público não usa mais login/senha, apenas
     # o formulário de cadastro (identificação por e-mail/CPF).
     senha_hash = Column(String, nullable=True)

@@ -201,7 +201,7 @@ class CandidatoOut(BaseModel):
     id: int
     nome: str
     email: str
-    cpf: str
+    cpf: Optional[str] = None
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
     ultimo_cargo: Optional[str] = None
@@ -220,7 +220,7 @@ class CandidatoOut(BaseModel):
 class CandidatoUpdate(BaseModel):
     nome: str
     email: str
-    cpf: str
+    cpf: Optional[str] = None
     genero: Optional[str] = None
     pais: Optional[str] = None
     nascimento: Optional[str] = None
@@ -271,7 +271,7 @@ class CandidatoBancoOut(BaseModel):
     nome: str
     telefone: Optional[str] = None
     email: str
-    cpf: str
+    cpf: Optional[str] = None
     genero: Optional[str] = None
     pais: Optional[str] = None
     nascimento: Optional[str] = None

@@ -458,7 +458,7 @@ Regras: use string vazia quando não encontrar; nascimento deve ser DD/MM/AAAA; 
 def importar_curriculo(
     nome: str = Form(...),
     email: str = Form(...),
-    cpf: str = Form(...),
+    cpf: Optional[str] = Form(None),
     genero: Optional[str] = Form(None),
     pais: Optional[str] = Form(None),
     nascimento: Optional[str] = Form(None),
@@ -479,16 +479,23 @@ def importar_curriculo(
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
-    """Cria um candidato no Banco de Talentos após revisão humana."""
-    nome, email, cpf = _normalizar_nome(nome), email.strip().lower(), cpf.strip()
-    if not nome or not email or not cpf:
-        raise HTTPException(status_code=400, detail="Nome, e-mail e CPF são obrigatórios.")
+    """Cria um candidato no Banco de Talentos após revisão humana.
+
+    CPF é opcional aqui — diferente do cadastro público, o currículo
+    importado pode não trazer esse dado; o recrutador pode completá-lo
+    depois pela edição do cadastro.
+    """
+    nome, email = _normalizar_nome(nome), email.strip().lower()
+    cpf = (cpf or "").strip() or None
+    if not nome or not email:
+        raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
     if not origem_autorizada:
         raise HTTPException(status_code=400, detail="Confirme que o currículo foi recebido por um canal autorizado.")
 
-    existente = db.query(Candidato).filter(
-        or_(func.lower(Candidato.email) == email.lower(), Candidato.cpf == cpf)
-    ).first()
+    condicoes = [func.lower(Candidato.email) == email.lower()]
+    if cpf:
+        condicoes.append(Candidato.cpf == cpf)
+    existente = db.query(Candidato).filter(or_(*condicoes)).first()
     if existente:
         raise HTTPException(
             status_code=409,
@@ -773,16 +780,16 @@ def atualizar_candidato_banco(
 
     nome = _normalizar_nome(payload.nome)
     email = payload.email.strip().lower()
-    cpf = payload.cpf.strip()
-    if not nome or not email or not cpf:
-        raise HTTPException(status_code=400, detail="Nome, e-mail e CPF são obrigatórios.")
+    cpf = (payload.cpf or "").strip() or None
+    if not nome or not email:
+        raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
 
+    condicoes_duplicado = [func.lower(Candidato.email) == email.lower()]
+    if cpf:
+        condicoes_duplicado.append(Candidato.cpf == cpf)
     duplicado = (
         db.query(Candidato)
-        .filter(
-            Candidato.id != candidato_id,
-            or_(func.lower(Candidato.email) == email.lower(), Candidato.cpf == cpf),
-        )
+        .filter(Candidato.id != candidato_id, or_(*condicoes_duplicado))
         .first()
     )
     if duplicado:
