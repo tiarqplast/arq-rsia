@@ -1,0 +1,147 @@
+import os
+import re
+import subprocess
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from ..auditoria import registrar_auditoria
+from ..backup import DESTINO as BACKUPS_DIR, criar_backup, url_libpq
+from ..config import DATABASE_URL
+from ..database import SessionLocal, engine, get_db
+from ..models import Recrutador
+from ..schemas import BackupOut, RestaurarBackupInput
+from ..security import get_admin_atual, get_admin_sessao_curta
+
+router = APIRouter(prefix="/api/sistema", tags=["sistema"])
+
+# Frase que o admin precisa digitar para habilitar a restauração — checada de
+# novo no backend (o front só a usa para habilitar o botão).
+FRASE_CONFIRMACAO_RESTAURACAO = "RESTAURAR BACKUP"
+NOME_BACKUP_VALIDO = re.compile(r"^arq-rsia-\d{8}-\d{6}\.dump$")
+LOG_RESTAURACOES = BACKUPS_DIR / "restauracoes.log"
+
+
+@router.get("/backups", response_model=list[BackupOut])
+def listar_backups(_admin: Recrutador = Depends(get_admin_atual)):
+    if not BACKUPS_DIR.exists():
+        return []
+    arquivos = sorted(BACKUPS_DIR.glob("arq-rsia-*.dump"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return [
+        BackupOut(nome=arquivo.name, tamanho_bytes=arquivo.stat().st_size, criado_em=arquivo.stat().st_mtime)
+        for arquivo in arquivos
+    ]
+
+
+@router.post("/backups", response_model=BackupOut, status_code=201)
+def criar_backup_agora(db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
+    try:
+        arquivo = criar_backup()
+    except (RuntimeError, subprocess.CalledProcessError) as erro:
+        raise HTTPException(status_code=500, detail=f"Não foi possível gerar o backup: {erro}")
+    registrar_auditoria(db, "gerou backup", "sistema", None, f"Gerou o backup manual {arquivo.name}.", admin.nome)
+    db.commit()
+    return BackupOut(nome=arquivo.name, tamanho_bytes=arquivo.stat().st_size, criado_em=arquivo.stat().st_mtime)
+
+
+def _encerrar_outras_conexoes() -> None:
+    """pg_restore --clean precisa de lock exclusivo pra dropar cada tabela —
+    qualquer outra conexão (nossa própria, de outro recrutador logado, ou
+    ociosa no pool do SQLAlchemy) trava o DROP indefinidamente. Encerra tudo
+    à força por psql, numa conexão isolada que se desconecta sozinha ao sair."""
+    engine.dispose()
+    subprocess.run(
+        [
+            "psql", url_libpq(DATABASE_URL), "-c",
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+            "WHERE datname = current_database() AND pid <> pg_backend_pid();",
+        ],
+        check=True, capture_output=True, text=True,
+    )
+
+
+def _reiniciar_processo_em_thread() -> None:
+    # Roda numa thread própria (não BackgroundTasks) para não depender do
+    # ciclo de resposta HTTP terminar direito — se o cliente já tiver
+    # desconectado (comum depois de um pg_restore demorado), o BackgroundTasks
+    # pode nunca disparar. O systemd tem Restart=on-failure: sair com código
+    # != 0 basta para o serviço subir de novo sozinho, sem precisar de
+    # sudo/systemctl a partir da própria API.
+    def alvo():
+        time.sleep(0.5)
+        os._exit(1)
+    threading.Thread(target=alvo, daemon=True).start()
+
+
+@router.post("/restaurar")
+def restaurar_backup(
+    payload: RestaurarBackupInput,
+    admin: Recrutador = Depends(get_admin_sessao_curta),
+):
+    if payload.confirmacao != FRASE_CONFIRMACAO_RESTAURACAO:
+        raise HTTPException(status_code=400, detail=f'Digite exatamente "{FRASE_CONFIRMACAO_RESTAURACAO}" para confirmar.')
+
+    nome_arquivo = Path(payload.nome_arquivo).name
+    if not NOME_BACKUP_VALIDO.match(nome_arquivo):
+        raise HTTPException(status_code=400, detail="Nome de arquivo de backup inválido.")
+    caminho = BACKUPS_DIR / nome_arquivo
+    if not caminho.exists():
+        raise HTTPException(status_code=404, detail="Backup não encontrado.")
+    if not DATABASE_URL.startswith("postgresql"):
+        raise HTTPException(status_code=400, detail="Restauração exige PostgreSQL.")
+
+    # Rede de segurança: nunca restaura sem antes guardar o estado atual —
+    # se algo der errado, dá para voltar a partir deste backup automático.
+    try:
+        backup_seguranca = criar_backup()
+    except (RuntimeError, subprocess.CalledProcessError) as erro:
+        raise HTTPException(status_code=500, detail=f"Abortado: não foi possível gerar o backup de segurança antes de restaurar: {erro}")
+
+    # Log em ARQUIVO (fora do banco) antes de restaurar: um evento de
+    # auditoria gravado no banco agora seria apagado pelo próprio pg_restore
+    # --clean logo abaixo, já que ele sobrescreve a tabela de auditoria com o
+    # conteúdo (mais antigo) do backup escolhido. Isso garante que a
+    # restauração fique registrada mesmo que algo dê errado no meio do processo.
+    with open(LOG_RESTAURACOES, "a", encoding="utf-8") as log:
+        log.write(
+            f"{datetime.utcnow().isoformat()}Z | {admin.nome} | restaurando {nome_arquivo} "
+            f"| backup de segurança: {backup_seguranca.name}\n"
+        )
+
+    try:
+        _encerrar_outras_conexoes()
+        subprocess.run(
+            ["pg_restore", "--clean", "--if-exists", "--no-owner", "-d", url_libpq(DATABASE_URL), str(caminho)],
+            check=True, capture_output=True, text=True,
+        )
+    except subprocess.CalledProcessError as erro:
+        with open(LOG_RESTAURACOES, "a", encoding="utf-8") as log:
+            log.write(f"{datetime.utcnow().isoformat()}Z | FALHA ao restaurar {nome_arquivo}: {erro.stderr[:500]}\n")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Falha ao restaurar — o banco pode estar em estado parcial. Backup de segurança disponível: {backup_seguranca.name}. Detalhe: {erro.stderr[:500]}",
+        )
+
+    # Só agora, com o banco já restaurado, o evento de auditoria sobrevive —
+    # ele entra na tabela que acabou de ser recriada pelo restore, usando uma
+    # sessão nova e já fechando em seguida.
+    db_pos_restore = SessionLocal()
+    try:
+        registrar_auditoria(
+            db_pos_restore, "restaurou backup", "sistema", None,
+            f"Restaurou o backup {nome_arquivo} (backup de segurança do estado anterior: {backup_seguranca.name}).",
+            admin.nome,
+        )
+        db_pos_restore.commit()
+    finally:
+        db_pos_restore.close()
+
+    _reiniciar_processo_em_thread()
+    return {
+        "detail": f"Backup {nome_arquivo} restaurado com sucesso. A API está reiniciando automaticamente — aguarde alguns segundos e atualize a página.",
+        "backup_seguranca": backup_seguranca.name,
+    }

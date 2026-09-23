@@ -201,12 +201,35 @@ Em produção está configurado com a origem real do painel/site de vagas.
 
 ### Backup e restauração
 
-`backend/scripts/backup_postgres.py` gera dump PostgreSQL em formato custom,
-valida-o com `pg_restore --list` e mantém 30 dias em `backend/backups/`
-(diretório ignorado pelo Git). As unidades em `deploy/` agendam a rotina para
-02:15 diariamente. A restauração é manual e deve ser feita apenas em janela de
-manutenção: `pg_restore --clean --if-exists --no-owner -d <URL_DA_BASE>
-backend/backups/arq-rsia-AAAAMMDD-HHMMSS.dump`.
+`backend/scripts/backup_postgres.py` (lógica em `backend/app/backup.py`) gera
+dump PostgreSQL em formato custom, valida-o com `pg_restore --list` e mantém
+30 dias em `backend/backups/` (diretório ignorado pelo Git). As unidades em
+`deploy/` agendam a rotina para 02:15 diariamente.
+
+A tela **Configurações** do painel (só para `admin`) expõe backup e
+restauração pela interface, além do agendamento automático:
+
+- **Fazer backup agora** — gera uma cópia extra a qualquer momento
+  (`POST /api/sistema/backups`), registrada na Auditoria.
+- **Restaurar** — escolhe um backup já existente no servidor (não aceita
+  upload de arquivo externo), exige digitar a frase exata "RESTAURAR BACKUP"
+  e substitui **todos os dados atuais** pelo conteúdo do backup escolhido
+  (`POST /api/sistema/restaurar`). Antes de restaurar, o sistema sempre gera
+  automaticamente um backup de segurança do estado atual. Como o
+  `pg_restore --clean` precisa de lock exclusivo para recriar cada tabela,
+  o endpoint encerra à força qualquer outra conexão ativa no banco (inclusive
+  de outros recrutadores logados) antes de rodar — por isso a restauração é
+  uma ação de manutenção que **desconecta todo mundo**. Ao final, a própria
+  API se reinicia sozinha (o systemd tem `Restart=on-failure`; o processo sai
+  com código de erro de propósito, sem precisar de sudo/systemctl). O registro
+  da restauração fica tanto em `backend/backups/restauracoes.log` (sobrevive
+  mesmo que o restore falhe no meio) quanto na Auditoria (gravado só depois
+  do restore terminar, já que um evento gravado antes seria apagado pelo
+  próprio `--clean`).
+
+A restauração por linha de comando continua funcionando igual, para quando a
+API não está de pé: `pg_restore --clean --if-exists --no-owner -d
+<URL_DA_BASE> backend/backups/arq-rsia-AAAAMMDD-HHMMSS.dump`.
 
 ## Autenticação
 
@@ -247,6 +270,7 @@ oferecer o botão).
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
 | Candidaturas / Pipeline | `POST /api/candidaturas`, `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
 | Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
+| Configurações (admin) | `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
 pública (sem token, ou `status` diferente do informado) sempre cai para

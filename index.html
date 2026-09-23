@@ -971,6 +971,10 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-users"/></svg>
             <span class="app-nav__label">Gerenciar usuários</span>
           </button>
+          <button type="button" class="app-nav__item" data-nav="configuracoes" id="nav-item-configuracoes" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <span class="app-nav__label">Configurações</span>
+          </button>
           <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-eye"/></svg>
             <span class="app-nav__label">Site de vagas ↗</span>
@@ -1036,6 +1040,19 @@
         <section class="card list-card">
           <div class="list-head"><h2>Eventos registrados</h2><button type="button" class="btn btn--ghost btn--small" id="btn-atualizar-auditoria">Atualizar</button></div>
           <div id="auditoria-lista"></div>
+        </section>
+      </div>
+
+      <div id="view-configuracoes" hidden>
+        <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Backup e restauração do banco de dados.</p></div>
+        <section class="card list-card">
+          <div class="list-head">
+            <h2>Backup do banco de dados</h2>
+            <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
+          </div>
+          <p class="import-intro">Backup automático diário às 02:15, com retenção de 30 dias (ver README). Use "Fazer backup agora" para gerar uma cópia extra a qualquer momento — por exemplo, antes de uma restauração.</p>
+          <div id="backups-erro" class="form-error" hidden></div>
+          <div id="backups-lista"></div>
         </section>
       </div>
 
@@ -1649,6 +1666,23 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <dialog class="vf-dialog vf-compact-modal" id="restaurar-backup-dialog" aria-labelledby="restaurarBackupTitle">
+        <div class="vf-compact-content">
+          <h2 id="restaurarBackupTitle">Restaurar backup</h2>
+          <p>Isso vai <strong>substituir todos os dados atuais</strong> do sistema (vagas, candidatos, candidaturas, entrevistas, tudo) pelo conteúdo do backup <strong id="restaurar-backup-nome">—</strong>, gerado em <span id="restaurar-backup-data">—</span>.</p>
+          <p>Um backup de segurança do estado atual é gerado automaticamente antes de restaurar. Ao final, a API reinicia sozinha — todos os usuários (inclusive você) serão desconectados por alguns segundos.</p>
+          <div class="field">
+            <label for="restaurar-backup-confirmacao">Digite <strong>RESTAURAR BACKUP</strong> para confirmar</label>
+            <input id="restaurar-backup-confirmacao" autocomplete="off">
+          </div>
+          <div id="restaurar-backup-erro" class="form-error" hidden></div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-restaurar-backup">Cancelar</button>
+          <button class="btn btn--danger" type="button" id="btn-confirmar-restaurar-backup" disabled>Restaurar backup</button>
+        </div>
+      </dialog>
+
       <dialog class="vf-dialog vf-compact-modal" id="confirmar-exclusao-dialog" aria-labelledby="confirmarExclusaoTitle">
         <div class="vf-compact-content">
           <h2 id="confirmarExclusaoTitle">Confirmar exclusão</h2>
@@ -2245,6 +2279,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('btn-analisar-curriculo-iaap').hidden = !podeEditarTela('banco_talentos');
   }
   var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
+  var navItemConfiguracoes = document.getElementById('nav-item-configuracoes');
 
   // ---- Sidebar recolhível (mesmo modelo/comportamento do ArqFinance) ----
   var SIDEBAR_COLLAPSED_KEY = 'arq_rsia_sidebar_collapsed';
@@ -2301,6 +2336,7 @@ Vale Transporte para Boituva</textarea>
     });
     if (nome === 'dashboard') carregarDashboard();
     if (nome === 'auditoria') carregarAuditoria();
+    if (nome === 'configuracoes') carregarBackups();
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
 
@@ -2406,6 +2442,138 @@ Vale Transporte para Boituva</textarea>
       }).join('') : '<div class="empty-state">Nenhum evento registrado ainda.</div>';
     }).catch(function () { document.getElementById('auditoria-lista').innerHTML = '<div class="empty-state">Auditoria indisponível no momento.</div>'; });
   }
+
+  function formatarTamanhoArquivo(bytes) {
+    if (!bytes && bytes !== 0) return '—';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' KB';
+    return (bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB';
+  }
+
+  function formatarDataHoraISO(isoString) {
+    if (!isoString) return '—';
+    return new Date(isoString.endsWith('Z') ? isoString : isoString + 'Z').toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  var backupsCache = [];
+
+  function carregarBackups() {
+    var lista = document.getElementById('backups-lista');
+    var erro = document.getElementById('backups-erro');
+    erro.hidden = true;
+    lista.innerHTML = '<div class="empty-state"><span class="btn-spinner" aria-hidden="true"></span>Carregando backups…</div>';
+    apiFetch('/sistema/backups')
+      .then(function (res) {
+        if (!res.ok) throw new Error('Não foi possível carregar a lista de backups.');
+        return res.json();
+      })
+      .then(function (backups) {
+        backupsCache = backups;
+        renderizarBackups();
+      })
+      .catch(function (err) {
+        lista.innerHTML = '';
+        erro.textContent = err.message;
+        erro.hidden = false;
+      });
+  }
+
+  function renderizarBackups() {
+    var lista = document.getElementById('backups-lista');
+    if (!backupsCache.length) {
+      lista.innerHTML = '<div class="empty-state">Nenhum backup encontrado ainda.</div>';
+      return;
+    }
+    lista.innerHTML = backupsCache.map(function (b) {
+      return '' +
+        '<div class="vaga-row">' +
+        '  <div class="vaga-row__body"><h3>' + escapeHtml(b.nome) + '</h3><p>' + formatarDataHoraISO(b.criado_em) + ' · ' + formatarTamanhoArquivo(b.tamanho_bytes) + '</p></div>' +
+        '  <div class="vaga-row__actions"><button type="button" class="btn btn--danger btn--small" data-restaurar-backup="' + escapeHtml(b.nome) + '" data-restaurar-data="' + escapeHtml(b.criado_em) + '">Restaurar</button></div>' +
+        '</div>';
+    }).join('');
+    lista.querySelectorAll('[data-restaurar-backup]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        abrirRestaurarBackup(btn.getAttribute('data-restaurar-backup'), btn.getAttribute('data-restaurar-data'));
+      });
+    });
+  }
+
+  var btnCriarBackup = document.getElementById('btn-criar-backup');
+  btnCriarBackup.addEventListener('click', function () {
+    var textoOriginal = btnCriarBackup.textContent;
+    btnCriarBackup.disabled = true;
+    btnCriarBackup.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Gerando backup…';
+    apiFetch('/sistema/backups', { method: 'POST' })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível gerar o backup.'); });
+        return res.json();
+      })
+      .then(function (backup) {
+        mostrarVagaToast('Backup "' + backup.nome + '" gerado com sucesso.');
+        carregarBackups();
+      })
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); })
+      .finally(function () {
+        btnCriarBackup.disabled = false;
+        btnCriarBackup.textContent = textoOriginal;
+      });
+  });
+
+  var restaurarBackupDialog = document.getElementById('restaurar-backup-dialog');
+  var restaurarBackupInput = document.getElementById('restaurar-backup-confirmacao');
+  var restaurarBackupErro = document.getElementById('restaurar-backup-erro');
+  var btnConfirmarRestaurarBackup = document.getElementById('btn-confirmar-restaurar-backup');
+  var FRASE_CONFIRMACAO_RESTAURAR_BACKUP = 'RESTAURAR BACKUP';
+  var backupSelecionadoParaRestaurar = null;
+
+  function abrirRestaurarBackup(nome, criadoEm) {
+    backupSelecionadoParaRestaurar = nome;
+    document.getElementById('restaurar-backup-nome').textContent = nome;
+    document.getElementById('restaurar-backup-data').textContent = formatarDataHoraISO(criadoEm);
+    restaurarBackupInput.value = '';
+    restaurarBackupErro.hidden = true;
+    btnConfirmarRestaurarBackup.disabled = true;
+    restaurarBackupDialog.showModal();
+    restaurarBackupInput.focus();
+  }
+
+  restaurarBackupInput.addEventListener('input', function () {
+    btnConfirmarRestaurarBackup.disabled = restaurarBackupInput.value !== FRASE_CONFIRMACAO_RESTAURAR_BACKUP;
+  });
+
+  document.getElementById('btn-cancelar-restaurar-backup').addEventListener('click', function () {
+    restaurarBackupDialog.close();
+    backupSelecionadoParaRestaurar = null;
+  });
+
+  btnConfirmarRestaurarBackup.addEventListener('click', function () {
+    if (!backupSelecionadoParaRestaurar) return;
+    restaurarBackupErro.hidden = true;
+    var textoOriginal = btnConfirmarRestaurarBackup.textContent;
+    btnConfirmarRestaurarBackup.disabled = true;
+    btnConfirmarRestaurarBackup.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Restaurando…';
+    apiFetch('/sistema/restaurar', {
+      method: 'POST',
+      body: JSON.stringify({ nome_arquivo: backupSelecionadoParaRestaurar, confirmacao: restaurarBackupInput.value }),
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (dados) { throw new Error(dados.detail || 'Não foi possível restaurar o backup.'); });
+        return res.json();
+      })
+      .then(function (resultado) {
+        restaurarBackupDialog.close();
+        mostrarVagaToast(resultado.detail || 'Backup restaurado. A API está reiniciando — aguarde alguns segundos.');
+        setTimeout(function () { window.location.reload(); }, 6000);
+      })
+      .catch(function (err) {
+        // A API pode ter derrubado a conexão de propósito (reinício) antes do
+        // fetch concluir — mesmo assim a restauração já pode ter sido
+        // aplicada, então orientamos a recarregar em vez de só mostrar erro.
+        restaurarBackupErro.textContent = err.message + ' Se a restauração já tiver rodado, a API está reiniciando — aguarde e recarregue a página.';
+        restaurarBackupErro.hidden = false;
+        btnConfirmarRestaurarBackup.disabled = false;
+        btnConfirmarRestaurarBackup.textContent = textoOriginal;
+      });
+  });
   document.getElementById('btn-aplicar-indicadores').addEventListener('click', carregarIndicadores);
   document.getElementById('btn-atualizar-auditoria').addEventListener('click', carregarAuditoria);
 
@@ -2418,6 +2586,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-email-side').textContent = email || '';
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
+    navItemConfiguracoes.hidden = perfilAtual !== 'admin';
     carregarConfiguracaoIA();
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
@@ -2425,7 +2594,7 @@ Vale Transporte para Boituva</textarea>
       var subview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
         (tela === 'vagas-lista' ? 'vagas' : tela === 'auditoria' ? 'dashboard' : tela.replace(/-/g, '_'));
-      if (tela !== 'recrutadores') {
+      if (tela !== 'recrutadores' && tela !== 'configuracoes') {
         var temAcesso = ['visualizar', 'editar'].includes(permissoesAtuais[chave]);
         if (item.getAttribute('data-requer-edicao')) temAcesso = permissoesAtuais[chave] === 'editar';
         item.hidden = !temAcesso;
@@ -2434,7 +2603,7 @@ Vale Transporte para Boituva</textarea>
 
     var viewRestaurada = null;
     try { viewRestaurada = JSON.parse(sessionStorage.getItem(VIEW_STORAGE_KEY) || 'null'); } catch (e) {}
-    if (viewRestaurada && viewRestaurada.nome && (viewRestaurada.nome !== 'recrutadores' || perfilAtual === 'admin')) {
+    if (viewRestaurada && viewRestaurada.nome && (viewRestaurada.nome !== 'recrutadores' || perfilAtual === 'admin') && (viewRestaurada.nome !== 'configuracoes' || perfilAtual === 'admin')) {
       mostrarView(viewRestaurada.nome, viewRestaurada.subview);
     } else {
       mostrarView('dashboard');

@@ -409,3 +409,16 @@ class EntrevistaOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class BackupOut(BaseModel):
+    nome: str
+    tamanho_bytes: int
+    criado_em: datetime
+
+
+class RestaurarBackupInput(BaseModel):
+    nome_arquivo: str
+    # Frase de confirmação digitada pelo admin — checada de novo aqui (não só
+    # no front) porque essa ação substitui TODOS os dados do sistema.
+    confirmacao: str

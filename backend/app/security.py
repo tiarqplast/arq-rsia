@@ -9,7 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from .config import JWT_ALGORITHM, JWT_EXP_MINUTES, JWT_SECRET
-from .database import get_db
+from .database import SessionLocal, get_db
 from .models import Candidato, PerfilAcesso, Recrutador
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -90,6 +90,28 @@ def get_admin_atual(recrutador: Recrutador = Depends(get_recrutador_atual)) -> R
     if recrutador.perfil != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito a administradores")
     return recrutador
+
+
+def get_admin_sessao_curta(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> Recrutador:
+    """Como get_admin_atual, mas abre e fecha a própria sessão na hora, sem
+    depender do ciclo de vida do Depends(get_db) (que só fecha a conexão
+    depois que a rota termina). Usado só pelo endpoint de restauração de
+    backup: rodar pg_restore --clean com uma conexão do próprio pedido ainda
+    aberta trava (DROP TABLE espera a transação idle liberar o lock)."""
+    payload = _decodificar(credentials)
+    if payload.get("tipo") != "recrutador":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado")
+    db = SessionLocal()
+    try:
+        recrutador = db.get(Recrutador, int(payload["sub"]))
+        if not recrutador or not recrutador.ativo:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado")
+        if recrutador.perfil != "admin":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito a administradores")
+        db.expunge(recrutador)
+        return recrutador
+    finally:
+        db.close()
 
 
 def permissoes_recrutador(db: Session, recrutador: Recrutador) -> dict:
