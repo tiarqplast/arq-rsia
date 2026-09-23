@@ -696,9 +696,45 @@
               </select>
             </div>
           </div>
-          <div class="auth-field">
-            <label for="auth-signup-ultimo-cargo">Último cargo</label>
-            <input id="auth-signup-ultimo-cargo" type="text" placeholder="Ex.: Auxiliar de Logística">
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-ultimo-cargo">Último cargo</label>
+              <input id="auth-signup-ultimo-cargo" type="text" placeholder="Ex.: Auxiliar de Logística">
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-ultima-empresa">Última empresa</label>
+              <input id="auth-signup-ultima-empresa" type="text" placeholder="Ex.: Arqplast">
+            </div>
+          </div>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-pcd">PCD</label>
+              <select id="auth-signup-pcd">
+                <option value="">Selecione</option>
+                <option>Sim</option>
+                <option>Não</option>
+              </select>
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-possui-filhos">Possui filhos?</label>
+              <select id="auth-signup-possui-filhos">
+                <option value="">Selecione</option>
+                <option>Não</option>
+                <option>1</option>
+                <option>Mais de 1</option>
+                <option>Mais de 5</option>
+              </select>
+            </div>
+          </div>
+          <div class="auth-row">
+            <div class="auth-field">
+              <label for="auth-signup-pretensao-salarial">Pretensão salarial</label>
+              <input id="auth-signup-pretensao-salarial" type="text" placeholder="Ex.: R$ 2.500,00">
+            </div>
+            <div class="auth-field">
+              <label for="auth-signup-ultimo-salario">Último salário</label>
+              <input id="auth-signup-ultimo-salario" type="text" placeholder="Ex.: R$ 2.200,00">
+            </div>
           </div>
           <div class="auth-field">
             <label for="auth-signup-curriculo">Anexar currículo</label>
@@ -1165,6 +1201,11 @@
     fd.append('estado_civil', document.getElementById('auth-signup-estado-civil').value);
     fd.append('formacao', document.getElementById('auth-signup-formacao').value);
     fd.append('ultimo_cargo', document.getElementById('auth-signup-ultimo-cargo').value.trim());
+    fd.append('ultima_empresa', document.getElementById('auth-signup-ultima-empresa').value.trim());
+    fd.append('pcd', document.getElementById('auth-signup-pcd').value);
+    fd.append('possui_filhos', document.getElementById('auth-signup-possui-filhos').value);
+    fd.append('pretensao_salarial', document.getElementById('auth-signup-pretensao-salarial').value.trim());
+    fd.append('ultimo_salario', document.getElementById('auth-signup-ultimo-salario').value.trim());
     fd.append('consentimento_privacidade', document.getElementById('auth-signup-consentimento').checked ? 'true' : 'false');
     if (vagaId) fd.append('vaga_id', vagaId);
     var arquivo = document.getElementById('auth-signup-curriculo').files[0];

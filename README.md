@@ -6,43 +6,6 @@ um painel de recrutador, um site público de carreiras e uma integração de IA
 local (Ollama) para apoiar o recrutador — sem build step, tudo HTML/CSS/JS
 puro no front-end.
 
-## Ajustes recentes
-
-- Vagas encerradas não podem ser editadas.
-- Clones e vagas pelo mesmo perfil apresentam candidatos pendentes para
-  reaproveitamento assistido; a seleção é confirmada pelo recrutador e o
-  processo anterior é preservado.
-- A vaga possui vínculo permanente com Perfil de Vaga por ID; o perfil contém
-  Área e preenche título, área, descrição e requisitos.
-- Tipo de contrato e modalidade foram separados (ex.: `PJ · Prazo determinado`).
-- O detalhe público mostra ambiente, contrato, turno e remuneração autorizada.
-- Currículos são visualizados/impressos pelo painel com autenticação.
-- A IAAP usa um gateway único de LLM com escolha entre modo Automático,
-  IAAP local e modelo secundário OpenAI-compatible. O modo automático tenta
-  o Ollama local e usa o secundário somente em caso de falha técnica ou
-  resposta fora do contrato esperado. Trabalhos e execuções ficam registrados
-  em `analises_iaap_jobs` e `execucoes_llm`.
-- O ambiente de produção usa **Gemini 2.5 Flash** como modelo secundário, com
-  credencial somente no `.env`; o seletor do painel permite forçar Local ou
-  Gemini e informa qual modelo respondeu às análises de aderência.
-- Dashboard reúne indicadores de conversão, tempo por etapa e reprovações;
-  a trilha de eventos fica na tela própria de Auditoria.
-- Backup PostgreSQL diário validado, com retenção de 30 dias.
-- O cadastro público exige aceite versionado da Política de Privacidade;
-  data/hora e versão do consentimento são registradas no candidato.
-- O Banco de Talentos possui a subtela **Importar Currículo**: a IAAP extrai
-  dados de PDF/DOCX, preenche um cadastro revisável e só persiste candidato e
-  arquivo após confirmação do recrutador. A origem autorizada é confirmada e
-  a importação fica registrada na Auditoria.
-- Candidatos existentes podem ser editados pelo próprio detalhe no Banco de
-  Talentos; a ação exige permissão de edição, preserva currículo e processos,
-  impede e-mail/CPF duplicados e registra os campos alterados na Auditoria.
-- Após importar um currículo, a IAAP compara o perfil com vagas publicadas e
-  apresenta uma terceira etapa de sugestões. O recrutador seleciona e confirma
-  as vagas; só então são criadas candidaturas em `Inscritos`. As sugestões
-  ficam disponíveis também no detalhe do candidato e são persistidas em
-  `sugestoes_vagas_iaap`.
-
 ## Estrutura do projeto
 
 ```
@@ -131,6 +94,18 @@ ALTER TABLE analises_iaap_jobs ADD COLUMN IF NOT EXISTS modelo_usado VARCHAR;
 ALTER TABLE analises_iaap_jobs ADD COLUMN IF NOT EXISTS fallback_utilizado BOOLEAN NOT NULL DEFAULT FALSE;
 ```
 
+Para os campos opcionais de perfil do candidato (PCD, filhos, pretensão
+salarial, última empresa, último salário), aplique uma única vez na base
+existente:
+
+```sql
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS pcd VARCHAR;
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS possui_filhos VARCHAR;
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS pretensao_salarial VARCHAR;
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ultima_empresa VARCHAR;
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ultimo_salario VARCHAR;
+```
+
 Ao criar uma vaga vinculada a um perfil, ou clonar uma vaga encerrada, o painel
 lista os candidatos ainda pendentes e exige seleção e confirmação explícitas.
 Somente então cria as novas candidaturas em `Inscritos`; a candidatura e o
@@ -139,13 +114,6 @@ histórico da vaga anterior são preservados.
 Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
 banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
 limpeza, configure `SEED_DADOS_INICIAIS=false` no `backend/.env`.
-
-**Estado do ambiente em 22/09/2026:** os dados operacionais usados nos testes
-manuais foram removidos (vagas, perfis de vaga, candidatos, candidaturas,
-históricos, entrevistas, sugestões, auditoria e execuções de IA), preservando
-recrutador e perfis de acesso. O seed está desativado no `.env` de produção.
-O backup imediatamente anterior à limpeza é
-`backend/backups/arq-rsia-20260922-184815.dump` (arquivo local, não versionado).
 
 ### Testes automatizados
 
@@ -171,8 +139,7 @@ passado).
 Também cobre o gateway de LLM: seleção forçada do modelo local, fallback por
 indisponibilidade, fallback por quebra do formato esperado e bloqueio do modo
 secundário quando ele não está configurado, além do piso de tokens necessário
-para modelos com raciocínio interno. Na validação de 22/09/2026, os **99 testes
-passaram**.
+para modelos com raciocínio interno.
 
 Use `backend/scripts/testar.sh` para criar (uma única vez) um ambiente de
 testes separado e executar a suíte. Ele fixa versões compatíveis de
@@ -279,16 +246,23 @@ pública (sem token, ou `status` diferente do informado) sempre cai para
 
 ## Painel do recrutador (`index.html`)
 
-SPA de arquivo único (uma `<script>` grande, sem framework). Telas: Dashboard,
-Cadastro de Vagas (formulário completo com validação, preview de anúncio,
-Turno em seletor suspenso, botão "Divulgar" com WhatsApp/e-mail/copiar link,
-atalho "Ver candidatos do Banco de Talentos nesta área" ao escolher a área),
-Perfis de Vaga (templates reaproveitáveis + botão "Sugerir com IAAP" para
-gerar a descrição do cargo com IA), Vagas Cadastradas (lista filtrável por
-status, com visualizações e contagem de candidatos), Pipeline de Contratações
+SPA de arquivo único (uma `<script>` grande, sem framework). Telas: Dashboard
+(indicadores de conversão, tempo por etapa e reprovações — a trilha de
+eventos completa fica na tela própria de Auditoria), Cadastro de Vagas
+(formulário completo com validação, preview de anúncio, Turno em seletor
+suspenso, botão "Divulgar" com WhatsApp/e-mail/copiar link, atalho "Ver
+candidatos do Banco de Talentos nesta área" ao escolher a área), Perfis de
+Vaga (templates reaproveitáveis + botão "Sugerir com IAAP" para gerar a
+descrição do cargo com IA), Vagas Cadastradas (lista filtrável por status,
+com visualizações e contagem de candidatos), Pipeline de Contratações
 (Kanban por vaga), Agenda de Entrevistas (calendário — ver seção própria
 abaixo) e Banco de Talentos (todos os candidatos já cadastrados, com filtros
 e download de currículo). Admin também vê "Gerenciar usuários".
+
+A vaga mantém vínculo permanente com o Perfil de Vaga por ID (o perfil
+define a Área e preenche título, área, descrição e requisitos); tipo de
+contrato e modalidade são campos separados (ex.: `PJ · Prazo determinado`).
+Vagas com status `encerrada` não podem mais ser editadas.
 
 Fluxo de status da vaga (`Vaga.status`):
 
@@ -396,7 +370,22 @@ aderência quando houver, e o motivo de uma eventual reprovação). A "área de
 interesse" do candidato é derivada das áreas das vagas às quais ele já se
 candidatou (sem cadastro à parte) — filtrável na tela, e usada no atalho "Ver
 candidatos desta área" do Cadastro de Vagas. Um selo destaca candidatos que já
-participaram de mais de um processo seletivo.
+participaram de mais de um processo seletivo. A tabela tem rolagem lateral
+(colunas priorizadas com as informações mais relevantes primeiro); o
+currículo não tem mais coluna própria — é visualizado e impresso, sempre com
+autenticação, pelo menu de contexto (botão direito sobre o candidato) ou
+pelo modal de detalhe.
+
+Além dos dados básicos, o cadastro aceita opcionalmente PCD, se possui
+filhos (Não / 1 / Mais de 1 / Mais de 5), pretensão salarial, última empresa
+e último salário — preenchidos pelo candidato no site público ou pelo
+recrutador na revisão da importação de currículo (a IAAP tenta extrair
+última empresa do currículo; os demais só são preenchidos se estiverem
+explícitos no texto).
+
+Um candidato existente pode ser editado pelo próprio detalhe no Banco de
+Talentos — a ação exige permissão de edição, preserva currículo e processos,
+impede e-mail/CPF duplicados e registra os campos alterados na Auditoria.
 
 ## Site público de vagas (`vagas.html`)
 
@@ -407,6 +396,11 @@ scroll-reveal (`IntersectionObserver`) e fluxo real de candidatura: modal
 telefone/CEP e upload de currículo em PDF/DOC/DOCX), gravando a candidatura
 via `POST /api/candidatos/cadastro`. Cada clique em "Candidatar-se" também
 registra uma visualização da vaga (`POST /api/vagas/{id}/visualizar`).
+
+O detalhe de cada vaga mostra ambiente, contrato, turno e remuneração (quando
+autorizada pelo recrutador). O cadastro exige aceite versionado da Política
+de Privacidade — data/hora e versão do consentimento ficam registradas no
+candidato.
 
 ## Integração de IA (gateway IAAP)
 

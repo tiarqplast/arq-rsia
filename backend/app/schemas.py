@@ -205,6 +205,11 @@ class CandidatoOut(BaseModel):
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
     ultimo_cargo: Optional[str] = None
+    pcd: Optional[str] = None
+    possui_filhos: Optional[str] = None
+    pretensao_salarial: Optional[str] = None
+    ultima_empresa: Optional[str] = None
+    ultimo_salario: Optional[str] = None
     curriculo_nome_original: Optional[str] = None
     criado_em: datetime
 
@@ -226,6 +231,11 @@ class CandidatoUpdate(BaseModel):
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
     ultimo_cargo: Optional[str] = None
+    pcd: Optional[str] = None
+    possui_filhos: Optional[str] = None
+    pretensao_salarial: Optional[str] = None
+    ultima_empresa: Optional[str] = None
+    ultimo_salario: Optional[str] = None
 
 
 class SugestoesVagasAdicionarInput(BaseModel):
@@ -271,6 +281,11 @@ class CandidatoBancoOut(BaseModel):
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
     ultimo_cargo: Optional[str] = None
+    pcd: Optional[str] = None
+    possui_filhos: Optional[str] = None
+    pretensao_salarial: Optional[str] = None
+    ultima_empresa: Optional[str] = None
+    ultimo_salario: Optional[str] = None
     criado_em: datetime
     tem_curriculo: bool = False
     curriculo_nome_original: Optional[str] = None

@@ -148,6 +148,13 @@ class Candidato(Base):
     estado_civil = Column(String, nullable=True)
     formacao = Column(String, nullable=True)
     ultimo_cargo = Column(String, nullable=True)
+    # Campos opcionais preenchidos pelo formulário público ou pela revisão da
+    # importação de currículo (nunca obrigatórios).
+    pcd = Column(String, nullable=True)
+    possui_filhos = Column(String, nullable=True)
+    pretensao_salarial = Column(String, nullable=True)
+    ultima_empresa = Column(String, nullable=True)
+    ultimo_salario = Column(String, nullable=True)
     # Currículo anexado no formulário de candidatura (opcional). `curriculo_arquivo`
     # é o nome do arquivo salvo em disco (backend/storage/curriculos/), já
     # renomeado para evitar colisão; `curriculo_nome_original` é o nome exibido

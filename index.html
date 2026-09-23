@@ -725,12 +725,13 @@
 
   /* ---- Banco de Talentos ---- */
   /* table-layout:fixed + colgroup (no HTML) dão a cada coluna uma largura
-     fixa em % — nunca cresce além de 100% (sem rolagem lateral) e nunca
+     proporcional em %; a tabela tem um min-width maior que o wrapper, então
+     em telas estreitas o wrapper (`overflow:auto`) ganha rolagem lateral em
+     vez de espremer as colunas até ficarem ilegíveis. Cada célula nunca
      quebra linha (overflow vira "…", com o valor completo no title e no
      detalhe ao clicar na linha). */
   .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
-  .talent-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
-  .talent-table__btn-icone{padding:0.3rem;line-height:0;}
+  .talent-table{width:100%;min-width:1780px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
   .talent-table th,.talent-table td{border:1px solid var(--line-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.5rem 0.6rem;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);z-index:1;}
   .talent-table tbody td{padding:0.5rem 0.6rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
@@ -1443,7 +1444,17 @@ Vale Transporte para Boituva</textarea>
             <div class="vf-detail-grid">
               <div>Estado civil: <span id="candidato-detalhe-estado-civil">—</span></div>
               <div>Formação: <span id="candidato-detalhe-formacao">—</span></div>
-              <div class="vf-detail-full">Último cargo: <span id="candidato-detalhe-ultimo-cargo">—</span></div>
+              <div>Último cargo: <span id="candidato-detalhe-ultimo-cargo">—</span></div>
+              <div>Última empresa: <span id="candidato-detalhe-ultima-empresa">—</span></div>
+              <div>Pretensão salarial: <span id="candidato-detalhe-pretensao-salarial">—</span></div>
+              <div>Último salário: <span id="candidato-detalhe-ultimo-salario">—</span></div>
+            </div>
+          </section>
+          <section class="vf-preview-section">
+            <h3>Perfil adicional</h3>
+            <div class="vf-detail-grid">
+              <div>PCD: <span id="candidato-detalhe-pcd">—</span></div>
+              <div>Possui filhos: <span id="candidato-detalhe-possui-filhos">—</span></div>
             </div>
           </section>
           <section class="vf-preview-section" id="candidato-sugestoes-section">
@@ -1497,7 +1508,12 @@ Vale Transporte para Boituva</textarea>
             <div class="field"><label for="editar-candidato-cidade">Cidade</label><input id="editar-candidato-cidade" name="cidade"></div>
             <div class="field"><label for="editar-candidato-estado-civil">Estado civil</label><select id="editar-candidato-estado-civil" name="estado_civil"><option value="">Selecione</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União estável</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>Prefiro não informar</option></select></div>
             <div class="field"><label for="editar-candidato-formacao">Formação</label><select id="editar-candidato-formacao" name="formacao"><option value="">Selecione</option><option>Ensino Fundamental</option><option>Ensino Médio</option><option>Ensino Técnico</option><option>Ensino Superior incompleto</option><option>Ensino Superior completo</option><option>Pós-graduação</option><option>Mestrado</option><option>Doutorado</option></select></div>
-            <div class="field field--full"><label for="editar-candidato-ultimo-cargo">Último cargo</label><input id="editar-candidato-ultimo-cargo" name="ultimo_cargo"></div>
+            <div class="field"><label for="editar-candidato-ultimo-cargo">Último cargo</label><input id="editar-candidato-ultimo-cargo" name="ultimo_cargo"></div>
+            <div class="field"><label for="editar-candidato-ultima-empresa">Última empresa</label><input id="editar-candidato-ultima-empresa" name="ultima_empresa"></div>
+            <div class="field"><label for="editar-candidato-pcd">PCD</label><select id="editar-candidato-pcd" name="pcd"><option value="">Selecione</option><option>Sim</option><option>Não</option></select></div>
+            <div class="field"><label for="editar-candidato-possui-filhos">Possui filhos?</label><select id="editar-candidato-possui-filhos" name="possui_filhos"><option value="">Selecione</option><option>Não</option><option>1</option><option>Mais de 1</option><option>Mais de 5</option></select></div>
+            <div class="field"><label for="editar-candidato-pretensao-salarial">Pretensão salarial</label><input id="editar-candidato-pretensao-salarial" name="pretensao_salarial"></div>
+            <div class="field"><label for="editar-candidato-ultimo-salario">Último salário</label><input id="editar-candidato-ultimo-salario" name="ultimo_salario"></div>
           </div>
         </form>
         <div class="vf-modal-footer">
@@ -1547,6 +1563,10 @@ Vale Transporte para Boituva</textarea>
         <button type="button" class="context-menu__item" id="context-menu-item-historico">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-clock"/></svg>
           Histórico
+        </button>
+        <button type="button" class="context-menu__item" id="context-menu-item-curriculo">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg>
+          Visualizar currículo
         </button>
       </div>
 
@@ -1810,21 +1830,28 @@ Vale Transporte para Boituva</textarea>
             <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
               <colgroup>
-                <col style="width:4%;"><col style="width:13%;"><col style="width:5%;">
-                <col style="width:12%;"><col style="width:10%;"><col style="width:17%;">
-                <col style="width:21%;"><col style="width:12%;"><col style="width:6%;">
+                <col style="width:9%;"><col style="width:12%;"><col style="width:7%;">
+                <col style="width:8%;"><col style="width:8%;"><col style="width:8%;">
+                <col style="width:6%;"><col style="width:11%;"><col style="width:4%;">
+                <col style="width:4%;"><col style="width:6%;"><col style="width:7%;">
+                <col style="width:7%;"><col style="width:3%;">
               </colgroup>
               <thead>
                 <tr>
-                  <th style="text-align:center;">ID</th>
                   <th>Nome</th>
-                  <th style="text-align:center;">Idade</th>
-                  <th>Último cargo</th>
-                  <th>Telefone</th>
-                  <th>E-mail</th>
                   <th>Processo seletivo</th>
                   <th>Última movimentação</th>
-                  <th style="text-align:center;">Currículo</th>
+                  <th>Último cargo</th>
+                  <th>Última empresa</th>
+                  <th>Formação</th>
+                  <th>Telefone</th>
+                  <th>E-mail</th>
+                  <th style="text-align:center;">Idade</th>
+                  <th style="text-align:center;">PCD</th>
+                  <th style="text-align:center;">Filhos</th>
+                  <th>Pretensão salarial</th>
+                  <th>Último salário</th>
+                  <th style="text-align:center;">ID</th>
                 </tr>
               </thead>
               <tbody id="banco-talentos-tbody"></tbody>
@@ -1872,7 +1899,12 @@ Vale Transporte para Boituva</textarea>
                   <div class="field"><label for="importar-cidade">Cidade</label><input id="importar-cidade" name="cidade"></div>
                   <div class="field"><label for="importar-estado-civil">Estado civil</label><select id="importar-estado-civil" name="estado_civil"><option value="">Selecione</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União estável</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>Prefiro não informar</option></select></div>
                   <div class="field"><label for="importar-formacao">Formação</label><select id="importar-formacao" name="formacao"><option value="">Selecione</option><option>Ensino Fundamental</option><option>Ensino Médio</option><option>Ensino Técnico</option><option>Ensino Superior incompleto</option><option>Ensino Superior completo</option><option>Pós-graduação</option><option>Mestrado</option><option>Doutorado</option></select></div>
-                  <div class="field field--full"><label for="importar-ultimo-cargo">Último cargo</label><input id="importar-ultimo-cargo" name="ultimo_cargo"></div>
+                  <div class="field"><label for="importar-ultimo-cargo">Último cargo</label><input id="importar-ultimo-cargo" name="ultimo_cargo"></div>
+                  <div class="field"><label for="importar-ultima-empresa">Última empresa</label><input id="importar-ultima-empresa" name="ultima_empresa"></div>
+                  <div class="field"><label for="importar-pcd">PCD</label><select id="importar-pcd" name="pcd"><option value="">Selecione</option><option>Sim</option><option>Não</option></select></div>
+                  <div class="field"><label for="importar-possui-filhos">Possui filhos?</label><select id="importar-possui-filhos" name="possui_filhos"><option value="">Selecione</option><option>Não</option><option>1</option><option>Mais de 1</option><option>Mais de 5</option></select></div>
+                  <div class="field"><label for="importar-pretensao-salarial">Pretensão salarial</label><input id="importar-pretensao-salarial" name="pretensao_salarial"></div>
+                  <div class="field"><label for="importar-ultimo-salario">Último salário</label><input id="importar-ultimo-salario" name="ultimo_salario"></div>
                 </div>
                 <label class="import-origin-check"><input type="checkbox" id="importar-origem-autorizada" required> Confirmo que este currículo foi recebido por um canal autorizado e pode ser tratado para fins de recrutamento.</label>
                 <div class="form-actions">
@@ -4726,7 +4758,7 @@ Vale Transporte para Boituva</textarea>
       })
       .then(function (texto) {
         var dados = obterJsonDaIAAP(texto);
-        ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo'].forEach(function (campo) {
+        ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo','ultima_empresa','pcd','possui_filhos','pretensao_salarial','ultimo_salario'].forEach(function (campo) {
           preencherCampoImportacao(campo, dados[campo]);
         });
         importarCurriculoRevisao.hidden = false;
@@ -4969,11 +5001,11 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarBancoTalentosTabela(candidatos) {
     if (!bancoTalentosCache.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="14"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
       return;
     }
     if (!candidatos.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="14"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
       return;
     }
     bancoTalentosTbody.innerHTML = candidatos.map(function (c) {
@@ -4996,34 +5028,29 @@ Vale Transporte para Boituva</textarea>
             return badge + mais;
           })() + '</div>'
         : '<span class="talent-table__vazio">—</span>';
-      var curriculoHtml = c.tem_curriculo
-        ? '<button type="button" class="btn btn--ghost btn--small talent-table__btn-icone" data-visualizar-curriculo="' + c.id + '" data-nome-arquivo="' + escapeHtml(c.curriculo_nome_original || 'curriculo') + '" title="Visualizar e imprimir currículo" aria-label="Visualizar e imprimir currículo"><svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg></button>'
-        : '';
       var idade = calcularIdade(c.nascimento);
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       return '' +
-        '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos">' +
-        '  <td style="text-align:center;">' + c.id + '</td>' +
+        '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos · botão direito para mais opções">' +
         '  <td class="talent-table__nome" title="' + escapeHtml(c.nome) + '">' + escapeHtml(c.nome) + '</td>' +
-        '  <td style="text-align:center;">' + (idade !== null ? idade : '—') + '</td>' +
-        '  <td title="' + escapeHtml(c.ultimo_cargo || '') + '">' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
-        '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
-        '  <td title="' + escapeHtml(c.email) + '">' + escapeHtml(c.email) + '</td>' +
         '  <td>' + processosHtml + '</td>' +
         '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
-        '  <td style="text-align:center;">' + curriculoHtml + '</td>' +
+        '  <td title="' + escapeHtml(c.ultimo_cargo || '') + '">' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
+        '  <td title="' + escapeHtml(c.ultima_empresa || '') + '">' + escapeHtml(c.ultima_empresa || '—') + '</td>' +
+        '  <td title="' + escapeHtml(c.formacao || '') + '">' + escapeHtml(c.formacao || '—') + '</td>' +
+        '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
+        '  <td title="' + escapeHtml(c.email) + '">' + escapeHtml(c.email) + '</td>' +
+        '  <td style="text-align:center;">' + (idade !== null ? idade : '—') + '</td>' +
+        '  <td style="text-align:center;">' + escapeHtml(c.pcd || '—') + '</td>' +
+        '  <td style="text-align:center;">' + escapeHtml(c.possui_filhos || '—') + '</td>' +
+        '  <td title="' + escapeHtml(c.pretensao_salarial || '') + '">' + escapeHtml(c.pretensao_salarial || '—') + '</td>' +
+        '  <td title="' + escapeHtml(c.ultimo_salario || '') + '">' + escapeHtml(c.ultimo_salario || '—') + '</td>' +
+        '  <td style="text-align:center;">' + c.id + '</td>' +
         '</tr>';
     }).join('');
-
-    bancoTalentosTbody.querySelectorAll('[data-visualizar-curriculo]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        visualizarCurriculoCandidato(btn.getAttribute('data-visualizar-curriculo'), btn.getAttribute('data-nome-arquivo'), btn);
-      });
-    });
   }
 
   bancoTalentosTbody.addEventListener('dblclick', function (evt) {
-    if (evt.target.closest('[data-visualizar-curriculo]')) return;
     var tr = evt.target.closest('tr[data-candidato-id]');
     if (!tr) return;
     var candidato = bancoTalentosCache.find(function (c) { return String(c.id) === tr.getAttribute('data-candidato-id'); });
@@ -5072,6 +5099,22 @@ Vale Transporte para Boituva</textarea>
     var id = contextMenuCandidatoId;
     fecharContextMenu();
     if (id) abrirHistoricoCandidatoPorId(id);
+  });
+
+  document.getElementById('context-menu-item-curriculo').addEventListener('click', function () {
+    var id = contextMenuCandidatoId;
+    var itemBtn = this;
+    fecharContextMenu();
+    if (!id) return;
+    var candidato = bancoTalentosCache.find(function (c) { return String(c.id) === String(id); });
+    if (!candidato || !candidato.tem_curriculo) {
+      mostrarVagaToast(
+        candidato ? 'Este candidato não possui currículo anexado.' : 'Abra o Banco de Talentos para visualizar este currículo.',
+        'error'
+      );
+      return;
+    }
+    visualizarCurriculoCandidato(candidato.id, candidato.curriculo_nome_original, itemBtn);
   });
 
   function abrirHistoricoCandidatoPorId(candidatoId) {
@@ -5178,6 +5221,11 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('candidato-detalhe-estado-civil').textContent = c.estado_civil || '—';
     document.getElementById('candidato-detalhe-formacao').textContent = c.formacao || '—';
     document.getElementById('candidato-detalhe-ultimo-cargo').textContent = c.ultimo_cargo || '—';
+    document.getElementById('candidato-detalhe-ultima-empresa').textContent = c.ultima_empresa || '—';
+    document.getElementById('candidato-detalhe-pretensao-salarial').textContent = c.pretensao_salarial || '—';
+    document.getElementById('candidato-detalhe-ultimo-salario').textContent = c.ultimo_salario || '—';
+    document.getElementById('candidato-detalhe-pcd').textContent = c.pcd || '—';
+    document.getElementById('candidato-detalhe-possui-filhos').textContent = c.possui_filhos || '—';
     document.getElementById('candidato-detalhe-criado-em').textContent = formatarDataBR(c.criado_em);
 
     candidatoDetalheAtual = c;
@@ -5246,6 +5294,11 @@ Vale Transporte para Boituva</textarea>
     preencherSelectEdicao(editarCandidatoForm.elements.estado_civil, c.estado_civil);
     preencherSelectEdicao(editarCandidatoForm.elements.formacao, c.formacao);
     editarCandidatoForm.elements.ultimo_cargo.value = c.ultimo_cargo || '';
+    editarCandidatoForm.elements.ultima_empresa.value = c.ultima_empresa || '';
+    preencherSelectEdicao(editarCandidatoForm.elements.pcd, c.pcd);
+    preencherSelectEdicao(editarCandidatoForm.elements.possui_filhos, c.possui_filhos);
+    editarCandidatoForm.elements.pretensao_salarial.value = c.pretensao_salarial || '';
+    editarCandidatoForm.elements.ultimo_salario.value = c.ultimo_salario || '';
     document.getElementById('editarCandidatoTitle').textContent = 'Editar — ' + normalizarNomeCadastro(c.nome);
     document.getElementById('candidato-detalhe-dialog').close();
     editarCandidatoDialog.showModal();
@@ -5269,7 +5322,7 @@ Vale Transporte para Boituva</textarea>
     campos.nome.value = normalizarNomeCadastro(campos.nome.value);
     campos.estado.value = campos.estado.value.trim().toLocaleUpperCase('pt-BR');
     var payload = {};
-    ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo'].forEach(function (campo) {
+    ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo','ultima_empresa','pcd','possui_filhos','pretensao_salarial','ultimo_salario'].forEach(function (campo) {
       payload[campo] = campos[campo].value.trim() || null;
     });
     var textoOriginal = btnSalvarEditarCandidato.textContent;
