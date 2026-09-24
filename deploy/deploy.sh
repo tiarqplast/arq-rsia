@@ -12,6 +12,10 @@ PROD=/home/administrator/arq-rsia
 TESTE=/tmp/arq-rsia-deploy-teste
 USUARIO=administrator
 
+# Via sudo, o git recusa repositórios de outro dono ("dubious ownership");
+# libera só as duas pastas deste script, sem mexer na config global.
+git() { command git -c safe.directory="$PROD" -c safe.directory="$TESTE" "$@"; }
+
 cd "$PROD"
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "ERRO: há alterações não commitadas em $PROD — a produção não deve ser editada à mão." >&2
