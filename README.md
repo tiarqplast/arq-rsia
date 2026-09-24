@@ -106,6 +106,13 @@ ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ultima_empresa VARCHAR;
 ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ultimo_salario VARCHAR;
 ```
 
+Para a pontuação de compatibilidade (0-100) exibida e usada para ordenar os
+candidatos no card do Pipeline, aplique uma única vez na base existente:
+
+```sql
+ALTER TABLE candidaturas ADD COLUMN IF NOT EXISTS analise_aderencia_pontuacao INTEGER;
+```
+
 Para tornar o CPF opcional na importação de currículo e na edição pelo
 recrutador (continua obrigatório no cadastro público), aplique uma única vez
 na base existente:

@@ -1,10 +1,11 @@
 import os
+import re
 from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func
+from sqlalchemy import func, tuple_
 from sqlalchemy.orm import Session
 
 from ..config import CURRICULOS_DIR
@@ -21,6 +22,7 @@ from ..models import (
     AnaliseIAAPJob,
     Entrevista,
     Recrutador,
+    SugestaoVagaIAAP,
     Vaga,
 )
 from ..schemas import CandidaturaCreate, CandidaturaOut, CandidaturaUpdate
@@ -146,6 +148,7 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_email=candidato.email,
         candidato_telefone=candidato.telefone,
         analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
+        analise_aderencia_pontuacao=candidatura.analise_aderencia_pontuacao,
         motivo_reprovacao=candidatura.motivo_reprovacao,
         observacao_analise=candidatura.observacao_analise,
     )
@@ -206,10 +209,31 @@ def listar_todas(
         .filter(AnaliseIAAPJob.candidatura_id.in_(ids), AnaliseIAAPJob.status.in_(["pendente", "processando"]))
         .all()
     } if ids else {}
+    # Quem ainda não passou pela análise de aderência dedicada do Pipeline
+    # (o normal para quem está em "Inscritos") reaproveita a pontuação da
+    # triagem feita na importação do currículo, quando existir — mesma lógica
+    # de _listar_sugestoes_candidato em routers/candidatos.py, para as duas
+    # telas mostrarem a mesma nota de compatibilidade do currículo com a vaga.
+    pares_sem_analise = [
+        (candidatura.candidato_id, candidatura.vaga_id)
+        for candidatura, _candidato in rows
+        if candidatura.analise_aderencia_pontuacao is None
+    ]
+    pontuacao_sugestao = {
+        (s.candidato_id, s.vaga_id): s.pontuacao
+        for s in (
+            db.query(SugestaoVagaIAAP)
+            .filter(tuple_(SugestaoVagaIAAP.candidato_id, SugestaoVagaIAAP.vaga_id).in_(pares_sem_analise))
+            .all()
+            if pares_sem_analise else []
+        )
+    }
     saida = []
     for candidatura, candidato in rows:
         item = _com_candidato(candidatura, candidato)
         item.analise_iaap_status = ativos.get(candidatura.id)
+        if item.analise_aderencia_pontuacao is None:
+            item.analise_aderencia_pontuacao = pontuacao_sugestao.get((candidatura.candidato_id, candidatura.vaga_id))
         saida.append(item)
     return saida
 
@@ -392,6 +416,9 @@ def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
         "Veredito: uma linha curta dizendo se o candidato é aderente, "
         "parcialmente aderente ou não aderente aos requisitos da vaga, com "
         "uma frase de justificativa.\n"
+        "Pontuação: um número inteiro de 0 a 100 representando o percentual "
+        "de compatibilidade do currículo com os requisitos da vaga (apenas o "
+        "número, sem o símbolo % e sem texto adicional).\n"
         "Pontos fortes: liste itens do currículo que atendem aos requisitos "
         "da vaga.\n"
         "Pontos de atenção: liste requisitos da vaga que o currículo não "
@@ -424,9 +451,31 @@ def _classificar_aderencia(texto: str) -> str:
     return "indefinido"
 
 
+def _extrair_pontuacao_aderencia(texto: str) -> Optional[int]:
+    """Extrai o número (0-100) da seção "Pontuação:" da resposta da IA — a
+    nota de compatibilidade exibida no card do Pipeline e usada para ordenar
+    os candidatos de cada etapa do mais para o menos compatível.
+
+    Ancorado ao início de uma linha (^, com re.MULTILINE) — ao contrário de
+    _classificar_aderencia, aqui não dá pra olhar só a primeira linha (o
+    prompt pede "Pontuação:" na segunda), mas procurar em qualquer parte do
+    texto correria o risco de casar a palavra "pontuação" dentro da frase
+    livre do Veredito, antes da seção real."""
+    encontrada = re.search(r"^\s*pontua[çc][ãa]o\s*:\s*(\d{1,3})", texto, re.IGNORECASE | re.MULTILINE)
+    if not encontrada:
+        return None
+    return max(0, min(100, int(encontrada.group(1))))
+
+
 def _validar_analise_aderencia(texto: str) -> None:
     if _classificar_aderencia(texto) == "indefinido":
         raise ValueError("A análise não apresentou um veredito válido.")
+    # A pontuação não entra na validação obrigatória: o modelo local (sem
+    # GPU, já sensível ao tamanho do prompt) às vezes omite ou malforma essa
+    # linha isolada. Falhar a análise inteira por isso faria o recrutador
+    # perder um veredito e um resumo prático que já vieram corretos — melhor
+    # aceitar sem pontuação (_extrair_pontuacao_aderencia devolve None) do
+    # que descartar a análise toda.
     normalizado = texto.lower()
     for secao in ("pontos fortes", "pontos de atenção", "resumo prático"):
         if secao not in normalizado:
@@ -494,7 +543,7 @@ def processar_proxima_analise_iaap() -> bool:
         job.provedor_usado = resultado_llm.provedor_usado
         job.modelo_usado = resultado_llm.modelo_usado
         job.fallback_utilizado = resultado_llm.fallback_utilizado
-        cand.analise_aderencia_texto = texto; cand.analise_aderencia_veredito = _classificar_aderencia(texto); cand.analise_aderencia_em = datetime.utcnow()
+        cand.analise_aderencia_texto = texto; cand.analise_aderencia_veredito = _classificar_aderencia(texto); cand.analise_aderencia_pontuacao = _extrair_pontuacao_aderencia(texto); cand.analise_aderencia_em = datetime.utcnow()
         try:
             _validar_transicao_status(cand.status, "analisados_iaap", permitir_iaap_automatico=True); mudou = cand.status != "analisados_iaap"; cand.status = "analisados_iaap"
             if mudou: sessao.add(CandidaturaHistorico(candidatura_id=cand.id, status=cand.status, alterado_por=job.solicitado_por))

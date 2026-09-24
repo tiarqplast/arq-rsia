@@ -213,6 +213,10 @@ class Candidatura(Base):
     # | "nao_aderente" | "indefinido" — usada para colorir o badge no card do
     # Pipeline (verde/laranja/vermelho).
     analise_aderencia_veredito = Column(String, nullable=True)
+    # Pontuação de 0 a 100 extraída da mesma resposta da IA — usada para
+    # exibir a nota de compatibilidade no card do Pipeline e ordenar os
+    # candidatos de cada etapa do mais para o menos compatível.
+    analise_aderencia_pontuacao = Column(Integer, nullable=True)
     analise_aderencia_em = Column(DateTime, nullable=True)
     # Motivo informado pelo recrutador ao reprovar o candidato — obrigatório
     # nesse momento (ver routers/candidaturas.py) para ficar disponível no

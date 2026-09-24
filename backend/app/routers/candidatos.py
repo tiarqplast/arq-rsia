@@ -276,6 +276,7 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
                 status_atual=candidatura.status,
                 historico=historico_por_candidatura.get(candidatura.id, []),
                 analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
+                analise_aderencia_pontuacao=candidatura.analise_aderencia_pontuacao,
                 motivo_reprovacao=candidatura.motivo_reprovacao,
                 observacao_analise=candidatura.observacao_analise,
             )
@@ -596,26 +597,34 @@ def _listar_sugestoes_candidato(db: Session, candidato_id: int) -> list[dict]:
         .order_by(SugestaoVagaIAAP.pontuacao.desc(), SugestaoVagaIAAP.id.desc())
         .all()
     )
-    candidaturas = {
-        vaga_id for (vaga_id,) in db.query(Candidatura.vaga_id).filter(Candidatura.candidato_id == candidato_id).all()
+    # Quando o candidato já foi candidatado à vaga e passou pela análise de
+    # aderência dedicada do Pipeline (mais precisa — compara o currículo só
+    # com os requisitos desta vaga, ao contrário da sugestão da importação,
+    # que compara com várias vagas abertas de uma vez), essa pontuação
+    # substitui a da sugestão para as duas telas não mostrarem percentuais de
+    # compatibilidade diferentes para o mesmo par candidato/vaga.
+    pontuacao_pipeline_por_vaga = {
+        candidatura.vaga_id: candidatura.analise_aderencia_pontuacao
+        for candidatura in db.query(Candidatura).filter(Candidatura.candidato_id == candidato_id).all()
     }
-    return [
-        {
+    saida = []
+    for sugestao, vaga in linhas:
+        pontuacao_pipeline = pontuacao_pipeline_por_vaga.get(vaga.id)
+        saida.append({
             "id": sugestao.id,
             "vaga_id": vaga.id,
             "vaga_codigo": vaga.codigo,
             "vaga_titulo": vaga.titulo,
             "vaga_area": vaga.area,
             "vaga_status": vaga.status,
-            "pontuacao": sugestao.pontuacao,
+            "pontuacao": pontuacao_pipeline if pontuacao_pipeline is not None else sugestao.pontuacao,
             "justificativa": sugestao.justificativa,
             "pontos_fortes": sugestao.pontos_fortes,
             "pontos_atencao": sugestao.pontos_atencao,
             "status": sugestao.status,
-            "ja_inscrito": vaga.id in candidaturas,
-        }
-        for sugestao, vaga in linhas
-    ]
+            "ja_inscrito": vaga.id in pontuacao_pipeline_por_vaga,
+        })
+    return saida
 
 
 @router.get("/{candidato_id}/sugestoes-vagas")

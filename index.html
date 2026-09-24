@@ -559,6 +559,9 @@
   .context-menu__item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border:none;background:none;font-size:13px;color:var(--ink-700);border-radius:6px;cursor:pointer;}
   .context-menu__item:hover{background:var(--line-soft);}
   .context-menu__item svg{flex-shrink:0;color:var(--ink-500);}
+  .context-menu__item--perigo{color:var(--danger);}
+  .context-menu__item--perigo svg{color:var(--danger);}
+  .context-menu__item--perigo:hover{background:rgba(220,38,38,0.08);}
   .vf-preview-benefits{display:flex;flex-wrap:wrap;gap:7px;}
   .vf-benefit-pill{color:var(--ink-500);border:1px solid var(--line);background:var(--line-soft);padding:5px 9px;font-size:12px;border-radius:6px;overflow-wrap:anywhere;}
   .vf-modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:15px 22px;border-top:1px solid var(--line-soft);background:#fafbfd;}
@@ -616,6 +619,7 @@
   .badge--aderencia-aderente{background:rgba(16,185,129,0.14);color:var(--success-strong);}
   .badge--aderencia-parcial{background:rgba(245,158,11,0.16);color:#92400e;}
   .badge--aderencia-nao_aderente{background:rgba(220,38,38,0.1);color:var(--danger);}
+  .kanban-card__badge{display:inline-block;margin-top:0.3rem;padding:0.08rem 0.4rem;font-size:0.62rem;line-height:1.4;}
   .kanban-column__list{flex:1;min-height:70px;overflow-y:auto;padding:0.6rem;display:flex;flex-direction:column;gap:0.5rem;transition:background-color .1s ease;}
   .kanban-column__list.is-dragover{background:rgba(59,130,246,0.09);}
   .kanban-column__list.is-dragover-bloqueado{background:rgba(220,38,38,0.08);}
@@ -844,6 +848,7 @@
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
 <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M4 10v5h4l10 4V5L8 10H4ZM8 15l2 6h3l-2-5M21 9v6"/></symbol>
@@ -1611,6 +1616,14 @@ Vale Transporte para Boituva</textarea>
         <button type="button" class="context-menu__item" id="context-menu-item-curriculo">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg>
           Visualizar currículo
+        </button>
+        <button type="button" class="context-menu__item" id="context-menu-item-reanalisar-aderencia" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-refresh"/></svg>
+          Reanalisar aderência (IAAP)
+        </button>
+        <button type="button" class="context-menu__item context-menu__item--perigo" id="context-menu-item-reprovar" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-x"/></svg>
+          Reprovar candidato
         </button>
       </div>
 
@@ -3895,6 +3908,18 @@ Vale Transporte para Boituva</textarea>
   // usados tanto no badge do card do Pipeline quanto no botão/badge de cada
   // processo no diálogo de detalhes do candidato.
   var ADERENCIA_VEREDITO_LABEL = { aderente: 'Aderente', parcial: 'Parcialmente aderente', nao_aderente: 'Não aderente' };
+  // Mesmas faixas usadas no card de sugestão da importação (suggestion-card__progress):
+  // >=80 verde, 65-79 laranja, <65 vermelho — para a nota de compatibilidade
+  // ter a mesma cor em toda a tela, com ou sem veredito ainda.
+  function nivelCompatibilidade(pontuacao) {
+    if (pontuacao >= 80) return 'alta';
+    if (pontuacao >= 65) return 'media';
+    return 'baixa';
+  }
+  function classeCorPontuacao(pontuacao) {
+    var nivel = nivelCompatibilidade(pontuacao);
+    return nivel === 'alta' ? 'badge--aderencia-aderente' : (nivel === 'media' ? 'badge--aderencia-parcial' : 'badge--aderencia-nao_aderente');
+  }
   // Sequência principal do funil (sem os estados terminais "reprovado" e
   // "banco_talentos", alcançáveis a partir de qualquer etapa) — espelha a
   // validação feita no backend.
@@ -4098,12 +4123,27 @@ Vale Transporte para Boituva</textarea>
       : 'Clique duas vezes para ver os dados completos — seu perfil só tem permissão para visualizar o Pipeline';
     pipelineBoard.innerHTML = PIPELINE_ETAPAS.map(function (etapa) {
       var itens = candidaturas.filter(function (c) { return c.status === etapa.status; });
+      // Do mais para o menos compatível — quem ainda não tem pontuação (sem
+      // análise IAAP) fica por último, sem alterar a ordem entre si.
+      itens.sort(function (a, b) {
+        var pa = typeof a.analise_aderencia_pontuacao === 'number' ? a.analise_aderencia_pontuacao : -1;
+        var pb = typeof b.analise_aderencia_pontuacao === 'number' ? b.analise_aderencia_pontuacao : -1;
+        return pb - pa;
+      });
       var cardsHtml = itens.length
         ? itens.map(function (c) {
             var vereditoLabel = ADERENCIA_VEREDITO_LABEL[c.analise_aderencia_veredito];
+            var temPontuacao = typeof c.analise_aderencia_pontuacao === 'number';
+            var pontuacaoLabel = temPontuacao ? ' · ' + c.analise_aderencia_pontuacao + '%' : '';
+            // Quem ainda não tem veredito (normalmente quem está em
+            // "Inscritos") mas já tem uma pontuação vinda da triagem da
+            // importação mostra um badge neutro só com a nota — o veredito
+            // colorido só existe depois da análise dedicada do Pipeline.
             var badgeAderencia = vereditoLabel
-              ? '<span class="badge badge--aderencia-' + c.analise_aderencia_veredito + '" style="margin-top:0.3rem;display:inline-block;">' + vereditoLabel + '</span>'
-              : '';
+              ? '<span class="badge kanban-card__badge badge--aderencia-' + c.analise_aderencia_veredito + '">' + vereditoLabel + pontuacaoLabel + '</span>'
+              : (temPontuacao
+                  ? '<span class="badge kanban-card__badge ' + classeCorPontuacao(c.analise_aderencia_pontuacao) + '">Compatibilidade ' + c.analise_aderencia_pontuacao + '%</span>'
+                  : '');
             var indicadorIAAP = analisesAderenciaEmAndamento[String(c.id)] || c.analise_iaap_status === 'pendente' || c.analise_iaap_status === 'processando'
               ? '<div class="kanban-card__iaap" role="status"><span class="btn-spinner" aria-hidden="true"></span>IAAP analisando…</div>'
               : '';
@@ -4867,7 +4907,8 @@ Vale Transporte para Boituva</textarea>
       var indisponivel = s.ja_inscrito || s.status === 'aceita' || s.vaga_status !== 'publicada';
       var status = s.ja_inscrito || s.status === 'aceita' ? ' · Já está em Inscritos' : (s.vaga_status !== 'publicada' ? ' · Vaga não está mais aberta' : '');
       var pontuacao = Math.max(0, Math.min(100, Number(s.pontuacao) || 0));
-      var classeProgresso = pontuacao >= 80 ? '' : (pontuacao >= 65 ? ' suggestion-card__progress--medium' : ' suggestion-card__progress--low');
+      var nivel = nivelCompatibilidade(pontuacao);
+      var classeProgresso = nivel === 'alta' ? '' : (nivel === 'media' ? ' suggestion-card__progress--medium' : ' suggestion-card__progress--low');
       return '<article class="suggestion-card">' +
         '<div class="suggestion-card__top">' +
         '<input type="checkbox" data-vaga-sugerida="' + s.vaga_id + '" data-vaga-titulo="' + escapeHtml(s.vaga_titulo) + '"' + (indisponivel ? ' disabled' : '') + ' aria-label="Selecionar ' + escapeHtml(s.vaga_titulo) + '">' +
@@ -5388,13 +5429,23 @@ Vale Transporte para Boituva</textarea>
 
   // ---- Menu de contexto (botão direito) — opção "Histórico" ----
   var contextMenu = document.getElementById('banco-talentos-context-menu');
+  var contextMenuItemReanalisarAderencia = document.getElementById('context-menu-item-reanalisar-aderencia');
+  var contextMenuItemReprovar = document.getElementById('context-menu-item-reprovar');
   var contextMenuCandidatoId = null;
+  // Só preenchido quando o menu é aberto a partir de um card do Pipeline —
+  // é o que diferencia esse contexto do Banco de Talentos (mesmo menu
+  // reaproveitado), onde não faz sentido reanalisar aderência com uma vaga
+  // específica.
+  var contextMenuCandidaturaId = null;
 
   bancoTalentosTbody.addEventListener('contextmenu', function (evt) {
     var tr = evt.target.closest('tr[data-candidato-id]');
     if (!tr) return;
     evt.preventDefault();
     contextMenuCandidatoId = tr.getAttribute('data-candidato-id');
+    contextMenuCandidaturaId = null;
+    contextMenuItemReanalisarAderencia.hidden = true;
+    contextMenuItemReprovar.hidden = true;
     abrirContextMenu(evt.clientX, evt.clientY);
   });
 
@@ -5403,6 +5454,15 @@ Vale Transporte para Boituva</textarea>
     if (!card) return;
     evt.preventDefault();
     contextMenuCandidatoId = card.getAttribute('data-candidato-id');
+    contextMenuCandidaturaId = card.getAttribute('data-candidatura-id');
+    var podeEditar = podeEditarTela('pipeline');
+    contextMenuItemReanalisarAderencia.hidden = !podeEditar;
+    var candidaturaMenu = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(contextMenuCandidaturaId); });
+    // Reprovado e Banco de talentos já são etapas terminais — reprovar de
+    // novo seria um clique sem efeito (moverCandidaturaPipeline ignora
+    // quando o status já é o mesmo).
+    var jaEncerrado = candidaturaMenu && (candidaturaMenu.status === 'reprovado' || candidaturaMenu.status === 'banco_talentos');
+    contextMenuItemReprovar.hidden = !podeEditar || jaEncerrado;
     abrirContextMenu(evt.clientX, evt.clientY);
   });
 
@@ -5413,6 +5473,7 @@ Vale Transporte para Boituva</textarea>
   function fecharContextMenu() {
     contextMenu.classList.remove('is-open');
     contextMenuCandidatoId = null;
+    contextMenuCandidaturaId = null;
   }
 
   document.addEventListener('click', function (evt) {
@@ -5444,6 +5505,26 @@ Vale Transporte para Boituva</textarea>
       return;
     }
     visualizarCurriculoCandidato(candidato.id, candidato.curriculo_nome_original, itemBtn);
+  });
+
+  contextMenuItemReanalisarAderencia.addEventListener('click', function () {
+    var candidaturaId = contextMenuCandidaturaId;
+    fecharContextMenu();
+    if (!candidaturaId) return;
+    var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
+    var nomeCandidato = candidatura ? (candidatura.candidato_nome || 'Candidato #' + candidatura.candidato_id) : 'Candidato';
+    abrirAnaliseAderencia(candidaturaId, nomeCandidato, tituloVagaSelecionadaNoPipeline(), true);
+  });
+
+  contextMenuItemReprovar.addEventListener('click', function () {
+    var candidaturaId = contextMenuCandidaturaId;
+    fecharContextMenu();
+    if (!candidaturaId) return;
+    // Motivo obrigatório num modal do próprio sistema — o mesmo usado ao
+    // arrastar um card para a coluna "Reprovado" no Pipeline.
+    pedirMotivoReprovacao(function (motivo) {
+      moverCandidaturaPipeline(candidaturaId, 'reprovado', { motivo_reprovacao: motivo });
+    });
   });
 
   function abrirHistoricoCandidatoPorId(candidatoId) {

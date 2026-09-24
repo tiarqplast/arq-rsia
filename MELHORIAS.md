@@ -7,3 +7,45 @@
 5. **Exportação gerencial** — relatórios por vaga em Excel/PDF com funil, entrevistas e resultados.
 
 Os itens são tratados individualmente, mediante priorização explícita.
+
+## Levantadas na revisão da pontuação de compatibilidade IAAP (2026-09-23)
+
+6. ~~**Reanalisar aderência direto do card do Pipeline**~~ (concluído em
+   2026-09-23) — atalho pelo menu de contexto (botão direito) do card, sem
+   precisar abrir o detalhe do candidato. Reaproveita o mesmo fluxo/modal do
+   botão "Analisar aderência com IAAP" do detalhe, sempre forçando uma nova
+   análise.
+7. **Compatibilidade IAAP como JSON estruturado** — a análise de aderência do
+   Pipeline devolve texto livre, e veredito/pontuação são extraídos por regex
+   sobre esse texto. A sugestão de vagas da importação já pede JSON validado
+   por contrato; migrar a análise de aderência para o mesmo padrão eliminaria
+   essa classe de bug (já tivemos um falso positivo de regex nesta revisão).
+8. **Uma única rubrica de compatibilidade** — a triagem da importação e a
+   análise dedicada do Pipeline usam prompts diferentes e podem gerar notas
+   diferentes para o mesmo par candidato/vaga (já reconciliado na exibição,
+   mas não na origem do cálculo).
+9. **Migrações de schema automatizadas (Alembic ou equivalente)** —
+   substituir os `ALTER TABLE` manuais documentados no README por uma
+   ferramenta de migração, reduzindo o risco de esquecer um passo em produção.
+10. **Vínculo direto entre sugestão da importação e candidatura** — criar uma
+    referência explícita (chave estrangeira) entre `SugestaoVagaIAAP` e
+    `Candidatura`, hoje relacionadas só por candidato+vaga coincidentes.
+11. **Métricas de uso da IAAP** — painel com tempo médio de análise, taxa de
+    falha e taxa de fallback por provedor, a partir dos dados já coletados em
+    `execucoes_llm`.
+12. **Posição na fila visível no Pipeline** — mostrar quantos trabalhos estão
+    à frente de uma análise em andamento; uma análise pode levar minutos no
+    servidor sem GPU e hoje só aparece "IAAP analisando…", sem previsão.
+13. **Lock explícito na fila de análises IAAP** — `processar_proxima_analise_iaap`
+    seleciona o job "pendente" sem `SELECT ... FOR UPDATE`; inofensivo hoje
+    (um único worker), mas arriscado se algum dia houver mais de um processo
+    consumindo a fila.
+14. **Testes automatizados para a normalização de pontuação** — o fallback
+    sugestão→pipeline e a extração da "Pontuação:" foram validados
+    manualmente nesta revisão; ainda não têm teste de regressão no `pytest`.
+15. ~~**Reprovar candidato direto do card do Pipeline**~~ (concluído em
+    2026-09-23) — opção em vermelho no mesmo menu de contexto (botão direito),
+    disponível em qualquer etapa ativa (some quando o candidato já está em
+    Reprovado ou Banco de talentos). Abre o mesmo modal de motivo de
+    reprovação obrigatório já usado ao arrastar um card para "Reprovado" ou ao
+    reprovar por uma entrevista, mantendo o padrão visual do sistema.

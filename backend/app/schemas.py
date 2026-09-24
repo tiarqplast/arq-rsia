@@ -273,6 +273,7 @@ class ProcessoSeletivoOut(BaseModel):
     status_atual: str
     historico: list[CandidaturaHistoricoOut] = []
     analise_aderencia_veredito: Optional[str] = None
+    analise_aderencia_pontuacao: Optional[int] = None
     # Estado persistido do trabalho IAAP ativo, quando existir.
     analise_iaap_status: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
@@ -351,6 +352,7 @@ class CandidaturaOut(BaseModel):
     candidato_email: Optional[str] = None
     candidato_telefone: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
+    analise_aderencia_pontuacao: Optional[int] = None
     # Estado do trabalho IAAP ainda em execução. A listagem do Pipeline
     # preenche este campo para que o indicador sobreviva a recargas da tela.
     analise_iaap_status: Optional[str] = None

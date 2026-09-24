@@ -222,7 +222,7 @@ def mock_ollama(monkeypatch):
     não há servidor Ollama disponível no ambiente de teste."""
     import app.routers.candidaturas as candidaturas_router
 
-    texto_resposta = {"valor": "Veredito: aderente, currículo compatível com a vaga.\nPontos fortes: -\nPontos de atenção: -\nResumo prático: -"}
+    texto_resposta = {"valor": "Veredito: aderente, currículo compatível com a vaga.\nPontuação: 87\nPontos fortes: -\nPontos de atenção: -\nResumo prático: -"}
 
     def _fake_gerar_texto_llm(*args, **kwargs):
         from app.llm_gateway import ResultadoLLM
