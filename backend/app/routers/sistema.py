@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from ..auditoria import registrar_auditoria
@@ -46,6 +47,21 @@ def criar_backup_agora(db: Session = Depends(get_db), admin: Recrutador = Depend
     registrar_auditoria(db, "gerou backup", "sistema", None, f"Gerou o backup manual {arquivo.name}.", admin.nome)
     db.commit()
     return BackupOut(nome=arquivo.name, tamanho_bytes=arquivo.stat().st_size, criado_em=arquivo.stat().st_mtime)
+
+
+@router.get("/backups/{nome_arquivo}/download")
+def baixar_backup(nome_arquivo: str, db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
+    # O dump contém todos os dados pessoais dos candidatos: só nomes no
+    # formato gerado pelo sistema (impede baixar outro arquivo do servidor) e
+    # cada download fica registrado na auditoria.
+    if not NOME_BACKUP_VALIDO.match(nome_arquivo):
+        raise HTTPException(status_code=400, detail="Nome de arquivo de backup inválido.")
+    caminho = BACKUPS_DIR / nome_arquivo
+    if not caminho.is_file():
+        raise HTTPException(status_code=404, detail="Backup não encontrado.")
+    registrar_auditoria(db, "baixou backup", "sistema", None, f"Baixou o backup {nome_arquivo}.", admin.nome)
+    db.commit()
+    return FileResponse(caminho, media_type="application/octet-stream", filename=nome_arquivo)
 
 
 def _encerrar_outras_conexoes() -> None:

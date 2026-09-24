@@ -41,6 +41,10 @@ Os itens são tratados individualmente, mediante priorização explícita.
 9. **Migrações de schema automatizadas (Alembic ou equivalente)** —
    substituir os `ALTER TABLE` manuais documentados no README por uma
    ferramenta de migração, reduzindo o risco de esquecer um passo em produção.
+   Mitigado em parte pelo `deploy/deploy.sh` (item 16), que bloqueia o deploy
+   quando `models.py` muda até a migração ser confirmada — mas a migração em
+   si continua manual, e agora precisa ser aplicada nos dois bancos (dev e
+   produção).
 10. **Vínculo direto entre sugestão da importação e candidatura** — criar uma
     referência explícita (chave estrangeira) entre `SugestaoVagaIAAP` e
     `Candidatura`, hoje relacionadas só por candidato+vaga coincidentes.
@@ -63,3 +67,26 @@ Os itens são tratados individualmente, mediante priorização explícita.
     Reprovado ou Banco de talentos). Abre o mesmo modal de motivo de
     reprovação obrigatório já usado ao arrastar um card para "Reprovado" ou ao
     reprovar por uma entrevista, mantendo o padrão visual do sistema.
+
+## Infraestrutura (2026-09-24)
+
+16. ~~**Ambiente de desenvolvimento isolado**~~ (concluído em 2026-09-24) —
+    pasta `arq-rsia-dev` na branch `develop`, com serviços próprios (painel
+    na porta 8091, API em `127.0.0.1:8002`), banco `arq_rsia_dev` com usuário
+    sem acesso ao banco de produção e `JWT_SECRET` diferente. A base de dev é
+    uma cópia anonimizada de um backup de produção (dados pessoais e textos
+    que citam o currículo real trocados por fictícios, currículos
+    substituídos por seis currículos fictícios), recriável com
+    `backend/scripts/criar_base_dev.py`. A publicação em produção passa a ser
+    feita só pelo `deploy/deploy.sh`, que testa a nova versão antes, faz
+    backup e confere os serviços depois. Detalhes na seção "Ambientes" do
+    README.
+17. **Primeiro deploy pelo novo fluxo** — o `deploy.sh` e as correções de
+    porta do `servidor_site.py`/`vagas.html` estão só na `develop`; falta
+    levá-los para a `main` e publicar, o que também valida o fluxo de ponta
+    a ponta.
+18. **API de produção só em `127.0.0.1`** — o site de produção já acessa a
+    API pelo proxy de mesma origem; falta vincular o Uvicorn de produção a
+    `127.0.0.1` (o de dev já nasce assim), depois de confirmar que nada na
+    rede acessa a porta 8001 diretamente (ver pendência B em
+    `PENDENCIAS_TECNICAS.md`).
