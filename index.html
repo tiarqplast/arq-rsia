@@ -1053,9 +1053,13 @@
         <section class="card list-card">
           <div class="list-head">
             <h2>Backup do banco de dados</h2>
-            <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
+            <div class="vaga-row__actions">
+              <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
+              <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
+            </div>
+            <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
           </div>
-          <p class="import-intro">Backup automático diário às 02:15, com retenção de 30 dias (ver README). Use "Fazer backup agora" para gerar uma cópia extra a qualquer momento — por exemplo, antes de uma restauração.</p>
+          <p class="import-intro">Backup automático diário às 02:15, com retenção de 30 dias (ver README). Use "Fazer backup agora" para gerar uma cópia extra a qualquer momento — por exemplo, antes de uma restauração. "Importar backup" envia um arquivo .dump baixado antes: ele passa a aparecer na lista, mas só substitui os dados atuais se você clicar em "Restaurar".</p>
           <div id="backups-erro" class="form-error" hidden></div>
           <div id="backups-lista"></div>
         </section>
@@ -2564,6 +2568,34 @@ Vale Transporte para Boituva</textarea>
       .finally(function () {
         btnCriarBackup.disabled = false;
         btnCriarBackup.textContent = textoOriginal;
+      });
+  });
+
+  var btnImportarBackup = document.getElementById('btn-importar-backup');
+  var importarBackupArquivo = document.getElementById('importar-backup-arquivo');
+  btnImportarBackup.addEventListener('click', function () { importarBackupArquivo.click(); });
+  importarBackupArquivo.addEventListener('change', function () {
+    var arquivo = importarBackupArquivo.files[0];
+    importarBackupArquivo.value = '';
+    if (!arquivo) return;
+    var textoOriginal = btnImportarBackup.textContent;
+    btnImportarBackup.disabled = true;
+    btnImportarBackup.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Importando…';
+    var formulario = new FormData();
+    formulario.append('arquivo', arquivo);
+    apiFetch('/sistema/backups/importar', { method: 'POST', body: formulario })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (dados) { throw new Error(dados.detail || 'Não foi possível importar o backup.'); });
+        return res.json();
+      })
+      .then(function (backup) {
+        mostrarVagaToast('Backup "' + backup.nome + '" importado. Ele só substitui os dados atuais se você clicar em "Restaurar".');
+        carregarBackups();
+      })
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); })
+      .finally(function () {
+        btnImportarBackup.disabled = false;
+        btnImportarBackup.textContent = textoOriginal;
       });
   });
 

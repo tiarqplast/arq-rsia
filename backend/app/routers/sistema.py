@@ -3,15 +3,16 @@ import re
 import subprocess
 import threading
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from ..auditoria import registrar_auditoria
-from ..backup import DESTINO as BACKUPS_DIR, criar_backup, url_libpq
+from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_libpq
 from ..config import DATABASE_URL
 from ..database import SessionLocal, engine, get_db
 from ..models import Recrutador
@@ -25,6 +26,11 @@ router = APIRouter(prefix="/api/sistema", tags=["sistema"])
 FRASE_CONFIRMACAO_RESTAURACAO = "RESTAURAR BACKUP"
 NOME_BACKUP_VALIDO = re.compile(r"^arq-rsia-\d{8}-\d{6}\.dump$")
 LOG_RESTAURACOES = BACKUPS_DIR / "restauracoes.log"
+TAMANHO_MAXIMO_IMPORTACAO = 100 * 1024 * 1024
+# Um dump válido do PostgreSQL mas de outro sistema seria aceito pelo
+# pg_restore — e o --clean da restauração misturaria as tabelas dele com as
+# nossas. Exigir estas tabelas garante que o arquivo é um backup deste sistema.
+TABELAS_OBRIGATORIAS_BACKUP = ("candidatos", "candidaturas", "vagas", "recrutadores")
 
 
 @router.get("/backups", response_model=list[BackupOut])
@@ -62,6 +68,52 @@ def baixar_backup(nome_arquivo: str, db: Session = Depends(get_db), admin: Recru
     registrar_auditoria(db, "baixou backup", "sistema", None, f"Baixou o backup {nome_arquivo}.", admin.nome)
     db.commit()
     return FileResponse(caminho, media_type="application/octet-stream", filename=nome_arquivo)
+
+
+@router.post("/backups/importar", response_model=BackupOut, status_code=201)
+def importar_backup(arquivo: UploadFile = File(...), db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
+    """Guarda um backup enviado pelo admin (ex.: um baixado antes) na pasta de
+    backups, para depois ser restaurado pelo fluxo normal — não restaura nada."""
+    nome_original = Path(arquivo.filename or "").name
+    if not nome_original.lower().endswith(".dump"):
+        raise HTTPException(status_code=400, detail="Envie um arquivo .dump gerado pelo backup do sistema.")
+    BACKUPS_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Nome oculto e sem o padrão arq-rsia-*.dump: enquanto não for validado,
+    # não aparece na lista nem pode ser restaurado.
+    temporario = BACKUPS_DIR / f".importando-{uuid.uuid4().hex}.partial"
+    try:
+        tamanho = 0
+        with open(temporario, "wb") as saida:
+            while bloco := arquivo.file.read(1024 * 1024):
+                tamanho += len(bloco)
+                if tamanho > TAMANHO_MAXIMO_IMPORTACAO:
+                    raise HTTPException(status_code=413, detail="O backup deve ter no máximo 100 MB.")
+                saida.write(bloco)
+        if not tamanho:
+            raise HTTPException(status_code=400, detail="O arquivo enviado está vazio.")
+        conteudo = subprocess.run(["pg_restore", "--list", str(temporario)], capture_output=True, text=True)
+        if conteudo.returncode != 0:
+            raise HTTPException(status_code=400, detail="O arquivo não é um backup válido do PostgreSQL.")
+        faltando = [t for t in TABELAS_OBRIGATORIAS_BACKUP if not re.search(rf"TABLE public {t}(\s|$)", conteudo.stdout, re.M)]
+        if faltando:
+            raise HTTPException(status_code=400, detail="O arquivo é um backup do PostgreSQL, mas não deste sistema.")
+
+        if NOME_BACKUP_VALIDO.match(nome_original):
+            nome = nome_original
+            if (BACKUPS_DIR / nome).exists():
+                raise HTTPException(status_code=409, detail=f"Já existe um backup chamado {nome} no servidor.")
+        else:
+            # Arquivo renomeado: ganha um nome no padrão do sistema — sem ele
+            # não aparece na lista nem pode ser restaurado.
+            nome = caminho_livre(BACKUPS_DIR).name
+        destino = BACKUPS_DIR / nome
+        temporario.rename(destino)
+    finally:
+        temporario.unlink(missing_ok=True)
+
+    registrar_auditoria(db, "importou backup", "sistema", None, f"Importou o backup {nome} (arquivo enviado: {nome_original}).", admin.nome)
+    db.commit()
+    return BackupOut(nome=nome, tamanho_bytes=destino.stat().st_size, criado_em=destino.stat().st_mtime)
 
 
 def _encerrar_outras_conexoes() -> None:

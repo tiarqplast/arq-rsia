@@ -18,12 +18,23 @@ def url_libpq(url: str) -> str:
     return urlunsplit((partes.scheme.replace("+psycopg2", ""), partes.netloc, partes.path, partes.query, ""))
 
 
+def caminho_livre(pasta: Path) -> Path:
+    """Próximo nome arq-rsia-AAAAMMDD-HHMMSS.dump ainda não usado na pasta.
+    Nunca reaproveita um nome existente: dois backups no mesmo segundo (ex.:
+    o de segurança feito logo antes de restaurar um backup recém-importado)
+    fariam o pg_dump sobrescrever o arquivo que ia ser restaurado."""
+    momento = datetime.utcnow()
+    while (pasta / f"arq-rsia-{momento:%Y%m%d-%H%M%S}.dump").exists():
+        momento += timedelta(seconds=1)
+    return pasta / f"arq-rsia-{momento:%Y%m%d-%H%M%S}.dump"
+
+
 def criar_backup() -> Path:
     """Gera um novo dump, valida e aplica a retenção."""
     if not DATABASE_URL.startswith("postgresql"):
         raise RuntimeError("Backup exige PostgreSQL; nenhuma cópia gerada.")
     DESTINO.mkdir(mode=0o700, parents=True, exist_ok=True)
-    arquivo = DESTINO / f"arq-rsia-{datetime.utcnow():%Y%m%d-%H%M%S}.dump"
+    arquivo = caminho_livre(DESTINO)
     subprocess.run(["pg_dump", "--format=custom", "--no-owner", "--file", str(arquivo), url_libpq(DATABASE_URL)], check=True)
     subprocess.run(["pg_restore", "--list", str(arquivo)], stdout=subprocess.DEVNULL, check=True)
     limite = datetime.utcnow() - timedelta(days=RETENCAO_DIAS)
