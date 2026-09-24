@@ -1600,7 +1600,7 @@ Vale Transporte para Boituva</textarea>
           <button class="vf-icon-button" type="button" id="btn-fechar-analise-aderencia" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div class="vf-compact-content" style="padding-top:18px;">
-          <div id="analise-aderencia-conteudo" style="white-space:pre-line;font-size:13px;line-height:1.7;color:var(--ink-700);min-height:120px;"></div>
+          <div id="analise-aderencia-conteudo" style="font-size:13px;line-height:1.6;color:var(--ink-700);min-height:120px;"></div>
         </div>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-refazer-analise-aderencia">Analisar novamente</button>
@@ -5831,8 +5831,27 @@ Vale Transporte para Boituva</textarea>
     analisesAderenciaEmAndamento[chaveAnalise] = true;
     if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
 
+    function listaHtml(itens) {
+      return (itens || []).map(function (item) { return '<li>' + escapeHtml(item) + '</li>'; }).join('');
+    }
+
     function exibirResultadoAnalise(dados) {
-      var texto = escapeHtml(dados.texto || 'Análise concluída.').replace(/\n/g, '<br>');
+      var analise = dados.analise;
+      if (!analise) { analiseAderenciaConteudo.textContent = 'Análise concluída.'; return; }
+      var vereditoLabel = ADERENCIA_VEREDITO_LABEL[analise.veredito] || analise.veredito;
+      var pontuacaoLabel = typeof analise.pontuacao === 'number' ? ' · ' + analise.pontuacao + '%' : '';
+      var badge = '<span class="badge badge--aderencia-' + analise.veredito + '" style="display:inline-block;">' + escapeHtml(vereditoLabel) + pontuacaoLabel + '</span>';
+      var pontosFortesHtml = listaHtml(analise.pontos_fortes);
+      var pontosAtencaoHtml = listaHtml(analise.pontos_atencao);
+      var secaoFortes = pontosFortesHtml
+        ? '<h4 style="margin:14px 0 4px;font-size:12px;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;">Pontos fortes</h4><ul style="margin:0;padding-left:20px;">' + pontosFortesHtml + '</ul>'
+        : '';
+      var secaoAtencao = pontosAtencaoHtml
+        ? '<h4 style="margin:14px 0 4px;font-size:12px;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;">Pontos de atenção</h4><ul style="margin:0;padding-left:20px;">' + pontosAtencaoHtml + '</ul>'
+        : '';
+      var secaoResumo = analise.resumo_pratico
+        ? '<h4 style="margin:14px 0 4px;font-size:12px;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;">Resumo prático</h4><p style="margin:0;">' + escapeHtml(analise.resumo_pratico) + '</p>'
+        : '';
       var origem = '';
       if (dados.provedor_usado) {
         var nomeProvedor = dados.provedor_usado === 'local' ? 'IAAP local' : 'Modelo secundário';
@@ -5840,7 +5859,7 @@ Vale Transporte para Boituva</textarea>
           (dados.modelo_usado ? ' · ' + escapeHtml(dados.modelo_usado) : '') +
           (dados.fallback_utilizado ? ' · fallback automático utilizado' : '') + '</div>';
       }
-      analiseAderenciaConteudo.innerHTML = texto + origem;
+      analiseAderenciaConteudo.innerHTML = badge + secaoFortes + secaoAtencao + secaoResumo + origem;
     }
 
     function finalizarAnalise() {

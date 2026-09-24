@@ -11,6 +11,7 @@ IMPORTANTE: nada aqui pode tocar o Postgres real de produção nem a pasta
 - `CURRICULOS_DIR` é trocado por um diretório temporário nos módulos que o
   usam, então nenhum arquivo de teste é gravado na pasta real.
 """
+import json
 import os
 import sys
 import tempfile
@@ -222,7 +223,13 @@ def mock_ollama(monkeypatch):
     não há servidor Ollama disponível no ambiente de teste."""
     import app.routers.candidaturas as candidaturas_router
 
-    texto_resposta = {"valor": "Veredito: aderente, currículo compatível com a vaga.\nPontuação: 87\nPontos fortes: -\nPontos de atenção: -\nResumo prático: -"}
+    texto_resposta = {"valor": json.dumps({
+        "veredito": "aderente",
+        "pontuacao": 87,
+        "pontos_fortes": ["Currículo compatível com a vaga."],
+        "pontos_atencao": [],
+        "resumo_pratico": "Currículo compatível com a vaga.",
+    })}
 
     def _fake_gerar_texto_llm(*args, **kwargs):
         from app.llm_gateway import ResultadoLLM

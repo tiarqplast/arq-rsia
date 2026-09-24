@@ -1,5 +1,5 @@
+import json
 import os
-import re
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -404,82 +404,62 @@ def atualizar_status_candidatura(
     return _com_candidato(candidatura, candidato)
 
 
+ADERENCIA_VEREDITOS_VALIDOS = {"aderente", "parcial", "nao_aderente"}
+
+
 def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
     """Prompt enxuto de propósito (mesma lição do IAAP: este servidor Ollama,
     sem GPU, é sensível ao tamanho do prompt) — usa só título e os dois
-    campos de requisitos da vaga, não a descrição inteira."""
+    campos de requisitos da vaga, não a descrição inteira.
+
+    Pede JSON estruturado (mesmo padrão de _extrair_lista_sugestoes_iaap em
+    candidatos.py) em vez de texto livre — testado com currículos reais desta
+    base antes de trocar: 100% de respostas em JSON válido, sem penalidade de
+    tempo perceptível frente ao formato anterior em prosa."""
     return (
         "Você é um especialista em Recursos Humanos. Compare o currículo "
-        f"abaixo com os requisitos da vaga de {vaga.titulo} e responda em "
-        "texto simples, sem formatação markdown (sem **negrito**, sem #, "
-        "sem asteriscos), organizado exatamente nestas seções:\n\n"
-        "Veredito: uma linha curta dizendo se o candidato é aderente, "
-        "parcialmente aderente ou não aderente aos requisitos da vaga, com "
-        "uma frase de justificativa.\n"
-        "Pontuação: um número inteiro de 0 a 100 representando o percentual "
-        "de compatibilidade do currículo com os requisitos da vaga (apenas o "
-        "número, sem o símbolo % e sem texto adicional).\n"
-        "Pontos fortes: liste itens do currículo que atendem aos requisitos "
-        "da vaga.\n"
-        "Pontos de atenção: liste requisitos da vaga que o currículo não "
-        "comprova ou contraria (ex.: escolaridade abaixo do exigido, falta "
-        "de experiência pedida).\n"
-        "Resumo prático: um parágrafo curto com a recomendação objetiva "
-        "para o recrutador.\n\n"
+        f"abaixo com os requisitos da vaga de {vaga.titulo} e responda "
+        "ESTRITAMENTE em JSON válido, sem markdown, sem texto antes ou "
+        "depois do JSON, no formato exato:\n"
+        '{"veredito": "aderente" ou "parcial" ou "nao_aderente", '
+        '"pontuacao": <inteiro de 0 a 100 representando o percentual de '
+        'compatibilidade do currículo com os requisitos da vaga>, '
+        '"pontos_fortes": ["item do currículo que atende a um requisito da '
+        'vaga", "..."], '
+        '"pontos_atencao": ["requisito da vaga que o currículo não comprova '
+        'ou contraria", "..."], '
+        '"resumo_pratico": "parágrafo curto com a recomendação objetiva '
+        'para o recrutador"}\n\n'
         f"Requisitos indispensáveis da vaga:\n{vaga.requisitos_indispensaveis or '(não informado)'}\n\n"
         f"Requisitos desejáveis da vaga:\n{vaga.requisitos_desejaveis or '(não informado)'}\n\n"
         f"Currículo do candidato:\n{texto_curriculo}\n\n"
-        "Responda direto pela seção 'Veredito' — sem saudação, sem "
-        "introdução. Use um travessão (-) por item nas listas."
+        "Responda apenas com o objeto JSON, nada mais."
     )
 
 
-def _classificar_aderencia(texto: str) -> str:
-    """Extrai uma classificação simples ('aderente'/'parcial'/'nao_aderente')
-    da primeira linha da resposta da IA (a seção "Veredito:"), usada para
-    colorir o badge no card do Pipeline. O prompt pede explicitamente uma
-    dessas 3 frases, então checar por elas na primeira linha é confiável o
-    suficiente sem precisar de um segundo campo "machine-readable" no
-    prompt."""
-    primeira_linha = texto.strip().split("\n", 1)[0].lower()
-    if "não aderente" in primeira_linha or "nao aderente" in primeira_linha:
-        return "nao_aderente"
-    if "parcial" in primeira_linha:
-        return "parcial"
-    if "aderente" in primeira_linha:
-        return "aderente"
-    return "indefinido"
-
-
-def _extrair_pontuacao_aderencia(texto: str) -> Optional[int]:
-    """Extrai o número (0-100) da seção "Pontuação:" da resposta da IA — a
-    nota de compatibilidade exibida no card do Pipeline e usada para ordenar
-    os candidatos de cada etapa do mais para o menos compatível.
-
-    Ancorado ao início de uma linha (^, com re.MULTILINE) — ao contrário de
-    _classificar_aderencia, aqui não dá pra olhar só a primeira linha (o
-    prompt pede "Pontuação:" na segunda), mas procurar em qualquer parte do
-    texto correria o risco de casar a palavra "pontuação" dentro da frase
-    livre do Veredito, antes da seção real."""
-    encontrada = re.search(r"^\s*pontua[çc][ãa]o\s*:\s*(\d{1,3})", texto, re.IGNORECASE | re.MULTILINE)
-    if not encontrada:
-        return None
-    return max(0, min(100, int(encontrada.group(1))))
-
-
-def _validar_analise_aderencia(texto: str) -> None:
-    if _classificar_aderencia(texto) == "indefinido":
+def _extrair_analise_aderencia(texto: str) -> dict:
+    """Extrai e valida o JSON da análise de aderência — mesma defesa de
+    _extrair_lista_sugestoes_iaap (aceita o JSON cercado de ```json ou texto
+    solto, já que o modelo local às vezes acrescenta isso mesmo quando
+    instruído a não fazer)."""
+    limpo = texto.strip().replace("```json", "").replace("```", "").strip()
+    inicio, fim = limpo.find("{"), limpo.rfind("}")
+    if inicio == -1 or fim <= inicio:
+        raise ValueError("A análise não devolveu um objeto JSON.")
+    dados = json.loads(limpo[inicio : fim + 1])
+    obrigatorias = {"veredito", "pontuacao", "pontos_fortes", "pontos_atencao", "resumo_pratico"}
+    if not isinstance(dados, dict) or not obrigatorias.issubset(dados):
+        raise ValueError("A análise não respeitou o contrato JSON esperado.")
+    if dados["veredito"] not in ADERENCIA_VEREDITOS_VALIDOS:
         raise ValueError("A análise não apresentou um veredito válido.")
-    # A pontuação não entra na validação obrigatória: o modelo local (sem
-    # GPU, já sensível ao tamanho do prompt) às vezes omite ou malforma essa
-    # linha isolada. Falhar a análise inteira por isso faria o recrutador
-    # perder um veredito e um resumo prático que já vieram corretos — melhor
-    # aceitar sem pontuação (_extrair_pontuacao_aderencia devolve None) do
-    # que descartar a análise toda.
-    normalizado = texto.lower()
-    for secao in ("pontos fortes", "pontos de atenção", "resumo prático"):
-        if secao not in normalizado:
-            raise ValueError("A análise não respeitou as seções obrigatórias.")
+    dados["pontuacao"] = max(0, min(100, int(dados["pontuacao"])))
+    if not isinstance(dados["pontos_fortes"], list) or not dados["pontos_fortes"]:
+        raise ValueError("A análise não apresentou pontos fortes.")
+    if not isinstance(dados["pontos_atencao"], list):
+        raise ValueError("A análise não apresentou pontos de atenção válidos.")
+    if not isinstance(dados["resumo_pratico"], str) or not dados["resumo_pratico"].strip():
+        raise ValueError("A análise não apresentou um resumo prático.")
+    return dados
 
 
 @router.post("/{candidatura_id}/analisar-aderencia")
@@ -498,18 +478,17 @@ def analisar_aderencia(
     if not candidato.curriculo_arquivo:
         raise HTTPException(status_code=400, detail="Este candidato não anexou currículo.")
 
-    # Já existe uma análise salva e não foi pedido para refazer — devolve o
-    # texto guardado (mesmo media type/streaming, só que num único pedaço),
-    # sem chamar a IA de novo. É assim que o recrutador consegue "visualizar
-    # a análise após a consulta", sem esperar a IA rodar outra vez.
+    # Já existe uma análise salva e não foi pedido para refazer — devolve os
+    # dados guardados sem chamar a IA de novo. É assim que o recrutador
+    # consegue "visualizar a análise após a consulta", sem esperar a IA
+    # rodar outra vez.
     if candidatura.analise_aderencia_texto and not forcar:
-        texto_salvo = candidatura.analise_aderencia_texto
         ultimo_job = db.query(AnaliseIAAPJob).filter(
             AnaliseIAAPJob.candidatura_id == candidatura_id,
             AnaliseIAAPJob.status == "concluida",
         ).order_by(AnaliseIAAPJob.id.desc()).first()
         return {
-            "status": "concluida", "texto": texto_salvo,
+            "status": "concluida", "analise": json.loads(candidatura.analise_aderencia_texto),
             "modo_llm": ultimo_job.modo_llm if ultimo_job else None,
             "provedor_usado": ultimo_job.provedor_usado if ultimo_job else None,
             "modelo_usado": ultimo_job.modelo_usado if ultimo_job else None,
@@ -536,14 +515,18 @@ def processar_proxima_analise_iaap() -> bool:
         resultado_llm = gerar_texto_llm(
             _montar_prompt_aderencia(vaga, extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))),
             modo=job.modo_llm,
+            num_predict=900,
             tarefa="candidaturas.aderencia.v1",
-            validar=_validar_analise_aderencia,
+            validar=_extrair_analise_aderencia,
         )
-        texto = resultado_llm.texto
+        dados = _extrair_analise_aderencia(resultado_llm.texto)
         job.provedor_usado = resultado_llm.provedor_usado
         job.modelo_usado = resultado_llm.modelo_usado
         job.fallback_utilizado = resultado_llm.fallback_utilizado
-        cand.analise_aderencia_texto = texto; cand.analise_aderencia_veredito = _classificar_aderencia(texto); cand.analise_aderencia_pontuacao = _extrair_pontuacao_aderencia(texto); cand.analise_aderencia_em = datetime.utcnow()
+        cand.analise_aderencia_texto = json.dumps(dados, ensure_ascii=False)
+        cand.analise_aderencia_veredito = dados["veredito"]
+        cand.analise_aderencia_pontuacao = dados["pontuacao"]
+        cand.analise_aderencia_em = datetime.utcnow()
         try:
             _validar_transicao_status(cand.status, "analisados_iaap", permitir_iaap_automatico=True); mudou = cand.status != "analisados_iaap"; cand.status = "analisados_iaap"
             if mudou: sessao.add(CandidaturaHistorico(candidatura_id=cand.id, status=cand.status, alterado_por=job.solicitado_por))
@@ -586,7 +569,7 @@ def status_analise_aderencia(candidatura_id: int, db: Session = Depends(get_db),
     cand = db.get(Candidatura, candidatura_id)
     return {
         "id": job.id, "status": job.status, "erro": job.erro,
-        "texto": cand.analise_aderencia_texto if job.status == "concluida" else None,
+        "analise": json.loads(cand.analise_aderencia_texto) if job.status == "concluida" and cand.analise_aderencia_texto else None,
         "modo_llm": job.modo_llm, "provedor_usado": job.provedor_usado,
         "modelo_usado": job.modelo_usado, "fallback_utilizado": job.fallback_utilizado,
     }

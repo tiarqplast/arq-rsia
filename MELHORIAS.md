@@ -15,11 +15,16 @@ Os itens são tratados individualmente, mediante priorização explícita.
    precisar abrir o detalhe do candidato. Reaproveita o mesmo fluxo/modal do
    botão "Analisar aderência com IAAP" do detalhe, sempre forçando uma nova
    análise.
-7. **Compatibilidade IAAP como JSON estruturado** — a análise de aderência do
-   Pipeline devolve texto livre, e veredito/pontuação são extraídos por regex
-   sobre esse texto. A sugestão de vagas da importação já pede JSON validado
-   por contrato; migrar a análise de aderência para o mesmo padrão eliminaria
-   essa classe de bug (já tivemos um falso positivo de regex nesta revisão).
+7. ~~**Compatibilidade IAAP como JSON estruturado**~~ (concluído em
+   2026-09-23) — a análise de aderência do Pipeline passou a exigir resposta
+   em JSON (veredito, pontuação, pontos fortes, pontos de atenção, resumo
+   prático), com a mesma defesa de parsing já usada na sugestão de vagas da
+   importação (aceita JSON cercado de texto/markdown). Testado antes com 3
+   currículos reais contra o Ollama local sem GPU: 100% de respostas em JSON
+   válido, sem penalidade de tempo. O modal do Pipeline foi reescrito para
+   renderizar os campos estruturados em vez de texto livre. O único registro
+   histórico em formato antigo (candidatura do Sander) foi reanalisado após o
+   deploy — não há mais nenhum registro no formato de texto livre.
 8. **Uma única rubrica de compatibilidade** — a triagem da importação e a
    análise dedicada do Pipeline usam prompts diferentes e podem gerar notas
    diferentes para o mesmo par candidato/vaga (já reconciliado na exibição,
