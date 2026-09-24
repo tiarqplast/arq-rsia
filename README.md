@@ -183,11 +183,70 @@ Dois serviços systemd, rodando como usuário `administrator`:
 
 ```bash
 sudo systemctl status arq-rsia-api arq-rsia-site
-sudo systemctl restart arq-rsia-api   # após alterar código do backend
 ```
 
 Banco: PostgreSQL 16 local, banco `arq_rsia`, role `arq_rsia_app`, via TCP
 `127.0.0.1:5432`.
+
+### Ambientes: desenvolvimento e produção
+
+A pasta de produção **não é editada à mão**: todo desenvolvimento acontece no
+ambiente de desenvolvimento e chega à produção só pelo `deploy/deploy.sh`.
+
+| | Desenvolvimento | Produção |
+|---|---|---|
+| Pasta | `/home/administrator/arq-rsia-dev` | `/home/administrator/arq-rsia` |
+| Branch | `develop` | `main` |
+| Painel/site | `http://<servidor>:8091` | `http://<servidor>:8090` |
+| API | `127.0.0.1:8002` (só via proxy do site) | `0.0.0.0:8001` |
+| Serviços | `arq-rsia-dev-api`, `arq-rsia-dev-site` | `arq-rsia-api`, `arq-rsia-site` |
+| Banco | `arq_rsia_dev` (role `arq_rsia_dev_app`) | `arq_rsia` (role `arq_rsia_app`) |
+| Python | `backend/.venv` próprio | Python do sistema (`/usr/bin/python3`) |
+| Backup agendado | não | diário às 02:15 |
+
+Os dois ambientes compartilham apenas o Ollama, o AD (login) e o modelo
+secundário. O role de desenvolvimento não tem permissão de conexão no banco de
+produção, e o `JWT_SECRET` é diferente — uma sessão de um ambiente não vale no
+outro. O `servidor_site.py` encaminha `/api` para a porta definida em
+`ARQ_RSIA_API_PORTA` (padrão `8001`); o serviço de desenvolvimento define `8002`.
+
+**Dados do desenvolvimento.** O banco de desenvolvimento é uma cópia
+**anonimizada** de um backup de produção, gerada por
+`backend/scripts/criar_base_dev.py`: nome, e-mail, CPF, telefone, nascimento,
+CEP e última empresa dos candidatos são substituídos por dados fictícios; os
+textos da IAAP que citam o currículo real, observações livres e descrições da
+auditoria ligadas a candidatos são trocados por textos genéricos (veredito e
+pontuação são preservados). Os currículos reais não são copiados — cada
+candidato recebe um de seis currículos fictícios (DOCX), para as análises IAAP
+continuarem testáveis. Para atualizar a base de desenvolvimento com o backup
+de produção mais recente (apaga tudo o que houver no banco de dev):
+
+```bash
+cd /home/administrator/arq-rsia-dev/backend
+.venv/bin/python scripts/criar_base_dev.py            # ou --backup caminho/do.dump
+```
+
+O script recusa rodar se o banco do `.env` não terminar em `_dev`.
+
+**Fluxo de trabalho.**
+
+1. Desenvolver em `arq-rsia-dev` (branch `develop`). Arquivos estáticos
+   (`index.html`, `vagas.html`) valem ao recarregar a página; mudanças no
+   backend exigem `sudo systemctl restart arq-rsia-dev-api`.
+2. Testar: `backend/.venv/bin/python -m pytest -q` e uso real em `:8091`.
+3. Commitar e dar push em `develop`.
+4. Levar para produção: `git checkout main && git merge --ff-only develop &&
+   git push origin main && git checkout develop`.
+5. Publicar: `sudo /home/administrator/arq-rsia/deploy/deploy.sh`.
+
+O `deploy.sh` confere que a pasta de produção está limpa, lista os commits que
+vão entrar, **bloqueia** se `backend/requirements.txt` mudou (instalar as
+dependências no Python da produção antes) ou se `backend/app/models.py` mudou
+(aplicar os `ALTER TABLE` documentados em "Como rodar localmente" e rodar de novo com
+`--migracoes-aplicadas`), roda a suíte de testes numa cópia temporária da
+nova versão, faz backup do banco de produção e só então atualiza o código,
+reinicia os serviços e confere se voltaram. Se os testes falharem, nada é
+publicado.
 
 IA: servidor Ollama próprio na rede interna (`OLLAMA_URL` no `.env`), modelo
 `qwen3:4b-instruct`. O painel oferece os modos **Automático**, **IAAP local**

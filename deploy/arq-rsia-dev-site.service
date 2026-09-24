@@ -1,0 +1,16 @@
+[Unit]
+Description=Painel e site de carreiras - Arqplast (arq-rsia) - DESENVOLVIMENTO
+After=network.target arq-rsia-dev-api.service
+
+[Service]
+Type=simple
+User=administrator
+Group=administrator
+WorkingDirectory=/home/administrator/arq-rsia-dev
+Environment=ARQ_RSIA_API_PORTA=8002
+ExecStart=/usr/bin/python3 /home/administrator/arq-rsia-dev/servidor_site.py 8091
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -846,7 +846,7 @@
 
   // API de vagas — busca, renderiza os cards e os filtros por área.
   (function () {
-    var API_BASE = window.location.protocol + '//' + window.location.hostname + ':8001/api';
+    var API_BASE = window.location.origin + '/api';
 
     var AREA_STYLE = {
       'Produção': { badge: 'badge--blue', stroke: '#1a7fc4', icon: '<path d="M4 20h16M6 20V10l6-6 6 6v10"/>' },
@@ -1064,7 +1064,7 @@
 
   // Modal de login / cadastro ao clicar em "Candidatar-se"
   var authOverlay = document.getElementById('auth-overlay');
-  var authApiBase = window.location.protocol + '//' + window.location.hostname + ':8001/api';
+  var authApiBase = window.location.origin + '/api';
   var authVagaId = null;
 
   // Máscaras de preenchimento — formata o valor conforme o usuário digita,

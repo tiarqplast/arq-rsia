@@ -1,0 +1,16 @@
+[Unit]
+Description=API de vagas - Arqplast (arq-rsia) - DESENVOLVIMENTO
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=administrator
+Group=administrator
+WorkingDirectory=/home/administrator/arq-rsia-dev/backend
+ExecStart=/home/administrator/arq-rsia-dev/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8002
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

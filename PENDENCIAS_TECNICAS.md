@@ -123,14 +123,15 @@ bloqueados, a raiz pública ainda entrega `README.md`,
 arquivos revelam detalhes de arquitetura e operação. Restringir o servidor a
 uma lista explícita de páginas e recursos públicos.
 
-#### B. Site público chama diretamente a porta 8001 — média
+#### B. Site público chama diretamente a porta 8001 — média (parcialmente concluído)
 
-`vagas.html` usa `protocolo://host:8001/api`, enquanto o servidor do site já
-oferece o proxy de mesma origem em `/api`. O fluxo funciona hoje porque a API
-está exposta em `0.0.0.0:8001`, mas pode falhar com firewall ou HTTPS e mantém
-uma superfície de rede desnecessária. Migrar as duas bases da API no site
-público para `window.location.origin + '/api'` e, depois, vincular o Uvicorn a
-`127.0.0.1`.
+~~`vagas.html` usa `protocolo://host:8001/api`~~ — em 2026-09-24, ao criar o
+ambiente de desenvolvimento, as duas bases da API do site público passaram a
+usar `window.location.origin + '/api'` (proxy de mesma origem do
+`servidor_site.py`); sem isso, o site de desenvolvimento chamaria a API de
+produção. Falta apenas vincular o Uvicorn de produção a `127.0.0.1` (o de
+desenvolvimento já nasce assim), depois de confirmar que nada mais na rede
+acessa a porta 8001 diretamente.
 
 #### ~~C. Seis testes automatizados desatualizados — média~~ (concluído)
 
