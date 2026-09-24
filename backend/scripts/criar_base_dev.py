@@ -12,7 +12,7 @@ O que é anonimizado: nome, e-mail, CPF, telefone, nascimento, CEP e última
 empresa dos candidatos; textos da IAAP que citam o currículo real (análises
 de aderência e sugestões de vaga, preservando veredito e pontuação);
 motivos/observações livres; descrições da auditoria ligadas a candidatos. Os
-currículos reais não são copiados: cada candidato recebe um de seis
+currículos reais não são copiados: cada candidato recebe um de oito
 currículos fictícios (DOCX) gerados aqui, para as análises IAAP continuarem
 funcionando no desenvolvimento. Recrutadores, vagas e perfis ficam como estão.
 """
@@ -77,6 +77,22 @@ CURRICULOS_FICTICIOS = [
         "Sem experiência industrial.",
     ]),
 ]
+# Os dois casos do alerta de ex-colaborador (ver app/passagem_empresa.py): um
+# que trabalhou na Arqplast e um que só a cita na carta de apresentação. Vão
+# para poucos candidatos, porque cada currículo que cita a empresa custa uma
+# chamada ao Ollama (compartilhado com a produção) na verificação.
+CURRICULOS_MENCIONAM_EMPRESA = [
+    ("Supervisor de produção", [
+        "Formação: Engenharia de Produção.",
+        "Empresas: Plastisul (2019–atual), Arqplast (injeção de plásticos, 2015–2019).",
+        "Supervisão de turnos, OEE e setup de moldes.",
+    ]),
+    ("Coordenador industrial", [
+        "Formação: Engenharia Mecânica; MBA em Gestão Industrial.",
+        "9 anos em indústrias de injeção plástica.",
+        "Objetivo: contribuir com a Arqplast como Gerente de Produção.",
+    ]),
+]
 
 
 def _docx(caminho, titulo, linhas):
@@ -120,12 +136,20 @@ def _restaurar(backup, url):
 
 def _anonimizar(engine):
     with engine.begin() as db:
+        # Backups anteriores a estas colunas não as trazem. O trecho de
+        # evidência é texto do currículo real — nunca herdá-lo; a verificação
+        # é refeita sobre os currículos fictícios (scripts/verificar_passagem_empresa.py).
+        db.execute(text("ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa VARCHAR"))
+        db.execute(text("ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa_trecho VARCHAR"))
+        db.execute(text("UPDATE candidatos SET passagem_empresa = NULL, passagem_empresa_trecho = NULL"))
         for candidato_id, cep, tinha_curriculo in db.execute(text(
                 "SELECT id, cep, curriculo_arquivo IS NOT NULL FROM candidatos ORDER BY id")).all():
             rng = random.Random(candidato_id)
             novo_nome = f"{rng.choice(NOMES)} {rng.choice(SOBRENOMES)} {rng.choice(SOBRENOMES)}"
             prefixo_cep = "".join(ch for ch in (cep or "") if ch.isdigit())[:5]
             indice = candidato_id % len(CURRICULOS_FICTICIOS)
+            if candidato_id % 25 == 0:
+                indice = len(CURRICULOS_FICTICIOS) + (candidato_id // 25) % len(CURRICULOS_MENCIONAM_EMPRESA)
             db.execute(text("""
                 UPDATE candidatos SET nome=:nome, email=:email, cpf=:cpf, telefone=:telefone, nascimento=:nascimento,
                     cep=:cep, ultima_empresa=CASE WHEN ultima_empresa IS NULL THEN NULL ELSE :empresa END,
@@ -189,12 +213,13 @@ def main():
     print("Gerando currículos fictícios…")
     for arquivo in glob.glob(os.path.join(CURRICULOS_DIR, "*")):
         os.remove(arquivo)
-    for indice, (titulo, linhas) in enumerate(CURRICULOS_FICTICIOS, start=1):
+    for indice, (titulo, linhas) in enumerate(CURRICULOS_FICTICIOS + CURRICULOS_MENCIONAM_EMPRESA, start=1):
         _docx(os.path.join(CURRICULOS_DIR, f"ficticio-{indice}.docx"), titulo, linhas)
 
     print("Anonimizando dados pessoais…")
     _anonimizar(create_engine(DATABASE_URL))
-    print("Base de desenvolvimento pronta.")
+    print("Base de desenvolvimento pronta. Para o alerta de ex-colaborador, rode "
+          "scripts/verificar_passagem_empresa.py.")
 
 
 if __name__ == "__main__":

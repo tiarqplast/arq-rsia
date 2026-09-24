@@ -166,6 +166,11 @@ class Candidato(Base):
     # ao recrutador.
     curriculo_arquivo = Column(String, nullable=True)
     curriculo_nome_original = Column(String, nullable=True)
+    # Se o currículo/última empresa indicam que o candidato já trabalhou na
+    # Arqplast (ver app/passagem_empresa.py): None = ainda não verificado,
+    # "sim" ou "nao". O trecho é a evidência exibida no alerta do Pipeline.
+    passagem_empresa = Column(String, nullable=True)
+    passagem_empresa_trecho = Column(String, nullable=True)
     # Base auditável do consentimento LGPD obtido no formulário público.
     consentimento_privacidade_em = Column(DateTime, nullable=True)
     consentimento_privacidade_versao = Column(String, nullable=True)

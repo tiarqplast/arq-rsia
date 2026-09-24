@@ -113,6 +113,15 @@ candidatos no card do Pipeline, aplique uma única vez na base existente:
 ALTER TABLE candidaturas ADD COLUMN IF NOT EXISTS analise_aderencia_pontuacao INTEGER;
 ```
 
+Para o alerta de ex-colaborador no card do Pipeline, aplique uma única vez na
+base existente e depois rode `backend/scripts/verificar_passagem_empresa.py`
+para verificar os candidatos já cadastrados:
+
+```sql
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa VARCHAR;
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa_trecho VARCHAR;
+```
+
 Para tornar o CPF opcional na importação de currículo e na edição pelo
 recrutador (continua obrigatório no cadastro público), aplique uma única vez
 na base existente:
@@ -217,7 +226,7 @@ CEP e última empresa dos candidatos são substituídos por dados fictícios; os
 textos da IAAP que citam o currículo real, observações livres e descrições da
 auditoria ligadas a candidatos são trocados por textos genéricos (veredito e
 pontuação são preservados). Os currículos reais não são copiados — cada
-candidato recebe um de seis currículos fictícios (DOCX), para as análises IAAP
+candidato recebe um de oito currículos fictícios (DOCX), para as análises IAAP
 continuarem testáveis. Para atualizar a base de desenvolvimento com o backup
 de produção mais recente (apaga tudo o que houver no banco de dev):
 
@@ -540,6 +549,17 @@ As funcionalidades atendidas são:
   rodar a IA de novo, com um botão "Analisar novamente" para forçar um novo
   cálculo. O veredito (aderente/parcial/não aderente) também vira um badge
   colorido no card do Pipeline e move o candidato para "Analisados IAAP".
+- **Alerta de ex-colaborador** (`app/passagem_empresa.py`) — o card do
+  Pipeline mostra "Já trabalhou na Arqplast" (com o trecho do currículo no
+  tooltip) quando o currículo ou a última empresa indicam passagem pela
+  empresa. Procura "Arqplast" e variações (ARQPLAST, Arq Plast, Arq-Plast);
+  se a menção está só no currículo, a IAAP lê apenas os trechos em volta e
+  decide se é experiência de trabalho ou só carta de apresentação ("quero
+  contribuir com a Arqplast" não conta). Sem menção, não há chamada à IA. A
+  verificação roda em segundo plano após o cadastro público, a importação de
+  currículo e a edição da última empresa; se a IA falhar, o candidato fica
+  "não verificado" e `backend/scripts/verificar_passagem_empresa.py` tenta de
+  novo (use `--todos` para refazer todos).
 - **Importação e sugestões de vaga** (Banco de Talentos) — extrai o cadastro
   revisável do currículo e compara o perfil com as vagas abertas. Ao clicar
   em "Confirmar e cadastrar", um modal permite ajustar os pesos (%) que a

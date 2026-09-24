@@ -629,6 +629,7 @@
   .kanban-card__nome{font-size:0.83rem;font-weight:600;color:var(--ink-800);margin-bottom:0.15rem;}
   .kanban-card__meta{font-size:0.71rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
+  .kanban-card__alerta{display:flex;align-items:center;gap:0.25rem;width:max-content;max-width:100%;margin:0.15rem 0 0.2rem;padding:0.12rem 0.45rem;border-radius:999px;background:rgba(245,158,11,0.16);color:#92400e;font-size:0.64rem;font-weight:700;cursor:help;}
   .kanban-card__iaap{display:flex;align-items:center;gap:0.2rem;width:max-content;margin-top:0.45rem;padding:0.18rem 0.42rem;border-radius:999px;background:#e8f2fb;color:var(--brand-700);font-size:0.67rem;font-weight:700;}
   .kanban-card__iaap .btn-spinner{width:10px;height:10px;border-width:2px;margin:0;}
   #candidato-detalhe-curriculo-status.is-empty{color:#b85c5c;}
@@ -4214,9 +4215,15 @@ Vale Transporte para Boituva</textarea>
             var indicadorIAAP = analisesAderenciaEmAndamento[String(c.id)] || c.analise_iaap_status === 'pendente' || c.analise_iaap_status === 'processando'
               ? '<div class="kanban-card__iaap" role="status"><span class="btn-spinner" aria-hidden="true"></span>IAAP analisando…</div>'
               : '';
+            // O trecho do currículo que comprova fica no tooltip do alerta.
+            var alertaPassagem = c.candidato_passagem_empresa === 'sim'
+              ? '<div class="kanban-card__alerta" title="' + escapeHtml('Trecho do currículo: ' + (c.candidato_passagem_empresa_trecho || '')) + '">' +
+                '<svg width="12" height="12" aria-hidden="true"><use href="#i-info"/></svg>Já trabalhou na Arqplast</div>'
+              : '';
             return '' +
               '<div class="kanban-card" draggable="' + editaPipeline + '" data-candidatura-id="' + c.id + '" data-candidato-id="' + c.candidato_id + '" title="' + tituloCard + '">' +
               '  <div class="kanban-card__nome">' + escapeHtml(c.candidato_nome || 'Candidato #' + c.candidato_id) + '</div>' +
+              alertaPassagem +
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
               badgeAderencia +

@@ -112,6 +112,19 @@ def client(db_session, monkeypatch, tmp_path):
     # no engine global de produção em vez do banco de teste isolado.
     monkeypatch.setattr(candidaturas_router, "SessionLocal", sessionmaker_teste)
 
+    # A verificação de passagem pela empresa roda em segundo plano após salvar
+    # currículo/última empresa, com sessão própria e podendo chamar a IAAP —
+    # aqui ela usa o banco de teste e nunca a IA real (testes que precisam da
+    # resposta da IA substituem gerar_texto_llm explicitamente).
+    import app.passagem_empresa as passagem_empresa
+
+    def _sem_ia(*args, **kwargs):
+        raise RuntimeError("IA indisponível nos testes")
+
+    monkeypatch.setattr(passagem_empresa, "CURRICULOS_DIR", str(curriculos_dir))
+    monkeypatch.setattr(passagem_empresa, "SessionLocal", sessionmaker_teste)
+    monkeypatch.setattr(passagem_empresa, "gerar_texto_llm", _sem_ia)
+
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

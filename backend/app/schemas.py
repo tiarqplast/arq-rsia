@@ -351,6 +351,9 @@ class CandidaturaOut(BaseModel):
     candidato_nome: Optional[str] = None
     candidato_email: Optional[str] = None
     candidato_telefone: Optional[str] = None
+    # "sim" quando o candidato já trabalhou na Arqplast (ver passagem_empresa.py).
+    candidato_passagem_empresa: Optional[str] = None
+    candidato_passagem_empresa_trecho: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
     analise_aderencia_pontuacao: Optional[int] = None
     # Estado do trabalho IAAP ainda em execução. A listagem do Pipeline

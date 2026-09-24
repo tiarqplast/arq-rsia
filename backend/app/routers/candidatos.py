@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, Tuple
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +17,7 @@ from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
 from ..models import Candidato, Candidatura, CandidaturaHistorico, Recrutador, SugestaoVagaIAAP, Vaga
+from ..passagem_empresa import atualizar_passagem_empresa
 from ..schemas import (
     CandidatoAuthResponse,
     CandidatoBancoOut,
@@ -70,6 +71,16 @@ def _registrar_candidatura_se_pedido(db: Session, candidato: Candidato, vaga_id:
     return True, False
 
 
+def _agendar_verificacao_passagem(db: Session, candidato: Candidato, background_tasks: BackgroundTasks) -> None:
+    """Currículo ou última empresa mudaram: o resultado anterior não vale mais.
+    A verificação (que pode chamar a IAAP) roda depois da resposta, para não
+    atrasar quem está se candidatando."""
+    candidato.passagem_empresa = None
+    candidato.passagem_empresa_trecho = None
+    db.commit()
+    background_tasks.add_task(atualizar_passagem_empresa, candidato.id)
+
+
 def _salvar_curriculo(candidato: Candidato, arquivo: UploadFile, db: Session) -> bool:
     """Retorna True se o currículo foi de fato salvo. Levanta HTTPException
     para os casos "o candidato claramente errou" (formato/tamanho); para o
@@ -113,6 +124,7 @@ def _salvar_curriculo(candidato: Candidato, arquivo: UploadFile, db: Session) ->
 
 @router.post("/cadastro", response_model=CandidatoAuthResponse, status_code=201)
 def cadastro(
+    background_tasks: BackgroundTasks,
     nome: str = Form(...),
     email: str = Form(...),
     cpf: str = Form(...),
@@ -210,6 +222,7 @@ def cadastro(
         curriculo_recebido = _salvar_curriculo(candidato, curriculo, db)
     else:
         print(f"[candidatos] cadastro sem currículo anexado (candidato {candidato.id}) — curriculo={curriculo!r}")
+    _agendar_verificacao_passagem(db, candidato, background_tasks)
 
     registrada, ja_existia = _registrar_candidatura_se_pedido(db, candidato, vaga_id)
     return CandidatoAuthResponse(
@@ -458,6 +471,7 @@ Regras: use string vazia quando não encontrar; nascimento deve ser DD/MM/AAAA; 
 
 @router.post("/importar-curriculo", response_model=CandidatoOut, status_code=201)
 def importar_curriculo(
+    background_tasks: BackgroundTasks,
     nome: str = Form(...),
     email: str = Form(...),
     cpf: Optional[str] = Form(None),
@@ -545,6 +559,7 @@ def importar_curriculo(
             recrutador.nome,
         )
         db.commit()
+        _agendar_verificacao_passagem(db, candidato, background_tasks)
         db.refresh(candidato)
         return candidato
     except IntegrityError:
@@ -787,6 +802,7 @@ def adicionar_sugestoes_ao_pipeline(
 def atualizar_candidato_banco(
     candidato_id: int,
     payload: CandidatoUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
@@ -867,6 +883,8 @@ def atualizar_candidato_banco(
         except IntegrityError:
             db.rollback()
             raise HTTPException(status_code=409, detail="Este e-mail ou CPF já está associado a outro cadastro.")
+        if "última empresa" in alterados:
+            _agendar_verificacao_passagem(db, candidato, background_tasks)
         db.refresh(candidato)
 
     processos = _processos_por_candidato(db, [candidato_id]).get(candidato_id, [])

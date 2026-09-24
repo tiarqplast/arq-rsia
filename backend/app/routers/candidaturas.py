@@ -147,6 +147,8 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_nome=candidato.nome,
         candidato_email=candidato.email,
         candidato_telefone=candidato.telefone,
+        candidato_passagem_empresa=candidato.passagem_empresa,
+        candidato_passagem_empresa_trecho=candidato.passagem_empresa_trecho,
         analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
         analise_aderencia_pontuacao=candidatura.analise_aderencia_pontuacao,
         motivo_reprovacao=candidatura.motivo_reprovacao,
