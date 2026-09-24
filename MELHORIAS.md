@@ -81,10 +81,12 @@ Os itens são tratados individualmente, mediante priorização explícita.
     feita só pelo `deploy/deploy.sh`, que testa a nova versão antes, faz
     backup e confere os serviços depois. Detalhes na seção "Ambientes" do
     README.
-17. **Primeiro deploy pelo novo fluxo** — o `deploy.sh` e as correções de
-    porta do `servidor_site.py`/`vagas.html` estão só na `develop`; falta
-    levá-los para a `main` e publicar, o que também valida o fluxo de ponta
-    a ponta.
+17. ~~**Primeiro deploy pelo novo fluxo**~~ (concluído em 2026-09-24) —
+    publicados o `deploy.sh`, as correções de porta do `servidor_site.py`/
+    `vagas.html` e o download de backup, validando o fluxo de ponta a ponta.
+    A primeira tentativa parou na checagem inicial sem tocar a produção (via
+    `sudo`, o git recusava a pasta de outro dono) e foi corrigida no próprio
+    script.
 18. **API de produção só em `127.0.0.1`** — o site de produção já acessa a
     API pelo proxy de mesma origem; falta vincular o Uvicorn de produção a
     `127.0.0.1` (o de dev já nasce assim), depois de confirmar que nada na
