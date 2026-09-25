@@ -1,7 +1,7 @@
 """Visibilidade pública versus administrativa de vagas (item 1 da
 PENDENCIAS_TECNICAS.md — GET /api/vagas e /api/vagas/{id})."""
 
-from app.models import CandidaturaHistorico, PerfilVaga
+from app.models import AuditoriaEvento, CandidaturaHistorico, PerfilVaga, Vaga
 
 
 def test_listagem_sem_auth_so_mostra_publicada(client, criar_vaga):
@@ -144,11 +144,26 @@ def test_clonar_vaga_encerrada_lista_e_reaproveita_somente_apos_confirmacao(
     criar_candidatura(reprovado, anterior, status="reprovado")
     recrutador = criar_recrutador()
 
-    resposta = client.post(f"/api/vagas/{anterior.id}/clonar", headers=token_recrutador(recrutador))
+    total_antes = db_session.query(Vaga).count()
+    headers = token_recrutador(recrutador)
+    resposta = client.post(f"/api/vagas/{anterior.id}/clonar", headers=headers)
 
-    assert resposta.status_code == 201
-    nova = resposta.json()
-    assert nova["candidatos_reaproveitados"] == 0
+    assert resposta.status_code == 200
+    dados_clonados = resposta.json()
+    assert "id" not in dados_clonados
+    assert "codigo" not in dados_clonados
+    assert dados_clonados["status"] == "rascunho"
+    assert dados_clonados["vaga_origem_id"] == anterior.id
+    assert db_session.query(Vaga).count() == total_antes
+    assert db_session.query(AuditoriaEvento).filter_by(acao="clonou").count() == 0
+
+    criada = client.post("/api/vagas", json=dados_clonados, headers=headers)
+
+    assert criada.status_code == 201
+    nova = criada.json()
+    assert nova["vaga_origem_id"] == anterior.id
+    assert db_session.query(Vaga).count() == total_antes + 1
+    assert db_session.query(AuditoriaEvento).filter_by(acao="clonou", entidade_id=nova["id"]).count() == 1
     assert [c["candidato_id"] for c in nova["candidatos_reaproveitaveis"]] == [pendente.id]
     candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
     assert candidaturas == []

@@ -40,7 +40,13 @@ class VagaBase(BaseModel):
 
 
 class VagaCreate(VagaBase):
-    pass
+    vaga_origem_id: Optional[int] = None
+
+
+class VagaCloneOut(VagaBase):
+    """Dados para preencher uma nova vaga sem persistir a clonagem."""
+
+    vaga_origem_id: int
 
 
 class VagaUpdate(BaseModel):
@@ -76,13 +82,14 @@ class VagaUpdate(BaseModel):
 class VagaOut(VagaBase):
     id: int
     codigo: Optional[str] = None
+    vaga_origem_id: Optional[int] = None
     criado_em: datetime
     publicado_em: Optional[datetime] = None
     atualizado_em: Optional[datetime] = None
     visualizacoes: int = 0
     total_candidatos: int = 0
-    # Retornado somente após criar/clonar uma vaga. A seleção efetiva é uma
-    # ação separada e explícita do recrutador.
+    # Retornado somente após criar uma vaga. A seleção efetiva é uma ação
+    # separada e explícita do recrutador.
     candidatos_reaproveitados: int = 0
     candidatos_reaproveitaveis: list[dict] = []
     quantidade_preenchida: int = 0

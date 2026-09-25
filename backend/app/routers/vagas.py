@@ -9,7 +9,7 @@ from ..database import get_db
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, validar_configuracao_avaliacao
 from ..models import Candidato, CandidaturaHistorico, PerfilVaga, STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
-from ..schemas import ReaproveitamentoResultadoOut, ReaproveitarCandidaturasInput, VagaBase, VagaCreate, VagaOut, VagaUpdate
+from ..schemas import ReaproveitamentoResultadoOut, ReaproveitarCandidaturasInput, VagaBase, VagaCloneOut, VagaCreate, VagaOut, VagaUpdate
 from ..security import exigir_permissao, get_recrutador_atual, get_recrutador_opcional, permissoes_recrutador
 
 router = APIRouter(prefix="/api", tags=["vagas"])
@@ -199,10 +199,16 @@ def criar_vaga(
     recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     dados = payload.dict()
+    vaga_origem = db.get(Vaga, dados["vaga_origem_id"]) if dados.get("vaga_origem_id") else None
+    if dados.get("vaga_origem_id") and not vaga_origem:
+        raise HTTPException(status_code=400, detail="Vaga de origem não encontrada")
     perfil = db.get(PerfilVaga, dados["perfil_vaga_id"]) if dados.get("perfil_vaga_id") else None
     if dados.get("perfil_vaga_id") and not perfil:
         raise HTTPException(status_code=400, detail="Perfil de vaga não encontrado")
-    _herdar_avaliacao_do_perfil(dados, perfil)
+    # Uma clonagem deve manter o retrato dos critérios da vaga original. Uma
+    # vaga criada do zero continua herdando a configuração atual do perfil.
+    if vaga_origem is None:
+        _herdar_avaliacao_do_perfil(dados, perfil)
     _validar_vaga(dados)
     vaga = Vaga(**dados)
     if vaga.status == STATUS_PUBLICO_PADRAO:
@@ -210,7 +216,17 @@ def criar_vaga(
     db.add(vaga)
     db.flush()
     vaga.codigo = gerar_codigo_vaga(vaga)
-    registrar_auditoria(db, "criou", "vaga", vaga.id, f'Criou a vaga "{vaga.titulo}" ({vaga.codigo}).', recrutador.nome)
+    if vaga_origem:
+        registrar_auditoria(
+            db,
+            "clonou",
+            "vaga",
+            vaga.id,
+            f'Clonou a vaga "{vaga_origem.titulo}" para "{vaga.titulo}" ({vaga.codigo}).',
+            recrutador.nome,
+        )
+    else:
+        registrar_auditoria(db, "criou", "vaga", vaga.id, f'Criou a vaga "{vaga.titulo}" ({vaga.codigo}).', recrutador.nome)
     db.commit()
     db.refresh(vaga)
     vaga.candidatos_reaproveitados = 0
@@ -219,15 +235,16 @@ def criar_vaga(
     return vaga
 
 
-@router.post("/vagas/{vaga_id}/clonar", response_model=VagaOut, status_code=201)
+@router.post("/vagas/{vaga_id}/clonar", response_model=VagaCloneOut)
 def clonar_vaga(
     vaga_id: int,
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
-    """Cria uma nova vaga com os mesmos dados da original, sempre como
-    rascunho (nunca herda publicado_em/atualizado_em/visualizações nem o
-    status de publicação — o recrutador ajusta e publica manualmente)."""
+    """Monta os dados da cópia sem criar nenhum registro no banco.
+
+    A vaga só passa a existir quando o formulário é salvo em POST /vagas.
+    """
     original = db.get(Vaga, vaga_id)
     if not original:
         raise HTTPException(status_code=404, detail="Vaga não encontrada")
@@ -239,17 +256,8 @@ def clonar_vaga(
     dados["titulo"] = dados["titulo"] + " (" + (original.codigo or ("#" + str(original.id))) + ")"
     dados["status"] = "rascunho"
 
-    vaga = Vaga(**dados, vaga_origem_id=original.id if original.status == "encerrada" else None)
-    db.add(vaga)
-    db.flush()
-    vaga.codigo = gerar_codigo_vaga(vaga)
-    registrar_auditoria(db, "clonou", "vaga", vaga.id, f'Clonou a vaga "{original.titulo}" para "{vaga.titulo}" ({vaga.codigo}).', recrutador.nome)
-    db.commit()
-    db.refresh(vaga)
-    vaga.candidatos_reaproveitados = 0
-    vaga.candidatos_reaproveitaveis = _serializar_reaproveitaveis(db, vaga)
-    vaga.total_candidatos = 0
-    return vaga
+    dados["vaga_origem_id"] = original.id
+    return dados
 
 
 @router.post("/vagas/{vaga_id}/reaproveitar-candidatos", response_model=ReaproveitamentoResultadoOut)

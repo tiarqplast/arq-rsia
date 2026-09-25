@@ -3321,6 +3321,7 @@ Vale Transporte para Boituva</textarea>
 
   function limparFormulario() {
     vagaPerfilIdAtual = null;
+    vagaOrigemIdAtual = null;
     vagaForm.reset();
     document.getElementById('vaga-id').value = '';
     document.getElementById('vaga-tipo').value = 'CLT';
@@ -3343,6 +3344,7 @@ Vale Transporte para Boituva</textarea>
 
   function preencherParaEdicao(vaga) {
     vagaPerfilIdAtual = vaga.perfil_vaga_id || null;
+    vagaOrigemIdAtual = vaga.vaga_origem_id || null;
     document.getElementById('vaga-id').value = vaga.id;
     document.getElementById('vaga-titulo').value = vaga.titulo;
     document.getElementById('vaga-area').value = vaga.area;
@@ -3379,6 +3381,22 @@ Vale Transporte para Boituva</textarea>
     atualizarHintBancoTalentosArea();
   }
 
+  function preencherParaClonagem(vaga) {
+    preencherParaEdicao(vaga);
+    vagaOrigemIdAtual = vaga.vaga_origem_id;
+    document.getElementById('vaga-id').value = '';
+    document.getElementById('vaga-status').value = 'rascunho';
+    document.getElementById('vaga-codigo-line').hidden = true;
+    document.getElementById('vaga-codigo-line-default').hidden = false;
+    formTitle.textContent = 'Nova vaga clonada';
+    formTitle.hidden = false;
+    document.getElementById('vaga-save-title').textContent = 'Nova vaga clonada';
+    btnSalvar.textContent = 'Criar vaga';
+    btnCancelarEdicao.hidden = false;
+    atualizarStatusTagEContadores();
+    vagaDirty = true;
+  }
+
   btnCancelarEdicao.addEventListener('click', limparFormulario);
 
   function montarPayloadVaga() {
@@ -3406,6 +3424,9 @@ Vale Transporte para Boituva</textarea>
       beneficios: document.getElementById('vaga-beneficios').value.trim() || null,
       status: document.getElementById('vaga-status').value
     };
+    if (!document.getElementById('vaga-id').value && vagaOrigemIdAtual) {
+      payload.vaga_origem_id = vagaOrigemIdAtual;
+    }
     Object.assign(payload, lerConfiguracaoIaap('vaga'));
     return payload;
   }
@@ -3842,13 +3863,13 @@ Vale Transporte para Boituva</textarea>
                 return res.json();
               })
               .then(function (nova) {
-                mostrarVagaToast('Vaga clonada como rascunho: "' + nova.titulo + '". Edite e publique quando estiver pronta.');
-                carregarVagas();
-                preencherParaEdicao(nova);
-                abrirReaproveitamentoAssistido(nova);
+                preencherParaClonagem(nova);
+                mostrarVagaToast('Cópia carregada no formulário. Revise os dados e clique em criar vaga para cadastrá-la.');
               })
               .catch(function (err) {
                 mostrarVagaToast(err.message, 'error');
+              })
+              .finally(function () {
                 btn.disabled = false;
                 btn.textContent = 'Clonar';
               });
@@ -4232,6 +4253,7 @@ Vale Transporte para Boituva</textarea>
   // ---- Perfis de vaga (cadastro reaproveitável de cargo) ----
   var vagaPerfilSelect = document.getElementById('vaga-perfil-select');
   var vagaPerfilIdAtual = null;
+  var vagaOrigemIdAtual = null;
   var perfisVagaCache = [];
   var perfilForm = document.getElementById('perfil-form');
   var perfilError = document.getElementById('perfil-error');
