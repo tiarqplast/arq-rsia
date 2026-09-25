@@ -63,17 +63,21 @@ def test_token_expirado_retorna_401(client, criar_recrutador):
     assert resposta.status_code == 401
 
 
-def test_token_de_candidato_nao_funciona_em_rota_de_recrutador(client, criar_candidato, token_candidato):
+def test_token_de_candidato_emitido_pelo_login_antigo_nao_acessa_rota_de_recrutador(client, criar_candidato):
+    # O login de candidato foi removido, mas um token emitido antes (mesma
+    # chave, "tipo": "candidato") pode ainda não ter vencido.
     candidato = criar_candidato()
+    payload = {"sub": str(candidato.id), "email": candidato.email, "tipo": "candidato",
+               "exp": datetime.now(timezone.utc) + timedelta(minutes=30)}
+    token = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-    resposta = client.get("/api/auth/me", headers=token_candidato(candidato))
-
-    assert resposta.status_code == 401
-
-
-def test_token_de_recrutador_nao_funciona_em_rota_de_candidato(client, criar_recrutador, token_recrutador):
-    recrutador = criar_recrutador()
-
-    resposta = client.get("/api/candidatos/me", headers=token_recrutador(recrutador))
+    resposta = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
 
     assert resposta.status_code == 401
+
+
+def test_rotas_de_candidatura_com_login_foram_removidas(client):
+    assert client.post("/api/candidatos/login", json={"identificador": "a@b.com", "senha": "x"}).status_code in (404, 405)
+    assert client.get("/api/candidatos/me").status_code in (401, 404, 405)
+    assert client.post("/api/candidaturas", json={"vaga_id": 1}).status_code in (404, 405)
+    assert client.get("/api/candidaturas/minhas").status_code in (401, 404, 405, 422)

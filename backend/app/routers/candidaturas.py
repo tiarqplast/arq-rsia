@@ -25,8 +25,8 @@ from ..models import (
     SugestaoVagaIAAP,
     Vaga,
 )
-from ..schemas import CandidaturaCreate, CandidaturaOut, CandidaturaUpdate
-from ..security import exigir_permissao, get_candidato_atual, get_recrutador_atual
+from ..schemas import CandidaturaOut, CandidaturaUpdate
+from ..security import exigir_permissao
 from .vagas import STATUS_PUBLICO_PADRAO
 
 router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
@@ -153,45 +153,6 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         analise_aderencia_pontuacao=candidatura.analise_aderencia_pontuacao,
         motivo_reprovacao=candidatura.motivo_reprovacao,
         observacao_analise=candidatura.observacao_analise,
-    )
-
-
-@router.post("", response_model=CandidaturaOut, status_code=201)
-def candidatar(
-    payload: CandidaturaCreate,
-    db: Session = Depends(get_db),
-    candidato: Candidato = Depends(get_candidato_atual),
-):
-    vaga = db.get(Vaga, payload.vaga_id)
-    if not vaga or vaga.status != STATUS_PUBLICO_PADRAO:
-        raise HTTPException(status_code=400, detail="Vaga inválida ou não está mais aberta")
-
-    existente = (
-        db.query(Candidatura)
-        .filter(Candidatura.candidato_id == candidato.id, Candidatura.vaga_id == payload.vaga_id)
-        .first()
-    )
-    if existente:
-        raise HTTPException(status_code=409, detail="Você já se candidatou a esta vaga")
-
-    candidatura = Candidatura(candidato_id=candidato.id, vaga_id=payload.vaga_id)
-    db.add(candidatura)
-    db.commit()
-    db.refresh(candidatura)
-    registrar_historico(db, candidatura.id, candidatura.status)
-    return candidatura
-
-
-@router.get("/minhas", response_model=list[CandidaturaOut])
-def minhas_candidaturas(
-    db: Session = Depends(get_db),
-    candidato: Candidato = Depends(get_candidato_atual),
-):
-    return (
-        db.query(Candidatura)
-        .filter(Candidatura.candidato_id == candidato.id)
-        .order_by(Candidatura.id.desc())
-        .all()
     )
 
 

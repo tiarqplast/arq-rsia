@@ -153,7 +153,7 @@ def _anonimizar(engine):
             db.execute(text("""
                 UPDATE candidatos SET nome=:nome, email=:email, cpf=:cpf, telefone=:telefone, nascimento=:nascimento,
                     cep=:cep, ultima_empresa=CASE WHEN ultima_empresa IS NULL THEN NULL ELSE :empresa END,
-                    senha_hash=NULL, curriculo_arquivo=:arquivo, curriculo_nome_original=:nome_arquivo
+                    curriculo_arquivo=:arquivo, curriculo_nome_original=:nome_arquivo
                 WHERE id=:id"""), {
                 "id": candidato_id, "nome": novo_nome, "email": f"candidato{candidato_id}@exemplo.test",
                 "cpf": _cpf(rng), "telefone": f"(15) 9{rng.randint(1000, 9999)}-{rng.randint(1000, 9999)}",

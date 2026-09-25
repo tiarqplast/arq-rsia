@@ -21,7 +21,6 @@ from ..passagem_empresa import atualizar_passagem_empresa
 from ..schemas import (
     CandidatoAuthResponse,
     CandidatoBancoOut,
-    CandidatoLogin,
     CandidatoOut,
     CandidatoUpdate,
     CandidaturaHistoricoOut,
@@ -29,7 +28,7 @@ from ..schemas import (
     ProcessoSeletivoOut,
     SugestoesVagasAdicionarInput,
 )
-from ..security import criar_token_candidato, exigir_permissao, get_candidato_atual, get_recrutador_atual, verificar_senha
+from ..security import exigir_permissao
 from .candidaturas import registrar_historico
 from .vagas import STATUS_PUBLICO_PADRAO
 
@@ -231,28 +230,6 @@ def cadastro(
         ja_candidatado=ja_existia,
         curriculo_recebido=curriculo_recebido,
     )
-
-
-@router.post("/login", response_model=CandidatoAuthResponse)
-def login(payload: CandidatoLogin, db: Session = Depends(get_db)):
-    candidato = (
-        db.query(Candidato)
-        .filter(or_(Candidato.email == payload.identificador, Candidato.cpf == payload.identificador))
-        .first()
-    )
-    if not candidato or not verificar_senha(payload.senha, candidato.senha_hash):
-        raise HTTPException(status_code=401, detail="E-mail/CPF ou senha inválidos")
-
-    registrada, ja_existia = _registrar_candidatura_se_pedido(db, candidato, payload.vaga_id)
-    token = criar_token_candidato(candidato)
-    return CandidatoAuthResponse(
-        access_token=token, nome=candidato.nome, candidatura_registrada=registrada, ja_candidatado=ja_existia
-    )
-
-
-@router.get("/me", response_model=CandidatoOut)
-def me(candidato: Candidato = Depends(get_candidato_atual)):
-    return candidato
 
 
 def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) -> dict:

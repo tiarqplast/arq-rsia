@@ -189,14 +189,6 @@ class PerfilAcessoOut(PerfilAcessoBase):
     criado_em: datetime
 
 
-class CandidatoLogin(BaseModel):
-    # Aceita e-mail ou CPF. Mantido apenas por compatibilidade — o formulário
-    # público de candidatura não usa mais login/senha (ver routers/candidatos.py).
-    identificador: str
-    senha: str
-    vaga_id: Optional[int] = None
-
-
 class CandidatoOut(BaseModel):
     id: int
     nome: str
@@ -307,20 +299,12 @@ class CandidatoBancoOut(BaseModel):
 
 
 class CandidatoAuthResponse(BaseModel):
-    # access_token só é emitido pelo /candidatos/login legado — o cadastro
-    # público (sem senha) não usa mais autenticação de candidato.
-    access_token: Optional[str] = None
-    token_type: str = "bearer"
     nome: str
     candidatura_registrada: bool = False
     ja_candidatado: bool = False
     # None = nenhum currículo foi enviado neste request; True/False = foi
     # enviado e se conseguimos salvá-lo de fato.
     curriculo_recebido: Optional[bool] = None
-
-
-class CandidaturaCreate(BaseModel):
-    vaga_id: int
 
 
 class CandidaturaUpdate(BaseModel):
@@ -345,8 +329,6 @@ class CandidaturaOut(BaseModel):
     vaga_id: int
     status: str
     criado_em: datetime
-    # Preenchidos apenas nas rotas de recrutador (listagem/atualização do
-    # pipeline) — ausentes nas rotas do próprio candidato (POST, /minhas).
     candidato_id: Optional[int] = None
     candidato_nome: Optional[str] = None
     candidato_email: Optional[str] = None

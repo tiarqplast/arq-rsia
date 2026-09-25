@@ -57,7 +57,7 @@ from sqlalchemy.orm import sessionmaker
 from app.database import Base, get_db
 from app.main import app
 from app.models import Candidato, Candidatura, PerfilAcesso, Recrutador, Vaga
-from app.security import TELAS_ACESSO, criar_token, criar_token_candidato, hash_senha
+from app.security import TELAS_ACESSO, criar_token, hash_senha
 
 
 
@@ -259,14 +259,6 @@ def mock_ollama(monkeypatch):
     monkeypatch.setattr(candidaturas_router, "gerar_texto_llm", _fake_gerar_texto_llm)
     monkeypatch.setattr(candidaturas_router, "extrair_texto_curriculo", lambda caminho: "Texto de currículo fictício para teste.")
     return texto_resposta
-
-
-@pytest.fixture()
-def token_candidato():
-    def _token(candidato: Candidato) -> dict:
-        return _auth_header(criar_token_candidato(candidato))
-
-    return _token
 
 
 @pytest.fixture()

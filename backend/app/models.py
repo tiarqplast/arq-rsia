@@ -140,9 +140,6 @@ class Candidato(Base):
     # NULL numa coluna única, então a unicidade continua garantida quando
     # preenchido.
     cpf = Column(String, nullable=True, unique=True, index=True)
-    # Nula — a candidatura pelo site público não usa mais login/senha, apenas
-    # o formulário de cadastro (identificação por e-mail/CPF).
-    senha_hash = Column(String, nullable=True)
     genero = Column(String, nullable=True)
     pais = Column(String, nullable=True)
     nascimento = Column(String, nullable=True)
