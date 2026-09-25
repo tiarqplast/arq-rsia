@@ -199,8 +199,9 @@ def criar_vaga(
     recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     dados = payload.dict()
-    vaga_origem = db.get(Vaga, dados["vaga_origem_id"]) if dados.get("vaga_origem_id") else None
-    if dados.get("vaga_origem_id") and not vaga_origem:
+    vaga_clonada_de_id = dados.pop("vaga_clonada_de_id", None)
+    vaga_origem = db.get(Vaga, vaga_clonada_de_id) if vaga_clonada_de_id else None
+    if vaga_clonada_de_id and not vaga_origem:
         raise HTTPException(status_code=400, detail="Vaga de origem não encontrada")
     perfil = db.get(PerfilVaga, dados["perfil_vaga_id"]) if dados.get("perfil_vaga_id") else None
     if dados.get("perfil_vaga_id") and not perfil:
@@ -209,6 +210,11 @@ def criar_vaga(
     # vaga criada do zero continua herdando a configuração atual do perfil.
     if vaga_origem is None:
         _herdar_avaliacao_do_perfil(dados, perfil)
+    # Candidatos são vinculados diretamente à origem apenas quando ela está
+    # encerrada. Nos demais casos, o reaproveitamento continua procurando
+    # vagas encerradas do mesmo perfil, como no fluxo anterior à alteração.
+    if vaga_origem and vaga_origem.status == "encerrada":
+        dados["vaga_origem_id"] = vaga_origem.id
     _validar_vaga(dados)
     vaga = Vaga(**dados)
     if vaga.status == STATUS_PUBLICO_PADRAO:
@@ -256,7 +262,7 @@ def clonar_vaga(
     dados["titulo"] = dados["titulo"] + " (" + (original.codigo or ("#" + str(original.id))) + ")"
     dados["status"] = "rascunho"
 
-    dados["vaga_origem_id"] = original.id
+    dados["vaga_clonada_de_id"] = original.id
     return dados
 
 

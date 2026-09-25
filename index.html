@@ -3101,6 +3101,7 @@ Vale Transporte para Boituva</textarea>
   var vagaError = document.getElementById('vaga-error');
   var formTitle = document.getElementById('form-title');
   var btnSalvar = document.getElementById('btn-salvar-vaga');
+  var btnSalvarRascunho = document.getElementById('btn-salvar-rascunho');
   var btnCancelarEdicao = document.getElementById('btn-cancelar-edicao');
   var vagaFields = ['vaga-titulo','vaga-area','vaga-quantidade','vaga-motivo','vaga-justificativa','vaga-tipo','vaga-regime','vaga-ambiente','vaga-local','vaga-horario','vaga-status','vaga-salario-min','vaga-salario-max','vaga-exibir-salario','vaga-desc','vaga-requisitos-indispensaveis','vaga-requisitos-desejaveis','vaga-beneficios']
     .map(function (id) { return document.getElementById(id); });
@@ -3114,6 +3115,7 @@ Vale Transporte para Boituva</textarea>
   var vagaNumberFormatter = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var vagaCurrencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   var vagaDirty = false;
+  var vagaSalvando = false;
   var vagaToastTimer;
 
   function atualizarOrigemConfiguracaoIaapVaga() {
@@ -3321,7 +3323,7 @@ Vale Transporte para Boituva</textarea>
 
   function limparFormulario() {
     vagaPerfilIdAtual = null;
-    vagaOrigemIdAtual = null;
+    vagaClonadaDeIdAtual = null;
     vagaForm.reset();
     document.getElementById('vaga-id').value = '';
     document.getElementById('vaga-tipo').value = 'CLT';
@@ -3344,7 +3346,7 @@ Vale Transporte para Boituva</textarea>
 
   function preencherParaEdicao(vaga) {
     vagaPerfilIdAtual = vaga.perfil_vaga_id || null;
-    vagaOrigemIdAtual = vaga.vaga_origem_id || null;
+    vagaClonadaDeIdAtual = null;
     document.getElementById('vaga-id').value = vaga.id;
     document.getElementById('vaga-titulo').value = vaga.titulo;
     document.getElementById('vaga-area').value = vaga.area;
@@ -3383,7 +3385,7 @@ Vale Transporte para Boituva</textarea>
 
   function preencherParaClonagem(vaga) {
     preencherParaEdicao(vaga);
-    vagaOrigemIdAtual = vaga.vaga_origem_id;
+    vagaClonadaDeIdAtual = vaga.vaga_clonada_de_id;
     document.getElementById('vaga-id').value = '';
     document.getElementById('vaga-status').value = 'rascunho';
     document.getElementById('vaga-codigo-line').hidden = true;
@@ -3395,6 +3397,16 @@ Vale Transporte para Boituva</textarea>
     btnCancelarEdicao.hidden = false;
     atualizarStatusTagEContadores();
     vagaDirty = true;
+  }
+
+  function desvincularClonagemDoFormulario() {
+    if (document.getElementById('vaga-id').value || !vagaClonadaDeIdAtual) return;
+    vagaClonadaDeIdAtual = null;
+    formTitle.textContent = '';
+    formTitle.hidden = true;
+    document.getElementById('vaga-save-title').textContent = 'Nova vaga';
+    btnSalvar.textContent = 'Criar vaga';
+    btnCancelarEdicao.hidden = true;
   }
 
   btnCancelarEdicao.addEventListener('click', limparFormulario);
@@ -3424,14 +3436,18 @@ Vale Transporte para Boituva</textarea>
       beneficios: document.getElementById('vaga-beneficios').value.trim() || null,
       status: document.getElementById('vaga-status').value
     };
-    if (!document.getElementById('vaga-id').value && vagaOrigemIdAtual) {
-      payload.vaga_origem_id = vagaOrigemIdAtual;
+    if (!document.getElementById('vaga-id').value && vagaClonadaDeIdAtual) {
+      payload.vaga_clonada_de_id = vagaClonadaDeIdAtual;
     }
     Object.assign(payload, lerConfiguracaoIaap('vaga'));
     return payload;
   }
 
   function salvarVaga(payload) {
+    if (vagaSalvando) return Promise.reject(new Error('Aguarde o salvamento em andamento.'));
+    vagaSalvando = true;
+    btnSalvar.disabled = true;
+    btnSalvarRascunho.disabled = true;
     var id = document.getElementById('vaga-id').value;
     var url = id ? '/vagas/' + id : '/vagas';
     var method = id ? 'PUT' : 'POST';
@@ -3455,6 +3471,12 @@ Vale Transporte para Boituva</textarea>
         vagaError.hidden = false;
         mostrarVagaToast(err.message, 'error');
         throw err;
+      })
+      .finally(function () {
+        vagaSalvando = false;
+        var somenteLeitura = !podeEditarTela('vagas');
+        btnSalvar.disabled = somenteLeitura;
+        btnSalvarRascunho.disabled = somenteLeitura;
       });
   }
 
@@ -3621,6 +3643,7 @@ Vale Transporte para Boituva</textarea>
     beneficios: 'Vale Alimentação\nConvênio Médico\nConvênio Odontológico\nConvênio Farmácia\nVale Transporte para Boituva'
   };
   function preencherExemplo() {
+    desvincularClonagemDoFormulario();
     document.getElementById('vaga-titulo').value = VAGA_EXEMPLO.titulo;
     document.getElementById('vaga-area').value = VAGA_EXEMPLO.area;
     document.getElementById('vaga-quantidade').value = VAGA_EXEMPLO.quantidade;
@@ -4253,7 +4276,7 @@ Vale Transporte para Boituva</textarea>
   // ---- Perfis de vaga (cadastro reaproveitável de cargo) ----
   var vagaPerfilSelect = document.getElementById('vaga-perfil-select');
   var vagaPerfilIdAtual = null;
-  var vagaOrigemIdAtual = null;
+  var vagaClonadaDeIdAtual = null;
   var perfisVagaCache = [];
   var perfilForm = document.getElementById('perfil-form');
   var perfilError = document.getElementById('perfil-error');
@@ -4274,6 +4297,7 @@ Vale Transporte para Boituva</textarea>
     if (!id) return;
     var perfil = perfisVagaCache.find(function (p) { return String(p.id) === id; });
     if (perfil) {
+      desvincularClonagemDoFormulario();
       vagaPerfilIdAtual = Number(perfil.id);
       document.getElementById('vaga-titulo').value = perfil.titulo;
       document.getElementById('vaga-area').value = perfil.area || '';

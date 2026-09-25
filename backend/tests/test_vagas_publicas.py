@@ -153,7 +153,7 @@ def test_clonar_vaga_encerrada_lista_e_reaproveita_somente_apos_confirmacao(
     assert "id" not in dados_clonados
     assert "codigo" not in dados_clonados
     assert dados_clonados["status"] == "rascunho"
-    assert dados_clonados["vaga_origem_id"] == anterior.id
+    assert dados_clonados["vaga_clonada_de_id"] == anterior.id
     assert db_session.query(Vaga).count() == total_antes
     assert db_session.query(AuditoriaEvento).filter_by(acao="clonou").count() == 0
 
@@ -173,6 +173,28 @@ def test_clonar_vaga_encerrada_lista_e_reaproveita_somente_apos_confirmacao(
     assert confirmado.status_code == 200
     candidaturas = client.get(f"/api/candidaturas?vaga_id={nova['id']}", headers=token_recrutador(recrutador)).json()
     assert [(c["candidato_id"], c["status"]) for c in candidaturas] == [(pendente.id, "inscritos")]
+
+
+def test_clonar_vaga_aberta_reaproveita_candidatos_de_encerradas_do_mesmo_perfil(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    perfil = PerfilVaga(titulo="Operador", area="Produção", descricao="Perfil")
+    db_session.add(perfil)
+    db_session.commit()
+    encerrada = criar_vaga(titulo="Operador anterior", status="encerrada", perfil_vaga_id=perfil.id)
+    aberta = criar_vaga(titulo="Operador atual", status="publicada", perfil_vaga_id=perfil.id)
+    candidato = criar_candidato()
+    criar_candidatura(candidato, encerrada, status="entrevista")
+    headers = token_recrutador(criar_recrutador())
+
+    dados_clonados = client.post(f"/api/vagas/{aberta.id}/clonar", headers=headers).json()
+    criada = client.post("/api/vagas", json=dados_clonados, headers=headers)
+
+    assert criada.status_code == 201
+    nova = criada.json()
+    assert nova["vaga_origem_id"] is None
+    assert [item["candidato_id"] for item in nova["candidatos_reaproveitaveis"]] == [candidato.id]
+    assert db_session.query(AuditoriaEvento).filter_by(acao="clonou", entidade_id=nova["id"]).count() == 1
 
 
 def test_stats_exige_permissao_de_dashboard(client, criar_vaga, criar_recrutador, criar_perfil_acesso, token_recrutador):

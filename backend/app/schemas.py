@@ -40,13 +40,15 @@ class VagaBase(BaseModel):
 
 
 class VagaCreate(VagaBase):
-    vaga_origem_id: Optional[int] = None
+    # Metadado transitório: identifica a ação de clonagem, mas só vira
+    # vaga_origem_id persistido quando a origem já está encerrada.
+    vaga_clonada_de_id: Optional[int] = None
 
 
 class VagaCloneOut(VagaBase):
     """Dados para preencher uma nova vaga sem persistir a clonagem."""
 
-    vaga_origem_id: int
+    vaga_clonada_de_id: int
 
 
 class VagaUpdate(BaseModel):
