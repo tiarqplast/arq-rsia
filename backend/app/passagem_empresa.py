@@ -14,7 +14,7 @@ from typing import Optional
 from .config import CURRICULOS_DIR
 from .database import SessionLocal
 from .ia_utils import extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm
+from .llm_gateway import gerar_texto_llm, modo_llm_global
 from .models import Candidato
 
 PADRAO_EMPRESA = re.compile(r"\barq[\s.\-]*pl[aá]st\w*", re.IGNORECASE)
@@ -57,7 +57,7 @@ def _extrair_resposta(texto: str) -> dict:
     return dados
 
 
-def verificar(ultima_empresa: Optional[str], texto_curriculo: str) -> tuple[str, Optional[str]]:
+def verificar(ultima_empresa: Optional[str], texto_curriculo: str, modo: Optional[str] = None) -> tuple[str, Optional[str]]:
     """Devolve ("sim", trecho de evidência) ou ("nao", None)."""
     if ultima_empresa and PADRAO_EMPRESA.search(ultima_empresa):
         return "sim", f"Última empresa informada: {ultima_empresa.strip()}"
@@ -66,6 +66,7 @@ def verificar(ultima_empresa: Optional[str], texto_curriculo: str) -> tuple[str,
         return "nao", None
     resultado = gerar_texto_llm(
         _montar_prompt(trechos),
+        modo=modo,
         num_predict=60,
         temperature=0.0,
         tarefa="candidatos.passagem-empresa.v1",
@@ -91,7 +92,8 @@ def atualizar_passagem_empresa(candidato_id: int) -> None:
         texto = ""
         if candidato.curriculo_arquivo:
             texto = extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))
-        candidato.passagem_empresa, candidato.passagem_empresa_trecho = verificar(candidato.ultima_empresa, texto)
+        candidato.passagem_empresa, candidato.passagem_empresa_trecho = verificar(
+            candidato.ultima_empresa, texto, modo=modo_llm_global(sessao))
         sessao.commit()
     except Exception as erro:
         sessao.rollback()

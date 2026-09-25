@@ -757,6 +757,33 @@
   .badge--status-aprovado,.badge--status-em_admissao{background:rgba(59,130,246,0.12);color:#1d4ed8;}
   .badge--status-integracao{background:rgba(16,185,129,0.14);color:var(--success-strong);}
   .badge--status-analisados,.badge--status-analisados_iaap,.badge--status-entrevista,.badge--status-proposta{background:rgba(245,158,11,0.16);color:#92400e;}
+  /* Auditoria em formato de log: console escuro, uma linha por evento. */
+  .log-card{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;}
+  .log-toolbar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;padding:0.8rem 1rem;border-bottom:1px solid var(--line-soft);}
+  .log-toolbar input,.log-toolbar select{border:1px solid var(--line);border-radius:6px;padding:0.38rem 0.55rem;font-size:0.8rem;color:var(--ink-700);background:#fff;}
+  .log-toolbar input{flex:1 1 240px;min-width:200px;}
+  .log-contagem{margin-left:auto;font-size:0.78rem;color:var(--ink-500);white-space:nowrap;}
+  .log-cabecalho,.log-linha{display:grid;grid-template-columns:150px 190px 125px 190px minmax(0,1fr);gap:0 14px;align-items:baseline;}
+  .log-cabecalho{flex:0 0 auto;padding:0.45rem 1rem;background:#1f2937;color:#9ca3af;font:600 0.68rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:0.05em;}
+  .log-console{flex:1;min-height:320px;overflow:auto;background:#111827;color:#d1d5db;font:0.76rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:0.35rem 0;}
+  .log-linha{padding:0.2rem 1rem;border-left:3px solid transparent;}
+  .log-linha:hover{background:#1f2937;}
+  .log-linha--criacao{border-left-color:#10b981;}
+  .log-linha--alteracao{border-left-color:#3b82f6;}
+  .log-linha--exclusao{border-left-color:#ef4444;}
+  .log-linha--sistema{border-left-color:#f59e0b;}
+  .log-hora{color:#6b7280;white-space:nowrap;}
+  .log-acao{font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .log-linha--criacao .log-acao{color:#34d399;}
+  .log-linha--alteracao .log-acao{color:#60a5fa;}
+  .log-linha--exclusao .log-acao{color:#f87171;}
+  .log-linha--sistema .log-acao{color:#fbbf24;}
+  .log-origem{color:#c4b5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .log-quem{color:#e5e7eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .log-msg{color:#d1d5db;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .log-vazio{padding:1.5rem 1rem;color:#9ca3af;}
+  .log-console mark{background:rgba(251,191,36,0.3);color:inherit;border-radius:2px;}
+  @media (max-width:900px){.log-cabecalho{display:none;}.log-linha{grid-template-columns:1fr;}}
   /* Filtro por coluna no modelo do AutoFiltro do Excel (Banco de Talentos). */
   .talent-contagem{display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;color:var(--ink-500);}
   .th-filtro{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;}
@@ -941,7 +968,7 @@
       </div>
     </div>
     <div class="app-navbar__user">
-      <label class="llm-selector" title="Escolha qual modelo a IAAP utilizará nas próximas análises">
+      <label class="llm-selector" id="llm-selector" title="Modelo que a IAAP usará nas próximas análises de todos os usuários" hidden>
         <span>IAAP</span>
         <select id="llm-mode-select" aria-label="Modelo utilizado pela IAAP">
           <option value="automatico">Automático</option>
@@ -994,7 +1021,7 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg>
             <span class="app-nav__label">Importar Currículo</span>
           </button>
-          <button type="button" class="app-nav__item" data-nav="auditoria">
+          <button type="button" class="app-nav__item" data-nav="auditoria" id="nav-item-auditoria" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-list"/></svg>
             <span class="app-nav__label">Auditoria</span>
           </button>
@@ -1067,10 +1094,23 @@
       </div>
 
       <div id="view-auditoria" hidden>
-        <div class="page-head"><h1>Auditoria<span class="dot"></span></h1><p>Registro cronológico das ações relevantes realizadas no sistema.</p></div>
-        <section class="card list-card">
-          <div class="list-head"><h2>Eventos registrados</h2><button type="button" class="btn btn--ghost btn--small" id="btn-atualizar-auditoria">Atualizar</button></div>
-          <div id="auditoria-lista"></div>
+        <div class="page-head"><h1>Auditoria<span class="dot"></span></h1><p>Log das ações realizadas no sistema, do mais recente para o mais antigo. Visível apenas para administradores.</p></div>
+        <section class="card log-card">
+          <div class="log-toolbar">
+            <input type="search" id="auditoria-busca" placeholder="Buscar na mensagem, ação ou responsável…" aria-label="Buscar no log">
+            <select id="auditoria-filtro-entidade" aria-label="Origem"><option value="">Todas as origens</option></select>
+            <select id="auditoria-filtro-acao" aria-label="Ação"><option value="">Todas as ações</option></select>
+            <select id="auditoria-filtro-responsavel" aria-label="Responsável"><option value="">Todos os responsáveis</option></select>
+            <select id="auditoria-limite" aria-label="Quantidade de eventos">
+              <option value="200">Últimos 200</option>
+              <option value="500">Últimos 500</option>
+              <option value="1000">Últimos 1000</option>
+            </select>
+            <span class="log-contagem" id="auditoria-contagem" aria-live="polite"></span>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-atualizar-auditoria">Atualizar</button>
+          </div>
+          <div class="log-cabecalho" aria-hidden="true"><span>Data/hora</span><span>Ação</span><span>Origem</span><span>Responsável</span><span>Mensagem</span></div>
+          <div class="log-console" id="auditoria-lista" role="log"></div>
         </section>
       </div>
 
@@ -2222,7 +2262,9 @@ Vale Transporte para Boituva</textarea>
   // compartilham a origem, inclusive quando o painel é aberto por HTTPS.
   var API_BASE = window.location.origin + '/api';
   var TOKEN_KEY = 'arq_rsia_recrutador_token';
-  var LLM_MODE_KEY = 'arq_rsia_llm_mode';
+  // A escolha do modelo da IAAP era guardada por navegador; agora é global
+  // (definida pelo admin no servidor). Remove o valor antigo que tenha ficado.
+  try { localStorage.removeItem('arq_rsia_llm_mode'); } catch (e) {}
   // Guarda a última tela/subtela aberta (por aba, não sobrevive a fechar o
   // navegador) para restaurar ao atualizar a página em vez de voltar sempre
   // para o Dashboard.
@@ -2244,8 +2286,7 @@ Vale Transporte para Boituva</textarea>
   function apiFetch(path, options) {
     options = options || {};
     options.headers = Object.assign({}, options.headers, {
-      'Authorization': 'Bearer ' + getToken(),
-      'X-LLM-Mode': localStorage.getItem(LLM_MODE_KEY) || 'automatico'
+      'Authorization': 'Bearer ' + getToken()
     });
     if (options.body && !(options.body instanceof FormData) && !(options.headers['Content-Type'])) {
       options.headers['Content-Type'] = 'application/json';
@@ -2269,33 +2310,50 @@ Vale Transporte para Boituva</textarea>
     }
   }
 
+  // Seletor do modelo da IAAP: só o admin vê e altera; a escolha é salva no
+  // servidor e vale para as próximas análises de todos os usuários.
+  var llmSelector = document.getElementById('llm-selector');
   var llmModeSelect = document.getElementById('llm-mode-select');
-  llmModeSelect.value = localStorage.getItem(LLM_MODE_KEY) || 'automatico';
+  var llmModoAtual = null;
   llmModeSelect.addEventListener('change', function () {
-    localStorage.setItem(LLM_MODE_KEY, llmModeSelect.value);
-    if (llmModeSelect.value === 'secundario') {
-      mostrarVagaToast('Modelo secundário selecionado. Os dados analisados serão enviados ao provedor configurado.');
-    } else if (llmModeSelect.value === 'local') {
-      mostrarVagaToast('IAAP local selecionada. Não haverá fallback para provedor externo.');
-    } else {
-      mostrarVagaToast('Modo automático: IAAP local com fallback secundário quando disponível.');
-    }
+    var escolhido = llmModeSelect.value;
+    llmModeSelect.disabled = true;
+    apiFetch('/ia/configuracao/modo', { method: 'PUT', body: JSON.stringify({ modo: escolhido }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível alterar o modelo da IAAP.'); });
+        return res.json();
+      })
+      .then(function (configuracao) {
+        llmModoAtual = configuracao.modo_atual;
+        var mensagens = {
+          secundario: 'Modelo secundário definido para todos os usuários. Os dados analisados serão enviados ao provedor configurado.',
+          local: 'IAAP local definida para todos os usuários. Não haverá fallback para provedor externo.',
+          automatico: 'Modo automático definido para todos os usuários: IAAP local com fallback secundário quando disponível.'
+        };
+        mostrarVagaToast(mensagens[llmModoAtual]);
+      })
+      .catch(function (err) {
+        llmModeSelect.value = llmModoAtual || 'automatico';
+        mostrarVagaToast(err.message, 'error');
+      })
+      .finally(function () { llmModeSelect.disabled = false; });
   });
 
   function carregarConfiguracaoIA() {
+    llmSelector.hidden = perfilAtual !== 'admin';
+    if (llmSelector.hidden) return;
     apiFetch('/ia/configuracao')
       .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
       .then(function (configuracao) {
         var opcaoSecundaria = llmModeSelect.querySelector('option[value="secundario"]');
         opcaoSecundaria.disabled = !configuracao.secundario_configurado;
         opcaoSecundaria.textContent = configuracao.secundario_configurado ? configuracao.nome_secundario : 'Modelo secundário (não configurado)';
-        var salvo = localStorage.getItem(LLM_MODE_KEY) || configuracao.modo_padrao || 'automatico';
-        if (salvo === 'secundario' && !configuracao.secundario_configurado) salvo = 'automatico';
-        llmModeSelect.value = salvo;
-        localStorage.setItem(LLM_MODE_KEY, salvo);
-        llmModeSelect.title = configuracao.secundario_configurado
+        llmModoAtual = configuracao.modo_atual;
+        llmModeSelect.value = llmModoAtual;
+        llmModeSelect.disabled = false;
+        llmModeSelect.title = 'Vale para todos os usuários · ' + (configuracao.secundario_configurado
           ? 'Local: ' + configuracao.modelo_local + ' · Secundário: ' + configuracao.modelo_secundario
-          : 'Local: ' + configuracao.modelo_local + ' · fallback secundário não configurado';
+          : 'Local: ' + configuracao.modelo_local + ' · fallback secundário não configurado');
       })
       .catch(function () { llmModeSelect.disabled = true; });
   }
@@ -2329,6 +2387,10 @@ Vale Transporte para Boituva</textarea>
   }
   var navItemRecrutadores = document.getElementById('nav-item-recrutadores');
   var navItemConfiguracoes = document.getElementById('nav-item-configuracoes');
+  var navItemAuditoria = document.getElementById('nav-item-auditoria');
+  // Telas só de administrador: nem aparecem no menu nem abrem por sessão
+  // restaurada para os demais perfis (a API também recusa com 403).
+  var TELAS_SO_ADMIN = ['recrutadores', 'configuracoes', 'auditoria'];
 
   // ---- Sidebar recolhível (mesmo modelo/comportamento do ArqFinance) ----
   var SIDEBAR_COLLAPSED_KEY = 'arq_rsia_sidebar_collapsed';
@@ -2484,14 +2546,101 @@ Vale Transporte para Boituva</textarea>
         });
       });
   }
-  function carregarAuditoria() {
-    apiFetch('/auditoria?limite=100').then(function (res) { return res.ok ? res.json() : []; }).then(function (eventos) {
-      document.getElementById('auditoria-lista').innerHTML = eventos.length ? eventos.map(function (evento) {
-        var quando = evento.criado_em ? new Date(evento.criado_em + (evento.criado_em.endsWith('Z') ? '' : 'Z')).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-        return '<div class="vaga-row"><div class="vaga-row__body"><h3>' + escapeHtml(evento.descricao) + '</h3><p>' + escapeHtml(evento.entidade) + (evento.entidade_id ? ' #' + evento.entidade_id : '') + ' · ' + escapeHtml(evento.acao) + '</p></div><div class="vaga-row__actions"><span class="badge">' + escapeHtml(evento.responsavel || 'Sistema') + '</span><span class="badge">' + quando + '</span></div></div>';
-      }).join('') : '<div class="empty-state">Nenhum evento registrado ainda.</div>';
-    }).catch(function () { document.getElementById('auditoria-lista').innerHTML = '<div class="empty-state">Auditoria indisponível no momento.</div>'; });
+  // ---- Auditoria (log) ----
+  var auditoriaCache = [];
+  var auditoriaLista = document.getElementById('auditoria-lista');
+  var auditoriaBusca = document.getElementById('auditoria-busca');
+  var auditoriaFiltroEntidade = document.getElementById('auditoria-filtro-entidade');
+  var auditoriaFiltroAcao = document.getElementById('auditoria-filtro-acao');
+  var auditoriaFiltroResponsavel = document.getElementById('auditoria-filtro-responsavel');
+  var auditoriaLimite = document.getElementById('auditoria-limite');
+
+  // Cor da linha pelo tipo de ação — ações destrutivas em vermelho, backup em
+  // âmbar, criação em verde, o resto (alterações) em azul.
+  function categoriaAcaoAuditoria(acao) {
+    var a = (acao || '').toLowerCase();
+    if (/exclu|restaur/.test(a)) return 'exclusao';
+    if (/backup/.test(a)) return 'sistema';
+    if (/cri|import|agend|adicion|reaproveit|clon/.test(a)) return 'criacao';
+    return 'alteracao';
   }
+
+  function horaLogAuditoria(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso.endsWith('Z') ? iso : iso + 'Z');
+    return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function destacarTermo(texto, termo) {
+    texto = texto || '';
+    if (!termo) return escapeHtml(texto);
+    var partes = [], minusculo = texto.toLowerCase(), alvo = termo.toLowerCase(), inicio = 0, pos;
+    while ((pos = minusculo.indexOf(alvo, inicio)) !== -1) {
+      partes.push(escapeHtml(texto.slice(inicio, pos)), '<mark>' + escapeHtml(texto.slice(pos, pos + alvo.length)) + '</mark>');
+      inicio = pos + alvo.length;
+    }
+    partes.push(escapeHtml(texto.slice(inicio)));
+    return partes.join('');
+  }
+
+  function preencherFiltroAuditoria(select, valores, textoTodos) {
+    var atual = select.value;
+    var unicos = valores.filter(function (v, i) { return v && valores.indexOf(v) === i; }).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    select.innerHTML = '<option value="">' + textoTodos + '</option>' + unicos.map(function (v) {
+      return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>';
+    }).join('');
+    if (unicos.indexOf(atual) !== -1) select.value = atual;
+  }
+
+  function renderizarAuditoria() {
+    var termo = auditoriaBusca.value.trim();
+    var termoNorm = normalizarTexto(termo);
+    var entidade = auditoriaFiltroEntidade.value, acao = auditoriaFiltroAcao.value, responsavel = auditoriaFiltroResponsavel.value;
+    var eventos = auditoriaCache.filter(function (e) {
+      if (entidade && e.entidade !== entidade) return false;
+      if (acao && e.acao !== acao) return false;
+      if (responsavel && (e.responsavel || 'Sistema') !== responsavel) return false;
+      if (termoNorm && normalizarTexto([e.descricao, e.acao, e.responsavel, e.entidade].join(' ')).indexOf(termoNorm) === -1) return false;
+      return true;
+    });
+    var total = auditoriaCache.length;
+    document.getElementById('auditoria-contagem').textContent = eventos.length === total
+      ? total + ' evento' + (total === 1 ? '' : 's')
+      : 'Mostrando ' + eventos.length + ' de ' + total + ' eventos';
+    if (!total) { auditoriaLista.innerHTML = '<div class="log-vazio">Nenhum evento registrado ainda.</div>'; return; }
+    if (!eventos.length) { auditoriaLista.innerHTML = '<div class="log-vazio">Nenhum evento encontrado para os filtros aplicados.</div>'; return; }
+    auditoriaLista.innerHTML = eventos.map(function (e) {
+      var origem = e.entidade + (e.entidade_id ? ' #' + e.entidade_id : '');
+      return '<div class="log-linha log-linha--' + categoriaAcaoAuditoria(e.acao) + '">' +
+        '<span class="log-hora">' + horaLogAuditoria(e.criado_em) + '</span>' +
+        '<span class="log-acao" title="' + escapeHtml(e.acao) + '">' + destacarTermo(e.acao, termo) + '</span>' +
+        '<span class="log-origem" title="' + escapeHtml(origem) + '">' + escapeHtml(origem) + '</span>' +
+        '<span class="log-quem" title="' + escapeHtml(e.responsavel || 'Sistema') + '">' + destacarTermo(e.responsavel || 'Sistema', termo) + '</span>' +
+        '<span class="log-msg">' + destacarTermo(e.descricao, termo) + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  function carregarAuditoria() {
+    document.getElementById('auditoria-contagem').textContent = 'Carregando…';
+    apiFetch('/auditoria?limite=' + encodeURIComponent(auditoriaLimite.value))
+      .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+      .then(function (eventos) {
+        auditoriaCache = eventos;
+        preencherFiltroAuditoria(auditoriaFiltroEntidade, eventos.map(function (e) { return e.entidade; }), 'Todas as origens');
+        preencherFiltroAuditoria(auditoriaFiltroAcao, eventos.map(function (e) { return e.acao; }), 'Todas as ações');
+        preencherFiltroAuditoria(auditoriaFiltroResponsavel, eventos.map(function (e) { return e.responsavel || 'Sistema'; }), 'Todos os responsáveis');
+        renderizarAuditoria();
+      })
+      .catch(function () {
+        document.getElementById('auditoria-contagem').textContent = '';
+        auditoriaLista.innerHTML = '<div class="log-vazio">Auditoria indisponível no momento.</div>';
+      });
+  }
+
+  auditoriaBusca.addEventListener('input', renderizarAuditoria);
+  [auditoriaFiltroEntidade, auditoriaFiltroAcao, auditoriaFiltroResponsavel].forEach(function (el) { el.addEventListener('change', renderizarAuditoria); });
+  auditoriaLimite.addEventListener('change', carregarAuditoria);
 
   function formatarTamanhoArquivo(bytes) {
     if (!bytes && bytes !== 0) return '—';
@@ -2700,14 +2849,15 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
+    navItemAuditoria.hidden = perfilAtual !== 'admin';
     carregarConfiguracaoIA();
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
       var subview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
-        (tela === 'vagas-lista' ? 'vagas' : tela === 'auditoria' ? 'dashboard' : tela.replace(/-/g, '_'));
-      if (tela !== 'recrutadores' && tela !== 'configuracoes') {
+        (tela === 'vagas-lista' ? 'vagas' : tela.replace(/-/g, '_'));
+      if (TELAS_SO_ADMIN.indexOf(tela) === -1) {
         var temAcesso = ['visualizar', 'editar'].includes(permissoesAtuais[chave]);
         if (item.getAttribute('data-requer-edicao')) temAcesso = permissoesAtuais[chave] === 'editar';
         item.hidden = !temAcesso;
@@ -2716,7 +2866,7 @@ Vale Transporte para Boituva</textarea>
 
     var viewRestaurada = null;
     try { viewRestaurada = JSON.parse(sessionStorage.getItem(VIEW_STORAGE_KEY) || 'null'); } catch (e) {}
-    if (viewRestaurada && viewRestaurada.nome && (viewRestaurada.nome !== 'recrutadores' || perfilAtual === 'admin') && (viewRestaurada.nome !== 'configuracoes' || perfilAtual === 'admin')) {
+    if (viewRestaurada && viewRestaurada.nome && (TELAS_SO_ADMIN.indexOf(viewRestaurada.nome) === -1 || perfilAtual === 'admin')) {
       mostrarView(viewRestaurada.nome, viewRestaurada.subview);
     } else {
       mostrarView('dashboard');

@@ -281,6 +281,18 @@ class AuditoriaEvento(Base):
     criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
 
+class ConfiguracaoSistema(Base):
+    """Configurações globais alteradas pelo admin no painel (chave → valor).
+    Ex.: "ia.modo_llm" — o modelo que a IAAP usa para todos os usuários."""
+
+    __tablename__ = "configuracoes_sistema"
+
+    chave = Column(String, primary_key=True)
+    valor = Column(String, nullable=False)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    atualizado_por = Column(String, nullable=True)
+
+
 class ExecucaoLLM(Base):
     """Rastreabilidade técnica de cada geração feita pela camada IAAP."""
 

@@ -263,8 +263,15 @@ e **Modelo secundário**. Para habilitar o secundário, configure uma API
 OpenAI-compatible com `LLM_SECONDARY_URL`, `LLM_SECONDARY_MODEL` e, quando o
 servidor exigir, `LLM_SECONDARY_API_KEY`. Em Automático, dados só deixam a
 rede local se o Ollama falhar ou devolver uma resposta inválida e houver um
-secundário configurado. A seleção é enviada por requisição e, nos trabalhos
-em fila, é persistida para que continue valendo após fechar o navegador.
+secundário configurado. **Só o admin escolhe o modo**, pelo seletor "IAAP"
+no topo do painel (os demais perfis não veem o seletor), e a escolha vale
+para as próximas análises de **todos os usuários**: fica salva no servidor
+(tabela `configuracoes_sistema`, chave `ia.modo_llm`, criada automaticamente
+na inicialização da API) e cada troca é registrada na Auditoria. Sem escolha
+salva, vale `LLM_DEFAULT_MODE` do `.env`. As rotas ignoram qualquer modo
+enviado pelo navegador (o antigo cabeçalho `X-LLM-Mode`); trabalhos já na
+fila mantêm o modo com que foram pedidos. Se o secundário deixar de estar
+configurado depois de escolhido, o sistema volta ao Automático.
 Modelos que contabilizam raciocínio interno no limite de saída podem usar
 `LLM_SECONDARY_MIN_OUTPUT_TOKENS` (`4096` para o Gemini 2.5), evitando respostas
 truncadas sem obrigar o modelo a consumir todo esse teto.
@@ -339,13 +346,14 @@ oferecer o botão).
 |---|---|
 | Vagas | `GET/POST /api/vagas`, `GET/PUT/DELETE /api/vagas/{id}`, `POST /api/vagas/{id}/clonar`, `POST /api/vagas/{id}/visualizar` (público, sem auth), `GET /api/areas`, `GET /api/stats` |
 | Perfis de vaga | `GET/POST /api/perfis-vaga`, `PUT/DELETE /api/perfis-vaga/{id}`, `POST /api/perfis-vaga/gerar-descricao` (IA, streaming) |
-| Configuração de IA | `GET /api/ia/configuracao` (autenticado), `GET /api/ia/execucoes` (admin; rastreabilidade técnica) |
+| Configuração de IA | `GET /api/ia/configuracao` (autenticado; inclui `modo_atual`), `PUT /api/ia/configuracao/modo` (admin; `{"modo": "automatico" | "local" | "secundario"}`, vale para todos), `GET /api/ia/execucoes` (admin; rastreabilidade técnica) |
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
 | Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
 | Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
 | Configurações (admin) | `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API) |
+| Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
 pública (sem token, ou `status` diferente do informado) sempre cai para
@@ -355,7 +363,12 @@ pública (sem token, ou `status` diferente do informado) sempre cai para
 
 SPA de arquivo único (uma `<script>` grande, sem framework). Telas: Dashboard
 (indicadores de conversão, tempo por etapa e reprovações — a trilha de
-eventos completa fica na tela própria de Auditoria), Cadastro de Vagas
+eventos completa fica na tela própria de Auditoria, exclusiva de
+administradores: log em console escuro, uma linha por evento com data/hora
+com segundos, ação colorida por tipo — verde criação, azul alteração,
+vermelho exclusão/restauração, âmbar backup —, origem, responsável e
+mensagem; busca com destaque do termo, filtros por origem, ação e
+responsável, e os últimos 200/500/1000 eventos), Cadastro de Vagas
 (formulário completo com validação, preview de anúncio, Turno em seletor
 suspenso, botão "Divulgar" com WhatsApp/e-mail/copiar link, atalho "Ver
 candidatos do Banco de Talentos nesta área" ao escolher a área), Perfis de

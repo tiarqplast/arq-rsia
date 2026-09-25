@@ -10,14 +10,19 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import httpx
-from fastapi import Header, HTTPException
+from fastapi import Depends, HTTPException
 from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session
 
 from . import config
+from .database import get_db
 from .ia_utils import gerar_texto_ollama
 
 MODOS_LLM = {"automatico", "local", "secundario"}
 MARCADOR_ERRO_STREAM = "__IAAP_ERRO__::"
+# Chave em configuracoes_sistema com o modo escolhido pelo admin; vale para
+# todos os usuários. Sem registro, vale LLM_DEFAULT_MODE do .env.
+CHAVE_MODO_LLM = "ia.modo_llm"
 
 
 @dataclass
@@ -39,12 +44,29 @@ def normalizar_modo_llm(modo: Optional[str]) -> str:
     return valor
 
 
-def obter_modo_llm(x_llm_mode: Optional[str] = Header(None, alias="X-LLM-Mode")) -> str:
-    return normalizar_modo_llm(x_llm_mode)
+def modo_llm_global(db: Session) -> str:
+    """Modo escolhido pelo admin para todo o sistema. Se o secundário deixou de
+    estar configurado depois da escolha, volta ao automático em vez de falhar
+    todas as análises."""
+    from .models import ConfiguracaoSistema
+
+    registro = db.get(ConfiguracaoSistema, CHAVE_MODO_LLM)
+    valor = (registro.valor if registro else config.LLM_DEFAULT_MODE).strip().lower()
+    if valor not in MODOS_LLM or (valor == "secundario" and not config.LLM_SECONDARY_CONFIGURED):
+        return "automatico"
+    return valor
 
 
-def configuracao_publica() -> dict:
+def obter_modo_llm(db: Session = Depends(get_db)) -> str:
+    """Dependência das rotas que chamam a IAAP. Não aceita escolha do
+    navegador (o antigo cabeçalho X-LLM-Mode é ignorado): vale sempre o modo
+    global definido pelo admin."""
+    return modo_llm_global(db)
+
+
+def configuracao_publica(db: Session) -> dict:
     return {
+        "modo_atual": modo_llm_global(db),
         "modo_padrao": config.LLM_DEFAULT_MODE,
         "secundario_configurado": config.LLM_SECONDARY_CONFIGURED,
         "modelo_local": config.OLLAMA_MODEL,

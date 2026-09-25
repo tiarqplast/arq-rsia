@@ -1,17 +1,49 @@
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from .. import config
+from ..auditoria import registrar_auditoria
 from ..database import get_db
-from ..llm_gateway import configuracao_publica
-from ..models import ExecucaoLLM, Recrutador
+from ..llm_gateway import CHAVE_MODO_LLM, configuracao_publica, modo_llm_global, normalizar_modo_llm
+from ..models import ConfiguracaoSistema, ExecucaoLLM, Recrutador
 from ..security import get_admin_atual, get_recrutador_atual
 
 router = APIRouter(prefix="/api/ia", tags=["ia"])
 
 
+class ModoLLMInput(BaseModel):
+    modo: str
+
+
+def _rotulo_modo(modo: str) -> str:
+    return {"automatico": "Automático", "local": "IAAP local", "secundario": config.LLM_SECONDARY_NAME}.get(modo, modo)
+
+
 @router.get("/configuracao")
-def obter_configuracao_ia(_recrutador: Recrutador = Depends(get_recrutador_atual)):
-    return configuracao_publica()
+def obter_configuracao_ia(db: Session = Depends(get_db), _recrutador: Recrutador = Depends(get_recrutador_atual)):
+    return configuracao_publica(db)
+
+
+@router.put("/configuracao/modo")
+def alterar_modo_ia(payload: ModoLLMInput, db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
+    """Só o admin escolhe o modelo da IAAP; a escolha vale para todos os
+    usuários e para as próximas análises (as que já estão na fila mantêm o
+    modo com que foram pedidas)."""
+    novo = normalizar_modo_llm(payload.modo)
+    anterior = modo_llm_global(db)
+    registro = db.get(ConfiguracaoSistema, CHAVE_MODO_LLM)
+    if registro:
+        registro.valor = novo
+        registro.atualizado_por = admin.nome
+    else:
+        db.add(ConfiguracaoSistema(chave=CHAVE_MODO_LLM, valor=novo, atualizado_por=admin.nome))
+    if novo != anterior:
+        registrar_auditoria(db, "alterou modelo da IAAP", "sistema", None,
+                            f"Alterou o modelo da IAAP de {_rotulo_modo(anterior)} para {_rotulo_modo(novo)}, para todos os usuários.",
+                            admin.nome)
+    db.commit()
+    return configuracao_publica(db)
 
 
 @router.get("/execucoes")
