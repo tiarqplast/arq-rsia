@@ -74,8 +74,11 @@ class HandlerSeguro(http.server.SimpleHTTPRequestHandler):
         cabecalhos = {
             nome: valor
             for nome, valor in self.headers.items()
-            if nome.lower() not in {"host", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"}
+            if nome.lower() not in {"host", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade", "x-forwarded-for"}
         }
+        # Sobrescreve em vez de confiar no valor enviado pelo navegador, para
+        # que a auditoria da API receba o IP observado pelo próprio servidor.
+        cabecalhos["X-Forwarded-For"] = self.client_address[0]
         conexao = http.client.HTTPConnection(API_HOST, API_PORTA, timeout=120)
         try:
             conexao.request(self.command, self.path, body=corpo, headers=cabecalhos)

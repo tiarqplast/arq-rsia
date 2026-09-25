@@ -6,18 +6,32 @@ from datetime import datetime, timedelta, timezone
 import jwt
 
 from app.config import JWT_ALGORITHM, JWT_SECRET
+from app.models import AuditoriaEvento
 
 
-def test_login_local_com_senha_correta_funciona(client, criar_recrutador):
-    criar_recrutador(email="joao@teste.com", senha="minhasenha")
+def test_login_local_com_senha_correta_funciona(client, db_session, criar_recrutador):
+    recrutador = criar_recrutador(email="joao@teste.com", senha="minhasenha")
 
-    resposta = client.post("/api/auth/login", json={"email": "joao@teste.com", "senha": "minhasenha"})
+    resposta = client.post(
+        "/api/auth/login",
+        json={"email": "joao@teste.com", "senha": "minhasenha"},
+        headers={"User-Agent": "Navegador de teste"},
+    )
 
     assert resposta.status_code == 200
     assert resposta.json()["access_token"]
+    evento = db_session.query(AuditoriaEvento).one()
+    assert evento.acao == "login realizado"
+    assert evento.entidade == "sessao"
+    assert evento.entidade_id == recrutador.id
+    assert evento.responsavel == recrutador.nome
+    assert "joao@teste.com" in evento.descricao
+    assert "Navegador de teste" in evento.descricao
+    assert "minhasenha" not in evento.descricao
+    assert resposta.json()["access_token"] not in evento.descricao
 
 
-def test_login_com_senha_errada_retorna_401_sem_tentar_ad(client, criar_recrutador):
+def test_login_com_senha_errada_retorna_401_sem_tentar_ad(client, db_session, criar_recrutador):
     # AD_SERVERS/AD_DOMAIN/AD_BASE_DN estão vazios no ambiente de teste (ver
     # conftest.py) — se o código tentasse mesmo assim um bind LDAP real, o
     # teste ficaria lento/travado em vez de simplesmente falhar rápido.
@@ -26,6 +40,33 @@ def test_login_com_senha_errada_retorna_401_sem_tentar_ad(client, criar_recrutad
     resposta = client.post("/api/auth/login", json={"email": "joao@teste.com", "senha": "errada"})
 
     assert resposta.status_code == 401
+    evento = db_session.query(AuditoriaEvento).one()
+    assert evento.acao == "login recusado"
+    assert evento.entidade == "sessao"
+    assert evento.entidade_id is not None
+    assert evento.responsavel == "joao@teste.com"
+    assert "errada" not in evento.descricao
+
+
+def test_logout_fica_registrado_na_auditoria(
+    client, db_session, criar_recrutador, token_recrutador
+):
+    recrutador = criar_recrutador(email="logout@teste.com", nome="Usuário Logout")
+
+    resposta = client.post(
+        "/api/auth/logout",
+        headers={**token_recrutador(recrutador), "User-Agent": "Navegador Logout"},
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"ok": True}
+    evento = db_session.query(AuditoriaEvento).one()
+    assert evento.acao == "logout realizado"
+    assert evento.entidade == "sessao"
+    assert evento.entidade_id == recrutador.id
+    assert evento.responsavel == "Usuário Logout"
+    assert "logout@teste.com" in evento.descricao
+    assert "Navegador Logout" in evento.descricao
 
 
 def test_login_conta_inativa_retorna_401(client, criar_recrutador):

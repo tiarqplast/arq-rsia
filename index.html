@@ -2959,6 +2959,14 @@ Vale Transporte para Boituva</textarea>
   });
 
   document.getElementById('btn-sair').addEventListener('click', function () {
+    var token = getToken();
+    if (token) {
+      fetch(API_BASE + '/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token },
+        keepalive: true
+      }).catch(function () {});
+    }
     clearToken();
     showLogin();
   });
