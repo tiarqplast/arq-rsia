@@ -841,15 +841,20 @@
   .iaap-sliders{display:flex;flex-direction:column;gap:.85rem;padding:.2rem 0;}
   .iaap-slider-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(220px,2.4fr) 54px;align-items:center;gap:.85rem;}
   .iaap-slider-label{font-size:.78rem;font-weight:600;color:var(--ink-700);}
-  .iaap-slider{width:100%;height:20px;margin:0;cursor:pointer;accent-color:var(--brand-700);}
+  .iaap-slider{--iaap-slider-fill:#93c5fd;--iaap-slider-thumb:#60a5fa;--iaap-slider-progress:50%;width:100%;height:8px;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;border:0;border-radius:999px;background:linear-gradient(90deg,var(--iaap-slider-fill) 0 var(--iaap-slider-progress),#eaf4ff var(--iaap-slider-progress) 100%);box-shadow:inset 0 0 0 1px rgba(11,82,148,.08);}
+  .iaap-slider::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:transparent;}
+  .iaap-slider::-webkit-slider-thumb{width:18px;height:18px;margin-top:-5px;-webkit-appearance:none;appearance:none;border:3px solid #fff;border-radius:50%;background:var(--iaap-slider-thumb);box-shadow:0 1px 4px rgba(15,23,42,.18);}
+  .iaap-slider::-moz-range-track{height:8px;border:0;border-radius:999px;background:transparent;}
+  .iaap-slider::-moz-range-progress{height:8px;background:transparent;}
+  .iaap-slider::-moz-range-thumb{width:12px;height:12px;border:3px solid #fff;border-radius:50%;background:var(--iaap-slider-thumb);box-shadow:0 1px 4px rgba(15,23,42,.18);}
   .iaap-slider:focus-visible{outline:2px solid rgba(11,82,148,.28);outline-offset:3px;border-radius:10px;}
   .iaap-slider-value{justify-self:end;min-width:50px;padding:4px 7px;border-radius:7px;background:var(--line-soft);color:var(--brand-700);font-size:.78rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;}
-  .iaap-slider-row--high .iaap-slider{accent-color:#16a34a;}
-  .iaap-slider-row--high .iaap-slider-value{color:#15803d;background:#dcfce7;}
-  .iaap-slider-row--medium .iaap-slider{accent-color:#eab308;}
-  .iaap-slider-row--medium .iaap-slider-value{color:#a16207;background:#fef9c3;}
-  .iaap-slider-row--low .iaap-slider{accent-color:#dc2626;}
-  .iaap-slider-row--low .iaap-slider-value{color:#b91c1c;background:#fee2e2;}
+  .iaap-slider-row--high .iaap-slider{--iaap-slider-fill:#86efac;--iaap-slider-thumb:#4ade80;}
+  .iaap-slider-row--high .iaap-slider-value{color:#15803d;background:#ecfdf3;}
+  .iaap-slider-row--medium .iaap-slider{--iaap-slider-fill:#fde68a;--iaap-slider-thumb:#facc15;}
+  .iaap-slider-row--medium .iaap-slider-value{color:#a16207;background:#fffbeb;}
+  .iaap-slider-row--low .iaap-slider{--iaap-slider-fill:#fca5a5;--iaap-slider-thumb:#f87171;}
+  .iaap-slider-row--low .iaap-slider-value{color:#b91c1c;background:#fff1f2;}
   .iaap-slider-divider{height:1px;background:var(--line-soft);margin:.15rem 0;}
   @media(max-width:720px){.iaap-config-grid{grid-template-columns:1fr 1fr;}}
   @media(max-width:620px){.iaap-slider-row{grid-template-columns:1fr 54px;gap:.35rem .65rem;}.iaap-slider{grid-column:1/-1;grid-row:2;}.iaap-slider-value{grid-column:2;grid-row:1;}}
@@ -867,12 +872,12 @@
   .suggestion-card__progress-label{font-size:.68rem;color:var(--ink-500);}
   .suggestion-card__progress-row{display:flex;align-items:center;gap:.45rem;}
   .suggestion-card__progress-value{min-width:32px;text-align:right;font-size:.76rem;color:var(--success-strong);}
-  .suggestion-card__progress-track{flex:1;height:7px;border-radius:999px;background:var(--line-soft);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(15,23,42,.04);}
-  .suggestion-card__progress-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#22c55e,#059669);transition:width .35s ease;}
+  .suggestion-card__progress-track{flex:1;height:7px;border-radius:999px;background:#eaf4ff;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(11,82,148,.08);}
+  .suggestion-card__progress-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#bbf7d0,#86efac);transition:width .35s ease;}
   .suggestion-card__progress--medium .suggestion-card__progress-value{color:#a16207;}
-  .suggestion-card__progress--medium .suggestion-card__progress-fill{background:linear-gradient(90deg,#fde047,#eab308);}
+  .suggestion-card__progress--medium .suggestion-card__progress-fill{background:linear-gradient(90deg,#fef3c7,#fde68a);}
   .suggestion-card__progress--low .suggestion-card__progress-value{color:#b91c1c;}
-  .suggestion-card__progress--low .suggestion-card__progress-fill{background:linear-gradient(90deg,#f87171,#dc2626);}
+  .suggestion-card__progress--low .suggestion-card__progress-fill{background:linear-gradient(90deg,#fecaca,#fca5a5);}
   .suggestion-card__reason{font-size:.8rem;color:var(--ink-700);line-height:1.45;margin:.7rem 0 0 1.8rem;}
   .suggestion-card details{margin:.65rem 0 0 1.8rem;font-size:.76rem;color:var(--ink-600);}
   .suggestion-card summary{cursor:pointer;color:var(--brand-700);font-weight:700;}
@@ -3033,6 +3038,10 @@ Vale Transporte para Boituva</textarea>
       var linha = campo.closest('.iaap-slider-row');
       linha.classList.remove('iaap-slider-row--high', 'iaap-slider-row--medium', 'iaap-slider-row--low');
       linha.classList.add('iaap-slider-row--' + nivel);
+      var minimo = Number(campo.min) || 0;
+      var maximo = Number(campo.max) || 100;
+      var percentual = maximo > minimo ? (Math.max(minimo, Math.min(maximo, Number(campo.value) || 0)) - minimo) * 100 / (maximo - minimo) : 0;
+      campo.style.setProperty('--iaap-slider-progress', percentual + '%');
     }
     CRITERIOS_PESOS_IAAP.forEach(function (criterio) {
       var campo = document.getElementById('vaga-peso-' + criterio);
