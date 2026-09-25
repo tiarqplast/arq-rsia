@@ -483,6 +483,21 @@ currículo não tem mais coluna própria — é visualizado e impresso, sempre c
 autenticação, pelo menu de contexto (botão direito sobre o candidato) ou
 pelo modal de detalhe.
 
+Cada coluna da tabela tem um filtro no modelo do AutoFiltro do Excel (botão
+▾ no cabeçalho): classificar (texto de A a Z, números do menor para o maior,
+datas da mais antiga para a mais nova — vazias sempre por último), limpar o
+filtro da coluna, Filtros de Texto/Número/Data (contém, começa com, maior que,
+entre, antes de…), pesquisa na lista de valores e caixas de seleção com
+"(Selecionar Tudo)" e "(Vazias)" — ao pesquisar, "Selecionar Todos os
+Resultados da Pesquisa" e "Adicionar seleção atual ao filtro". Como no Excel,
+a lista de valores de uma coluna mostra só os valores das linhas que passam
+pelos filtros das outras colunas, filtros de colunas diferentes se somam, e
+marcar tudo equivale a não filtrar. O botão da coluna fica destacado (funil
+e/ou seta) quando há filtro ou ordenação, e o cabeçalho mostra "Mostrando X
+de Y candidatos" com "Limpar filtros". Os filtros da barra acima da tabela
+(área, gênero, estado civil, cidade, idade) continuam valendo em conjunto.
+Tudo roda no navegador, sobre a lista já carregada.
+
 Além dos dados básicos, o cadastro aceita opcionalmente PCD, se possui
 filhos (Não / 1 / Mais de 1 / Mais de 5), pretensão salarial, última empresa
 e último salário — preenchidos pelo candidato no site público ou pelo

@@ -740,7 +740,7 @@
      quebra linha (overflow vira "…", com o valor completo no title e no
      detalhe ao clicar na linha). */
   .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
-  .talent-table{width:100%;min-width:1780px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
+  .talent-table{width:100%;min-width:1960px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
   .talent-table th,.talent-table td{border:1px solid var(--line-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.5rem 0.6rem;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);z-index:1;}
   .talent-table tbody td{padding:0.5rem 0.6rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
@@ -757,6 +757,31 @@
   .badge--status-aprovado,.badge--status-em_admissao{background:rgba(59,130,246,0.12);color:#1d4ed8;}
   .badge--status-integracao{background:rgba(16,185,129,0.14);color:var(--success-strong);}
   .badge--status-analisados,.badge--status-analisados_iaap,.badge--status-entrevista,.badge--status-proposta{background:rgba(245,158,11,0.16);color:#92400e;}
+  /* Filtro por coluna no modelo do AutoFiltro do Excel (Banco de Talentos). */
+  .talent-contagem{display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;color:var(--ink-500);}
+  .th-filtro{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;}
+  .th-filtro__titulo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .th-filtro__botao{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:18px;height:18px;padding:0 2px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink-500);cursor:pointer;}
+  .th-filtro__botao:hover{border-color:var(--brand-700);color:var(--brand-700);}
+  .th-filtro__botao.is-ativo{background:rgba(11,82,148,0.12);border-color:var(--brand-700);color:var(--brand-700);}
+  .th-filtro__botao svg{width:10px;height:10px;}
+  .excel-filtro{position:fixed;z-index:2100;width:280px;max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(15,23,42,.22);padding:6px;display:none;font-size:12.5px;color:var(--ink-700);text-transform:none;letter-spacing:0;font-weight:400;}
+  .excel-filtro.is-open{display:block;}
+  .excel-filtro__acao{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 8px;border:none;background:none;border-radius:5px;font-size:12.5px;color:var(--ink-700);cursor:pointer;}
+  .excel-filtro__acao:hover:not(:disabled){background:var(--line-soft);}
+  .excel-filtro__acao svg{width:12px;height:12px;flex:0 0 auto;}
+  .excel-filtro__acao:disabled{color:var(--ink-500);opacity:0.55;cursor:default;}
+  .excel-filtro__acao.is-marcada{font-weight:700;color:var(--brand-700);}
+  .excel-filtro__sep{height:1px;background:var(--line-soft);margin:4px 2px;}
+  .excel-filtro__cond{display:grid;gap:6px;padding:6px 8px 8px;}
+  .excel-filtro__cond select,.excel-filtro__cond input,.excel-filtro__busca{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:5px;padding:5px 7px;font-size:12.5px;color:var(--ink-700);background:#fff;}
+  .excel-filtro__busca{margin:4px 0 6px;}
+  .excel-filtro__lista{max-height:220px;overflow:auto;border:1px solid var(--line-soft);border-radius:5px;padding:4px 6px;}
+  .excel-filtro__item{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .excel-filtro__item input{margin:0;flex:0 0 auto;}
+  .excel-filtro__item--especial{font-style:italic;}
+  .excel-filtro__adicionar{display:flex;align-items:center;gap:7px;padding:6px 2px 0;font-size:12px;color:var(--ink-500);}
+  .excel-filtro__rodape{display:flex;justify-content:flex-end;gap:6px;padding-top:8px;}
   .talent-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.7rem;padding:1rem 1.4rem 1rem;flex:0 0 auto;}
   .talent-filters__field{display:flex;flex-direction:column;gap:0.25rem;}
   .talent-filters__field label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);}
@@ -1613,6 +1638,8 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <div class="excel-filtro" id="excel-filtro" role="dialog" aria-label="Filtro da coluna"></div>
+
       <div class="context-menu" id="banco-talentos-context-menu">
         <button type="button" class="context-menu__item" id="context-menu-item-historico">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-clock"/></svg>
@@ -1871,6 +1898,10 @@ Vale Transporte para Boituva</textarea>
           <div class="card list-card" style="padding:0;">
           <div class="list-head" style="padding:1.1rem 1.4rem 0.8rem;">
             <h2>Candidatos cadastrados</h2>
+            <div class="talent-contagem">
+              <span id="banco-talentos-contagem" aria-live="polite"></span>
+              <button type="button" class="btn btn--ghost btn--small" id="btn-limpar-filtros-colunas" hidden>Limpar filtros</button>
+            </div>
           </div>
           <div class="talent-filters">
             <div class="talent-filters__field talent-filters__field--busca">
@@ -1909,28 +1940,28 @@ Vale Transporte para Boituva</textarea>
             <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
               <colgroup>
-                <col style="width:3%;"><col style="width:9%;"><col style="width:12%;">
+                <col style="width:4%;"><col style="width:9%;"><col style="width:11%;">
                 <col style="width:7%;"><col style="width:8%;"><col style="width:8%;">
-                <col style="width:8%;"><col style="width:6%;"><col style="width:11%;">
-                <col style="width:4%;"><col style="width:4%;"><col style="width:6%;">
-                <col style="width:7%;"><col style="width:7%;">
+                <col style="width:7%;"><col style="width:6%;"><col style="width:10%;">
+                <col style="width:5%;"><col style="width:4.5%;"><col style="width:5%;">
+                <col style="width:7.5%;"><col style="width:8%;">
               </colgroup>
               <thead>
                 <tr>
-                  <th style="text-align:center;">ID</th>
-                  <th>Nome</th>
-                  <th>Processo seletivo</th>
-                  <th>Última movimentação</th>
-                  <th>Último cargo</th>
-                  <th>Última empresa</th>
-                  <th>Formação</th>
-                  <th>Telefone</th>
-                  <th>E-mail</th>
-                  <th style="text-align:center;">Idade</th>
-                  <th style="text-align:center;">PCD</th>
-                  <th style="text-align:center;">Filhos</th>
-                  <th>Pretensão salarial</th>
-                  <th>Último salário</th>
+                  <th data-coluna="id">ID</th>
+                  <th data-coluna="nome">Nome</th>
+                  <th data-coluna="processo">Processo seletivo</th>
+                  <th data-coluna="movimentacao">Última movimentação</th>
+                  <th data-coluna="ultimo_cargo">Último cargo</th>
+                  <th data-coluna="ultima_empresa">Última empresa</th>
+                  <th data-coluna="formacao">Formação</th>
+                  <th data-coluna="telefone">Telefone</th>
+                  <th data-coluna="email">E-mail</th>
+                  <th data-coluna="idade">Idade</th>
+                  <th data-coluna="pcd">PCD</th>
+                  <th data-coluna="possui_filhos">Filhos</th>
+                  <th data-coluna="pretensao_salarial">Pretensão salarial</th>
+                  <th data-coluna="ultimo_salario">Último salário</th>
                 </tr>
               </thead>
               <tbody id="banco-talentos-tbody"></tbody>
@@ -5386,6 +5417,21 @@ Vale Transporte para Boituva</textarea>
   }
 
   function aplicarFiltrosBancoTalentos() {
+    var visiveis = candidatosFiltroTopo().filter(function (c) { return passaFiltrosColuna(c, null); });
+    if (ordenacaoColuna) {
+      var coluna = COLUNAS_BANCO[ordenacaoColuna.chave];
+      visiveis.sort(function (a, b) {
+        return compararValoresColuna(coluna, coluna.valor(a), coluna.valor(b), ordenacaoColuna.direcao);
+      });
+    }
+    renderizarBancoTalentosTabela(visiveis);
+    atualizarCabecalhosFiltro(visiveis.length);
+  }
+
+  // Filtros da barra acima da tabela (vários não são colunas: área, gênero,
+  // estado civil, cidade, faixa de idade). Os filtros de coluna, no modelo do
+  // AutoFiltro do Excel, se aplicam sobre este resultado.
+  function candidatosFiltroTopo() {
     var busca = bancoTalentosBusca.value.trim().toLowerCase();
     var processo = bancoTalentosFiltroProcesso.value;
     var area = bancoTalentosFiltroArea.value;
@@ -5395,7 +5441,7 @@ Vale Transporte para Boituva</textarea>
     var idadeMin = bancoTalentosFiltroIdadeMin.value !== '' ? parseInt(bancoTalentosFiltroIdadeMin.value, 10) : null;
     var idadeMax = bancoTalentosFiltroIdadeMax.value !== '' ? parseInt(bancoTalentosFiltroIdadeMax.value, 10) : null;
 
-    var filtrados = bancoTalentosCache.filter(function (c) {
+    return bancoTalentosCache.filter(function (c) {
       if (busca && c.nome.toLowerCase().indexOf(busca) === -1) return false;
       if (processo && !(c.processos || []).some(function (p) { return p.vaga_titulo === processo; })) return false;
       if (area && !(c.processos || []).some(function (p) { return p.vaga_area === area; })) return false;
@@ -5410,8 +5456,6 @@ Vale Transporte para Boituva</textarea>
       }
       return true;
     });
-
-    renderizarBancoTalentosTabela(filtrados);
   }
 
   [bancoTalentosBusca, bancoTalentosFiltroIdadeMin, bancoTalentosFiltroIdadeMax].forEach(function (el) {
@@ -5419,6 +5463,313 @@ Vale Transporte para Boituva</textarea>
   });
   [bancoTalentosFiltroProcesso, bancoTalentosFiltroArea, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade].forEach(function (el) {
     el.addEventListener('change', aplicarFiltrosBancoTalentos);
+  });
+
+  // ---- Filtro por coluna no modelo do AutoFiltro do Excel ----
+  // Cada coluna filtra pelo texto que aparece na célula. Como no Excel, a
+  // lista de valores de uma coluna mostra só os valores das linhas que passam
+  // pelos filtros das OUTRAS colunas, e selecionar tudo equivale a não filtrar.
+  var VAZIAS = '__vazias__';
+  var filtrosColuna = {};      // chave -> {modo:'valores', valores:{...}} | {modo:'condicao', op, a, b}
+  var ordenacaoColuna = null;  // {chave, direcao: 1 | -1}
+  var excelFiltro = document.getElementById('excel-filtro');
+  var excelFiltroChave = null;
+
+  function campoTexto(campo) { return function (c) { return String(c[campo] || '').trim(); }; }
+  function processoMaisRecente(c) { var p = c.processos || []; return p.length ? p[p.length - 1] : null; }
+
+  var COLUNAS_BANCO = {
+    id: { titulo: 'ID', tipo: 'numero', valor: function (c) { return String(c.id); } },
+    nome: { titulo: 'Nome', tipo: 'texto', valor: campoTexto('nome') },
+    processo: { titulo: 'Processo seletivo', tipo: 'texto', valor: function (c) {
+      var p = processoMaisRecente(c);
+      return p ? p.vaga_titulo + ' · ' + (PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual) : '';
+    } },
+    movimentacao: { titulo: 'Última movimentação', tipo: 'data', valor: function (c) { return formatarDataBR(ultimaMovimentacaoCandidato(c)); } },
+    ultimo_cargo: { titulo: 'Último cargo', tipo: 'texto', valor: campoTexto('ultimo_cargo') },
+    ultima_empresa: { titulo: 'Última empresa', tipo: 'texto', valor: campoTexto('ultima_empresa') },
+    formacao: { titulo: 'Formação', tipo: 'texto', valor: campoTexto('formacao') },
+    telefone: { titulo: 'Telefone', tipo: 'texto', valor: campoTexto('telefone') },
+    email: { titulo: 'E-mail', tipo: 'texto', valor: campoTexto('email') },
+    idade: { titulo: 'Idade', tipo: 'numero', valor: function (c) { var i = calcularIdade(c.nascimento); return i === null ? '' : String(i); } },
+    pcd: { titulo: 'PCD', tipo: 'texto', valor: campoTexto('pcd') },
+    possui_filhos: { titulo: 'Filhos', tipo: 'texto', valor: campoTexto('possui_filhos') },
+    pretensao_salarial: { titulo: 'Pretensão salarial', tipo: 'numero', valor: campoTexto('pretensao_salarial') },
+    ultimo_salario: { titulo: 'Último salário', tipo: 'numero', valor: campoTexto('ultimo_salario') }
+  };
+
+  var OPERADORES_FILTRO = {
+    texto: [['contem', 'Contém'], ['nao_contem', 'Não contém'], ['comeca', 'Começa com'], ['termina', 'Termina com'], ['igual', 'É igual a'], ['diferente', 'É diferente de']],
+    numero: [['igual', 'É igual a'], ['diferente', 'É diferente de'], ['maior', 'É maior do que'], ['maior_igual', 'É maior ou igual a'], ['menor', 'É menor do que'], ['menor_igual', 'É menor ou igual a'], ['entre', 'Está entre']],
+    data: [['igual', 'Igual a'], ['antes', 'Antes de'], ['depois', 'Depois de'], ['entre', 'Entre']]
+  };
+  var TITULO_FILTROS = { texto: 'Filtros de Texto', numero: 'Filtros de Número', data: 'Filtros de Data' };
+
+  // "R$ 8.500,00" -> 8500; "25" -> 25; texto sem número -> NaN.
+  function numeroDeTexto(valor) {
+    var limpo = String(valor || '').replace(/[^\d,.\-]/g, '');
+    if (!limpo) return NaN;
+    if (limpo.indexOf(',') !== -1) limpo = limpo.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) limpo = limpo.replace(/\./g, '');
+    return parseFloat(limpo);
+  }
+  function dataDeTexto(valor) {  // dd/mm/aaaa (célula) ou aaaa-mm-dd (input date)
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor || '') || null;
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]).getTime();
+    m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : NaN;
+  }
+  function normalizarTexto(v) { return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  // Vazias sempre por último, como no Excel, independentemente da direção.
+  function compararValoresColuna(coluna, a, b, direcao) {
+    if (a === '' || b === '') return a === b ? 0 : (a === '' ? 1 : -1);
+    var conversor = coluna.tipo === 'numero' ? numeroDeTexto : coluna.tipo === 'data' ? dataDeTexto : null;
+    if (conversor) {
+      var na = conversor(a), nb = conversor(b);
+      if (!isNaN(na) && !isNaN(nb) && na !== nb) return (na - nb) * direcao;
+      if (isNaN(na) !== isNaN(nb)) return isNaN(na) ? 1 : -1;
+    }
+    return a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }) * direcao;
+  }
+
+  function testarCondicao(coluna, f, valor) {
+    if (coluna.tipo === 'texto') {
+      var v = normalizarTexto(valor), a = normalizarTexto(f.a);
+      return { contem: v.indexOf(a) !== -1, nao_contem: v.indexOf(a) === -1, comeca: v.indexOf(a) === 0,
+        termina: v.length >= a.length && v.slice(v.length - a.length) === a, igual: v === a, diferente: v !== a }[f.op];
+    }
+    var conversor = coluna.tipo === 'data' ? dataDeTexto : numeroDeTexto;
+    var n = conversor(valor), x = conversor(f.a), y = conversor(f.b);
+    if (isNaN(n)) return f.op === 'diferente';
+    return { igual: n === x, diferente: n !== x, maior: n > x, maior_igual: n >= x, menor: n < x, menor_igual: n <= x,
+      antes: n < x, depois: n > x, entre: n >= Math.min(x, y) && n <= Math.max(x, y) }[f.op];
+  }
+
+  function passaFiltrosColuna(c, exceto) {
+    return Object.keys(filtrosColuna).every(function (chave) {
+      if (chave === exceto) return true;
+      var f = filtrosColuna[chave], valor = COLUNAS_BANCO[chave].valor(c);
+      return f.modo === 'valores' ? !!f.valores[valor === '' ? VAZIAS : valor] : testarCondicao(COLUNAS_BANCO[chave], f, valor);
+    });
+  }
+
+  var ICONE_SETA = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+  var ICONE_FUNIL = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M1 1.5h10L7.2 6.2v3.9L4.8 11V6.2z"/></svg>';
+  var ICONE_ORDEM = { 1: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 10.5v-9M3 4.5l3-3 3 3"/></svg>',
+    '-1': '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 1.5v9M3 7.5l3 3 3-3"/></svg>' };
+
+  document.querySelectorAll('#banco-talentos-wrap thead th[data-coluna]').forEach(function (th) {
+    var chave = th.getAttribute('data-coluna'), titulo = COLUNAS_BANCO[chave].titulo;
+    th.innerHTML = '<div class="th-filtro"><span class="th-filtro__titulo" title="' + escapeHtml(titulo) + '">' + escapeHtml(titulo) + '</span>' +
+      '<button type="button" class="th-filtro__botao" data-filtro-coluna="' + chave + '" aria-haspopup="dialog" aria-label="Filtrar a coluna ' + escapeHtml(titulo) + '"></button></div>';
+  });
+  document.querySelectorAll('[data-filtro-coluna]').forEach(function (btn) { btn.innerHTML = ICONE_SETA; btn.title = 'Filtrar'; });
+
+  function atualizarCabecalhosFiltro(visiveis) {
+    document.querySelectorAll('[data-filtro-coluna]').forEach(function (btn) {
+      var chave = btn.getAttribute('data-filtro-coluna'), filtrada = !!filtrosColuna[chave];
+      var ordenada = ordenacaoColuna && ordenacaoColuna.chave === chave;
+      btn.innerHTML = (ordenada ? ICONE_ORDEM[ordenacaoColuna.direcao] : '') + (filtrada ? ICONE_FUNIL : ICONE_SETA);
+      btn.classList.toggle('is-ativo', filtrada || !!ordenada);
+      btn.title = (filtrada ? 'Filtrado' : 'Filtrar') + (ordenada ? (ordenacaoColuna.direcao === 1 ? ' · classificado de A a Z' : ' · classificado de Z a A') : '');
+    });
+    var total = bancoTalentosCache.length;
+    document.getElementById('banco-talentos-contagem').textContent = !total ? ''
+      : (visiveis === total ? total + ' candidato' + (total === 1 ? '' : 's') : 'Mostrando ' + visiveis + ' de ' + total + ' candidatos');
+    document.getElementById('btn-limpar-filtros-colunas').hidden = !Object.keys(filtrosColuna).length && !ordenacaoColuna;
+  }
+
+  document.getElementById('btn-limpar-filtros-colunas').addEventListener('click', function () {
+    filtrosColuna = {};
+    ordenacaoColuna = null;
+    aplicarFiltrosBancoTalentos();
+  });
+
+  function fecharExcelFiltro() {
+    excelFiltro.classList.remove('is-open');
+    excelFiltro.innerHTML = '';
+    excelFiltroChave = null;
+  }
+
+  function abrirExcelFiltro(chave, botao) {
+    var coluna = COLUNAS_BANCO[chave], filtro = filtrosColuna[chave];
+    var linhas = candidatosFiltroTopo().filter(function (c) { return passaFiltrosColuna(c, chave); });
+    var vistos = {}, valores = [], temVazias = false;
+    linhas.forEach(function (c) {
+      var v = coluna.valor(c);
+      if (v === '') temVazias = true;
+      else if (!vistos[v]) { vistos[v] = true; valores.push(v); }
+    });
+    valores.sort(function (a, b) { return compararValoresColuna(coluna, a, b, 1); });
+    if (temVazias) valores.push(VAZIAS);
+    function marcado(v) {
+      if (!filtro) return true;
+      if (filtro.modo === 'valores') return !!filtro.valores[v];
+      return testarCondicao(coluna, filtro, v === VAZIAS ? '' : v);
+    }
+    var ordem = ordenacaoColuna && ordenacaoColuna.chave === chave ? ordenacaoColuna.direcao : 0;
+    var rotulosOrdem = coluna.tipo === 'numero' ? ['Classificar do Menor para o Maior', 'Classificar do Maior para o Menor']
+      : coluna.tipo === 'data' ? ['Classificar do Mais Antigo para o Mais Novo', 'Classificar do Mais Novo para o Mais Antigo']
+      : ['Classificar de A a Z', 'Classificar de Z a A'];
+    var condicao = filtro && filtro.modo === 'condicao' ? filtro : null;
+    var tipoInput = coluna.tipo === 'data' ? 'date' : 'text';
+
+    excelFiltroChave = chave;
+    excelFiltro.innerHTML =
+      '<button type="button" class="excel-filtro__acao' + (ordem === 1 ? ' is-marcada' : '') + '" data-ordenar="1">' + ICONE_ORDEM[1] + rotulosOrdem[0] + '</button>' +
+      '<button type="button" class="excel-filtro__acao' + (ordem === -1 ? ' is-marcada' : '') + '" data-ordenar="-1">' + ICONE_ORDEM[-1] + rotulosOrdem[1] + '</button>' +
+      '<div class="excel-filtro__sep"></div>' +
+      '<button type="button" class="excel-filtro__acao" data-limpar' + (filtro ? '' : ' disabled') + '>' + ICONE_FUNIL + 'Limpar Filtro de "' + escapeHtml(coluna.titulo) + '"</button>' +
+      '<button type="button" class="excel-filtro__acao" data-alternar-condicao aria-expanded="' + !!condicao + '">' + TITULO_FILTROS[coluna.tipo] + ' ' + (condicao ? '▾' : '▸') + '</button>' +
+      '<div class="excel-filtro__cond"' + (condicao ? '' : ' hidden') + '>' +
+      '  <select data-cond-op>' + OPERADORES_FILTRO[coluna.tipo].map(function (o) {
+           return '<option value="' + o[0] + '"' + (condicao && condicao.op === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '  <input type="' + tipoInput + '" data-cond-a placeholder="Valor" value="' + escapeHtml(condicao ? condicao.a : '') + '">' +
+      '  <input type="' + tipoInput + '" data-cond-b placeholder="e" value="' + escapeHtml(condicao && condicao.b ? condicao.b : '') + '"' + (condicao && condicao.op === 'entre' ? '' : ' hidden') + '>' +
+      '</div>' +
+      '<div class="excel-filtro__sep"></div>' +
+      '<input type="search" class="excel-filtro__busca" data-busca placeholder="Pesquisar" aria-label="Pesquisar valores">' +
+      '<div class="excel-filtro__lista">' +
+      '  <label class="excel-filtro__item excel-filtro__item--especial"><input type="checkbox" data-todos><span data-todos-rotulo>(Selecionar Tudo)</span></label>' +
+      valores.map(function (v) {
+        var rotulo = v === VAZIAS ? '(Vazias)' : v;
+        return '<label class="excel-filtro__item' + (v === VAZIAS ? ' excel-filtro__item--especial' : '') + '" title="' + escapeHtml(rotulo) + '">' +
+          '<input type="checkbox" data-valor="' + escapeHtml(v) + '"' + (marcado(v) ? ' checked' : '') + '><span>' + escapeHtml(rotulo) + '</span></label>';
+      }).join('') +
+      '</div>' +
+      '<label class="excel-filtro__adicionar" data-adicionar-wrap hidden><input type="checkbox" data-adicionar>Adicionar seleção atual ao filtro</label>' +
+      '<div class="excel-filtro__rodape"><button type="button" class="btn btn--primary btn--small" data-ok>OK</button><button type="button" class="btn btn--ghost btn--small" data-cancelar>Cancelar</button></div>';
+
+    var busca = excelFiltro.querySelector('[data-busca]');
+    var todos = excelFiltro.querySelector('[data-todos]');
+    var botaoOk = excelFiltro.querySelector('[data-ok]');
+    var painelCond = excelFiltro.querySelector('.excel-filtro__cond');
+    var condOp = excelFiltro.querySelector('[data-cond-op]');
+    var condA = excelFiltro.querySelector('[data-cond-a]');
+    var condB = excelFiltro.querySelector('[data-cond-b]');
+    function itensVisiveis() {
+      return Array.prototype.filter.call(excelFiltro.querySelectorAll('[data-valor]'), function (i) { return !i.closest('label').hidden; });
+    }
+    function usandoCondicao() { return !painelCond.hidden && condA.value.trim() !== ''; }
+    function sincronizar() {
+      var itens = itensVisiveis(), marcados = itens.filter(function (i) { return i.checked; }).length;
+      todos.checked = itens.length > 0 && marcados === itens.length;
+      todos.indeterminate = marcados > 0 && marcados < itens.length;
+      botaoOk.disabled = !usandoCondicao() && marcados === 0;
+    }
+    sincronizar();
+
+    todos.addEventListener('change', function () {
+      itensVisiveis().forEach(function (i) { i.checked = todos.checked; });
+      sincronizar();
+    });
+    excelFiltro.querySelectorAll('[data-valor]').forEach(function (i) { i.addEventListener('change', sincronizar); });
+    busca.addEventListener('input', function () {
+      // Como no Excel: pesquisar mostra só os resultados, todos marcados.
+      var termo = normalizarTexto(busca.value.trim());
+      excelFiltro.querySelectorAll('[data-valor]').forEach(function (i) {
+        var v = i.getAttribute('data-valor'), rotulo = v === VAZIAS ? '(vazias)' : normalizarTexto(v);
+        i.closest('label').hidden = termo !== '' && rotulo.indexOf(termo) === -1;
+        if (termo !== '') i.checked = !i.closest('label').hidden;
+        else i.checked = marcado(v);
+      });
+      excelFiltro.querySelector('[data-todos-rotulo]').textContent = termo ? '(Selecionar Todos os Resultados da Pesquisa)' : '(Selecionar Tudo)';
+      excelFiltro.querySelector('[data-adicionar-wrap]').hidden = !termo || !filtro || filtro.modo !== 'valores';
+      sincronizar();
+    });
+    excelFiltro.querySelector('[data-alternar-condicao]').addEventListener('click', function () {
+      painelCond.hidden = !painelCond.hidden;
+      this.setAttribute('aria-expanded', String(!painelCond.hidden));
+      this.textContent = TITULO_FILTROS[coluna.tipo] + ' ' + (painelCond.hidden ? '▸' : '▾');
+      posicionarExcelFiltro(botao);
+      if (!painelCond.hidden) condA.focus();
+      sincronizar();
+    });
+    condOp.addEventListener('change', function () { condB.hidden = condOp.value !== 'entre'; sincronizar(); });
+    [condA, condB].forEach(function (el) { el.addEventListener('input', sincronizar); });
+
+    excelFiltro.querySelectorAll('[data-ordenar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        ordenacaoColuna = { chave: chave, direcao: parseInt(b.getAttribute('data-ordenar'), 10) };
+        fecharExcelFiltro();
+        aplicarFiltrosBancoTalentos();
+      });
+    });
+    excelFiltro.querySelector('[data-limpar]').addEventListener('click', function () {
+      delete filtrosColuna[chave];
+      fecharExcelFiltro();
+      aplicarFiltrosBancoTalentos();
+    });
+    excelFiltro.querySelector('[data-cancelar]').addEventListener('click', fecharExcelFiltro);
+    botaoOk.addEventListener('click', function () {
+      if (usandoCondicao()) {
+        if (condOp.value === 'entre' && condB.value.trim() === '') { condB.focus(); return; }
+        filtrosColuna[chave] = { modo: 'condicao', op: condOp.value, a: condA.value.trim(), b: condB.value.trim() };
+      } else {
+        var pesquisando = busca.value.trim() !== '';
+        var adicionar = pesquisando && filtro && filtro.modo === 'valores' && excelFiltro.querySelector('[data-adicionar]').checked;
+        var permitidos = adicionar ? Object.assign({}, filtro.valores) : {};
+        var todosMarcados = true;
+        excelFiltro.querySelectorAll('[data-valor]').forEach(function (i) {
+          var v = i.getAttribute('data-valor'), conta = !pesquisando || !i.closest('label').hidden;
+          if (conta && i.checked) permitidos[v] = true;
+          if (!permitidos[v]) todosMarcados = false;
+        });
+        if (todosMarcados) delete filtrosColuna[chave];
+        else filtrosColuna[chave] = { modo: 'valores', valores: permitidos };
+      }
+      fecharExcelFiltro();
+      aplicarFiltrosBancoTalentos();
+    });
+    excelFiltro.classList.add('is-open');
+    posicionarExcelFiltro(botao);
+    busca.focus();
+  }
+
+  // Abaixo do botão da coluna; se não couber, sobe o necessário. Refeito ao
+  // abrir/fechar o painel de condição, que muda a altura do menu.
+  function posicionarExcelFiltro(botao) {
+    var rect = botao.getBoundingClientRect();
+    excelFiltro.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 296)) + 'px';
+    excelFiltro.style.top = (rect.bottom + 4) + 'px';
+    var altura = excelFiltro.getBoundingClientRect().height;
+    if (rect.bottom + 4 + altura > window.innerHeight - 8) excelFiltro.style.top = Math.max(8, window.innerHeight - altura - 8) + 'px';
+  }
+
+  document.getElementById('banco-talentos-wrap').addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-filtro-coluna]');
+    if (!botao) return;
+    evt.stopPropagation();
+    var chave = botao.getAttribute('data-filtro-coluna');
+    if (excelFiltroChave === chave) { fecharExcelFiltro(); return; }
+    fecharExcelFiltro();
+    abrirExcelFiltro(chave, botao);
+  });
+  document.addEventListener('mousedown', function (evt) {
+    if (excelFiltroChave && !excelFiltro.contains(evt.target) && !evt.target.closest('[data-filtro-coluna]')) fecharExcelFiltro();
+  });
+  document.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Escape' && excelFiltroChave) fecharExcelFiltro();
+  });
+  // Registrado uma única vez: o conteúdo do menu é recriado a cada abertura,
+  // mas o contêiner é o mesmo.
+  excelFiltro.addEventListener('keydown', function (evt) {
+    var botaoOk = excelFiltro.querySelector('[data-ok]');
+    if (evt.key === 'Enter' && botaoOk && !botaoOk.disabled && evt.target.tagName !== 'SELECT' && evt.target.tagName !== 'BUTTON') {
+      evt.preventDefault();
+      botaoOk.click();
+    }
+  });
+  window.addEventListener('resize', function () { if (excelFiltroChave) fecharExcelFiltro(); });
+  // Rolar a tabela não fecha o menu: ele acompanha o botão da coluna, e só
+  // fecha quando o botão sai da área visível da tabela.
+  document.getElementById('banco-talentos-wrap').addEventListener('scroll', function () {
+    if (!excelFiltroChave) return;
+    var botao = document.querySelector('[data-filtro-coluna="' + excelFiltroChave + '"]');
+    var area = this.getBoundingClientRect(), rect = botao.getBoundingClientRect();
+    if (rect.right < area.left || rect.left > area.right) { fecharExcelFiltro(); return; }
+    excelFiltro.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 296)) + 'px';
   });
 
   // Classe de cor por etapa — mesma linguagem visual das colunas do Kanban do
