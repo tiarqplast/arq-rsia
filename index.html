@@ -844,6 +844,12 @@
   .iaap-slider{width:100%;height:20px;margin:0;cursor:pointer;accent-color:var(--brand-700);}
   .iaap-slider:focus-visible{outline:2px solid rgba(11,82,148,.28);outline-offset:3px;border-radius:10px;}
   .iaap-slider-value{justify-self:end;min-width:50px;padding:4px 7px;border-radius:7px;background:var(--line-soft);color:var(--brand-700);font-size:.78rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;}
+  .iaap-slider-row--high .iaap-slider{accent-color:#16a34a;}
+  .iaap-slider-row--high .iaap-slider-value{color:#15803d;background:#dcfce7;}
+  .iaap-slider-row--medium .iaap-slider{accent-color:#eab308;}
+  .iaap-slider-row--medium .iaap-slider-value{color:#a16207;background:#fef9c3;}
+  .iaap-slider-row--low .iaap-slider{accent-color:#dc2626;}
+  .iaap-slider-row--low .iaap-slider-value{color:#b91c1c;background:#fee2e2;}
   .iaap-slider-divider{height:1px;background:var(--line-soft);margin:.15rem 0;}
   @media(max-width:720px){.iaap-config-grid{grid-template-columns:1fr 1fr;}}
   @media(max-width:620px){.iaap-slider-row{grid-template-columns:1fr 54px;gap:.35rem .65rem;}.iaap-slider{grid-column:1/-1;grid-row:2;}.iaap-slider-value{grid-column:2;grid-row:1;}}
@@ -3017,12 +3023,27 @@ Vale Transporte para Boituva</textarea>
   }
 
   function atualizarIndicadoresSlidersIaap() {
+    var camposPesos = CRITERIOS_PESOS_IAAP.map(function (criterio) {
+      return document.getElementById('vaga-peso-' + criterio);
+    });
+    var valoresPesos = camposPesos.map(function (campo) { return Number(campo.value) || 0; });
+    var maiorPeso = Math.max.apply(null, valoresPesos);
+    var menorPeso = Math.min.apply(null, valoresPesos);
+    function aplicarNivel(campo, nivel) {
+      var linha = campo.closest('.iaap-slider-row');
+      linha.classList.remove('iaap-slider-row--high', 'iaap-slider-row--medium', 'iaap-slider-row--low');
+      linha.classList.add('iaap-slider-row--' + nivel);
+    }
     CRITERIOS_PESOS_IAAP.forEach(function (criterio) {
       var campo = document.getElementById('vaga-peso-' + criterio);
       document.getElementById('vaga-peso-' + criterio + '-valor').textContent = formatarPercentualIaap(campo.value);
+      var valor = Number(campo.value) || 0;
+      aplicarNivel(campo, maiorPeso === menorPeso ? 'medium' : (valor === maiorPeso ? 'high' : (valor === menorPeso ? 'low' : 'medium')));
     });
     var notaMinima = document.getElementById('vaga-nota-minima-iaap');
     document.getElementById('vaga-nota-minima-iaap-valor').textContent = formatarPercentualIaap(notaMinima.value);
+    var nota = Number(notaMinima.value) || 0;
+    aplicarNivel(notaMinima, nota >= 80 ? 'high' : (nota >= 65 ? 'medium' : 'low'));
   }
 
   function redistribuirPesosIaap(criterioAlterado, novoValor) {
