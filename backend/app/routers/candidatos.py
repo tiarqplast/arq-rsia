@@ -620,40 +620,69 @@ def _listar_sugestoes_candidato(db: Session, candidato_id: int) -> list[dict]:
         .order_by(SugestaoVagaIAAP.pontuacao.desc(), SugestaoVagaIAAP.id.desc())
         .all()
     )
-    # Quando o candidato já foi candidatado à vaga e passou pela análise de
-    # aderência dedicada do Pipeline (mais precisa — compara o currículo só
-    # com os requisitos desta vaga, ao contrário da sugestão da importação,
-    # que compara com várias vagas abertas de uma vez), essa pontuação
-    # substitui a da sugestão para as duas telas não mostrarem percentuais de
-    # compatibilidade diferentes para o mesmo par candidato/vaga.
-    pontuacao_pipeline_por_vaga = {
-        candidatura.vaga_id: candidatura.analise_aderencia_pontuacao
+    # A análise dedicada do Pipeline é preferida quando está na versão atual.
+    # Se ela estiver antiga e a sugestão estiver atual, a sugestão prevalece
+    # integralmente. Isso evita misturar nota de uma rodada com critérios,
+    # elegibilidade e evidências de outra.
+    candidatura_por_vaga = {
+        candidatura.vaga_id: candidatura
         for candidatura in db.query(Candidatura).filter(Candidatura.candidato_id == candidato_id).all()
     }
     saida = []
     for sugestao, vaga in linhas:
-        pontuacao_pipeline = pontuacao_pipeline_por_vaga.get(vaga.id)
-        saida.append({
+        candidatura = candidatura_por_vaga.get(vaga.id)
+        tem_analise_pipeline = bool(
+            candidatura and candidatura.analise_aderencia_pontuacao is not None
+        )
+        pipeline_atual = bool(
+            tem_analise_pipeline
+            and candidatura.analise_aderencia_versao == vaga.avaliacao_iaap_versao
+        )
+        sugestao_atual = sugestao.avaliacao_versao == vaga.avaliacao_iaap_versao
+        usar_pipeline = pipeline_atual or (tem_analise_pipeline and not sugestao_atual)
+        item = {
             "id": sugestao.id,
             "vaga_id": vaga.id,
             "vaga_codigo": vaga.codigo,
             "vaga_titulo": vaga.titulo,
             "vaga_area": vaga.area,
             "vaga_status": vaga.status,
-            "pontuacao": pontuacao_pipeline if pontuacao_pipeline is not None else sugestao.pontuacao,
+            "pontuacao": sugestao.pontuacao,
             "criterios": json.loads(sugestao.criterios_pontuacoes) if sugestao.criterios_pontuacoes else None,
             "elegivel": sugestao.elegivel,
             "motivos_eliminacao": sugestao.motivos_eliminacao,
             "nota_minima": vaga.nota_minima_iaap,
-            "analise_desatualizada": bool(
-                sugestao.avaliacao_versao != vaga.avaliacao_iaap_versao
-            ),
+            "analise_desatualizada": not sugestao_atual,
             "justificativa": sugestao.justificativa,
             "pontos_fortes": sugestao.pontos_fortes,
             "pontos_atencao": sugestao.pontos_atencao,
             "status": sugestao.status,
-            "ja_inscrito": vaga.id in pontuacao_pipeline_por_vaga,
-        })
+            "ja_inscrito": candidatura is not None,
+        }
+        if usar_pipeline:
+            try:
+                detalhes_pipeline = json.loads(candidatura.analise_aderencia_texto or "{}")
+                if not isinstance(detalhes_pipeline, dict):
+                    detalhes_pipeline = {}
+            except (TypeError, ValueError, json.JSONDecodeError):
+                detalhes_pipeline = {}
+
+            def _lista_como_texto(valor):
+                if isinstance(valor, list):
+                    return "\n".join(str(parte).strip() for parte in valor if str(parte).strip())
+                return valor
+
+            item.update({
+                "pontuacao": candidatura.analise_aderencia_pontuacao,
+                "criterios": detalhes_pipeline.get("criterios"),
+                "elegivel": candidatura.analise_aderencia_veredito == "aderente",
+                "motivos_eliminacao": _lista_como_texto(detalhes_pipeline.get("motivos_eliminacao")),
+                "analise_desatualizada": not pipeline_atual,
+                "justificativa": detalhes_pipeline.get("resumo_pratico") or "Análise dedicada do Pipeline.",
+                "pontos_fortes": _lista_como_texto(detalhes_pipeline.get("pontos_fortes")),
+                "pontos_atencao": _lista_como_texto(detalhes_pipeline.get("pontos_atencao")),
+            })
+        saida.append(item)
     return saida
 
 

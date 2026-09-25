@@ -403,6 +403,8 @@ def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
         'ou contraria", "..."], '
         '"resumo_pratico": "parágrafo curto com a recomendação objetiva '
         'para o recrutador"}\n\n'
+        f"Área da vaga: {vaga.area or '(não informada)'}\n"
+        f"Localização da vaga: {vaga.localizacao or '(não informada)'}\n\n"
         f"Requisitos indispensáveis da vaga:\n{vaga.requisitos_indispensaveis or '(não informado)'}\n\n"
         f"Requisitos desejáveis da vaga:\n{vaga.requisitos_desejaveis or '(não informado)'}\n\n"
         f"Requisitos eliminatórios da vaga:\n{vaga.requisitos_eliminatorios or '(nenhum)'}\n\n"

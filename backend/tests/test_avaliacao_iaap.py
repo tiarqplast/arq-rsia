@@ -90,6 +90,29 @@ def test_alterar_regua_incrementa_versao(
     assert atualizada.avaliacao_iaap_versao == 2
 
 
+def test_alterar_titulo_ou_area_incrementa_versao(
+    db_session, criar_vaga, criar_recrutador
+):
+    vaga = criar_vaga(titulo="Título anterior", area="Área anterior", status="rascunho")
+    admin = criar_recrutador()
+
+    atualizar_vaga(vaga.id, VagaUpdate(titulo="Título novo"), db_session, admin)
+    assert vaga.avaliacao_iaap_versao == 2
+
+    atualizar_vaga(vaga.id, VagaUpdate(area="Área nova"), db_session, admin)
+    assert vaga.avaliacao_iaap_versao == 3
+
+
+def test_prompt_pipeline_informa_area_e_localizacao_da_vaga(criar_vaga):
+    from app.routers.candidaturas import _montar_prompt_aderencia
+
+    vaga = criar_vaga(area="Produção", localizacao="Boituva - SP")
+    prompt = _montar_prompt_aderencia(vaga, "Currículo de teste")
+
+    assert "Área da vaga: Produção" in prompt
+    assert "Localização da vaga: Boituva - SP" in prompt
+
+
 def test_triagem_persiste_snapshot_e_historico(
     db_session, criar_candidato, criar_vaga, monkeypatch
 ):

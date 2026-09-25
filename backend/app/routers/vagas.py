@@ -46,7 +46,7 @@ _CAMPOS_REGUA_IAAP = {
     "nota_minima_iaap", "requisitos_eliminatorios",
 }
 _CAMPOS_AVALIACAO_IAAP = _CAMPOS_REGUA_IAAP | {
-    "descricao", "requisitos_indispensaveis", "requisitos_desejaveis",
+    "titulo", "area", "descricao", "requisitos_indispensaveis", "requisitos_desejaveis",
     "localizacao", "horario_trabalho",
 }
 

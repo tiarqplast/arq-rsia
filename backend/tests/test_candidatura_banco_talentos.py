@@ -388,3 +388,56 @@ def test_adicionar_sugestoes_exige_edicao_no_pipeline(
     )
 
     assert resposta.status_code == 403
+
+
+def test_sugestoes_usam_uma_unica_origem_na_versao_mais_atual(
+    db_session, criar_candidato, criar_vaga, criar_candidatura
+):
+    import json
+
+    from app.models import SugestaoVagaIAAP
+    from app.routers.candidatos import _listar_sugestoes_candidato
+
+    vaga = criar_vaga(avaliacao_iaap_versao=2)
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, vaga)
+    candidatura.analise_aderencia_texto = json.dumps({
+        "criterios": {"indispensaveis": 40},
+        "pontos_fortes": ["Evidência antiga"],
+        "pontos_atencao": ["Atenção antiga"],
+        "resumo_pratico": "Pipeline antigo",
+    })
+    candidatura.analise_aderencia_pontuacao = 40
+    candidatura.analise_aderencia_veredito = "parcial"
+    candidatura.analise_aderencia_versao = 1
+    db_session.add(SugestaoVagaIAAP(
+        candidato_id=candidato.id, vaga_id=vaga.id, pontuacao=90,
+        justificativa="Sugestão atual", pontos_fortes="Evidência atual",
+        pontos_atencao="Atenção atual",
+        criterios_pontuacoes=json.dumps({"indispensaveis": 90}),
+        avaliacao_versao=2, elegivel=True,
+    ))
+    db_session.commit()
+
+    sugestao_atual = _listar_sugestoes_candidato(db_session, candidato.id)[0]
+    assert sugestao_atual["pontuacao"] == 90
+    assert sugestao_atual["criterios"] == {"indispensaveis": 90}
+    assert sugestao_atual["justificativa"] == "Sugestão atual"
+    assert sugestao_atual["analise_desatualizada"] is False
+
+    candidatura.analise_aderencia_versao = 2
+    candidatura.analise_aderencia_texto = json.dumps({
+        "criterios": {"indispensaveis": 40},
+        "pontos_fortes": ["Evidência do Pipeline"],
+        "pontos_atencao": ["Atenção do Pipeline"],
+        "resumo_pratico": "Pipeline atual",
+    })
+    db_session.commit()
+
+    pipeline_atual = _listar_sugestoes_candidato(db_session, candidato.id)[0]
+    assert pipeline_atual["pontuacao"] == 40
+    assert pipeline_atual["criterios"] == {"indispensaveis": 40}
+    assert pipeline_atual["justificativa"] == "Pipeline atual"
+    assert pipeline_atual["pontos_fortes"] == "Evidência do Pipeline"
+    assert pipeline_atual["elegivel"] is False
+    assert pipeline_atual["analise_desatualizada"] is False
