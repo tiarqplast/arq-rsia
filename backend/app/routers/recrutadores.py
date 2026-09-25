@@ -14,7 +14,7 @@ from ..security import get_admin_atual, hash_senha
 router = APIRouter(prefix="/api/recrutadores", tags=["recrutadores"])
 perfis_router = APIRouter(prefix="/api/recrutadores/perfis-acesso", tags=["perfis-acesso"])
 
-TELAS_PERMISSOES = {"dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos"}
+TELAS_PERMISSOES = {"dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas"}
 NIVEIS_PERMISSAO = {"nenhum", "visualizar", "editar"}
 
 
@@ -34,6 +34,12 @@ def _validar_permissoes(permissoes: dict) -> dict:
             raise HTTPException(status_code=400, detail="Permissões inválidas")
         resultado[tela] = nivel
     return resultado
+
+
+def _aplicar_permissoes_minimas(codigo: str, permissoes: dict) -> dict:
+    if codigo == "recrutador" and permissoes.get("agenda_entrevistas") == "nenhum":
+        permissoes["agenda_entrevistas"] = "visualizar"
+    return permissoes
 
 
 def _codigo_perfil(nome: str) -> str:
@@ -146,7 +152,8 @@ def criar_perfil_acesso(payload: PerfilAcessoCreate, db: Session = Depends(get_d
         raise HTTPException(status_code=400, detail="Informe um nome de perfil válido")
     if db.query(PerfilAcesso).filter((PerfilAcesso.codigo == codigo) | (PerfilAcesso.nome == nome)).first():
         raise HTTPException(status_code=409, detail="Já existe um perfil com esse nome")
-    perfil = PerfilAcesso(codigo=codigo, nome=nome, permissoes=json.dumps(_validar_permissoes(payload.permissoes)))
+    permissoes = _aplicar_permissoes_minimas(codigo, _validar_permissoes(payload.permissoes))
+    perfil = PerfilAcesso(codigo=codigo, nome=nome, permissoes=json.dumps(permissoes))
     db.add(perfil)
     db.commit()
     db.refresh(perfil)
@@ -168,7 +175,8 @@ def atualizar_perfil_acesso(perfil_id: int, payload: PerfilAcessoUpdate, db: Ses
             raise HTTPException(status_code=409, detail="Já existe um perfil com esse nome")
         perfil.nome = nome
     if payload.permissoes is not None:
-        perfil.permissoes = json.dumps(_validar_permissoes(payload.permissoes))
+        permissoes = _aplicar_permissoes_minimas(perfil.codigo, _validar_permissoes(payload.permissoes))
+        perfil.permissoes = json.dumps(permissoes)
     db.commit()
     db.refresh(perfil)
     return _serializar_perfil(perfil)

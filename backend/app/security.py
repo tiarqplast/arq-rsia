@@ -113,13 +113,19 @@ def permissoes_recrutador(db: Session, recrutador: Recrutador) -> dict:
     if recrutador.perfil == "admin":
         return {tela: "editar" for tela in TELAS_ACESSO}
     perfil = db.query(PerfilAcesso).filter(PerfilAcesso.codigo == recrutador.perfil).first()
-    if not perfil:
-        return {tela: "nenhum" for tela in TELAS_ACESSO}
-    try:
-        salvo = json.loads(perfil.permissoes)
-    except (TypeError, json.JSONDecodeError):
+    if perfil:
+        try:
+            salvo = json.loads(perfil.permissoes)
+        except (TypeError, json.JSONDecodeError):
+            salvo = {}
+    else:
         salvo = {}
-    return {tela: salvo.get(tela, "nenhum") for tela in TELAS_ACESSO}
+    resultado = {tela: salvo.get(tela, "nenhum") for tela in TELAS_ACESSO}
+    # O perfil institucional de recrutador sempre pode consultar a agenda;
+    # alterações continuam exigindo explicitamente o nível "editar".
+    if recrutador.perfil == "recrutador" and resultado["agenda_entrevistas"] == "nenhum":
+        resultado["agenda_entrevistas"] = "visualizar"
+    return resultado
 
 
 def exigir_permissao(tela: str, editar: bool = False):

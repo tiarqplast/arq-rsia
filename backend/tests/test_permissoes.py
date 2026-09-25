@@ -1,6 +1,8 @@
 """Permissões de Ver/Editar e bloqueio de acesso direto à API (item 7,
 primeiro tópico da PENDENCIAS_TECNICAS.md)."""
 
+from app.models import PerfilAcesso
+
 
 def test_sem_token_retorna_401(client):
     resposta = client.get("/api/candidatos")
@@ -80,3 +82,18 @@ def test_gerar_descricao_ia_exige_permissao_de_editar_perfis_vaga(client, criar_
     # exigir_permissao roda antes do corpo do endpoint — não precisa mockar
     # o Ollama para confirmar que a permissão insuficiente barra a chamada.
     assert resposta.status_code == 403
+
+
+def test_admin_pode_configurar_permissao_da_agenda(client, db_session, criar_recrutador, token_recrutador):
+    perfil = PerfilAcesso(codigo="supervisor", nome="Supervisor", permissoes="{}")
+    db_session.add(perfil)
+    db_session.commit()
+
+    resposta = client.put(
+        f"/api/recrutadores/perfis-acesso/{perfil.id}",
+        json={"permissoes": {"agenda_entrevistas": "visualizar"}},
+        headers=token_recrutador(criar_recrutador()),
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["permissoes"]["agenda_entrevistas"] == "visualizar"

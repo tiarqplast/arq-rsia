@@ -2430,6 +2430,7 @@ Vale Transporte para Boituva</textarea>
     var editaVagas = podeEditarTela('vagas');
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-vaga'), !editaVagas);
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-rascunho'), !editaVagas);
+    document.getElementById('btn-nova-entrevista-extra').hidden = !podeEditarTela('agenda_entrevistas');
 
     var editaPerfisVaga = podeEditarTela('perfis_vaga');
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-perfil'), !editaPerfisVaga);
@@ -4988,6 +4989,7 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarAgendaMes() {
     var ano = agendaCalReferencia.getFullYear(), mes = agendaCalReferencia.getMonth();
+    var podeEditarAgenda = podeEditarTela('agenda_entrevistas');
     document.getElementById('agenda-cal-titulo').textContent = MESES_NOME[mes] + ' de ' + ano;
 
     var inicioGrade = agendaInicioSemana(new Date(ano, mes, 1));
@@ -5021,7 +5023,7 @@ Vale Transporte para Boituva</textarea>
       var ehPassado = chave < agendaFormatarISO(hoje);
       var eventosDoDia = eventosPorDia[chave] || [];
       var eventosHtml = eventosDoDia.slice(0, LIMITE_EVENTOS_DIA).map(function (e) {
-        return '<button type="button" class="agenda-cal__evento agenda-evento--' + e.status + '" draggable="true" data-entrevista-evento="' + e.id + '" aria-label="' +
+        return '<button type="button" class="agenda-cal__evento agenda-evento--' + e.status + '" draggable="' + (podeEditarAgenda ? 'true' : 'false') + '" data-entrevista-evento="' + e.id + '" aria-label="' +
           escapeHtml(formatarDataHoraEntrevista(e.data_hora) + ' — ' + (e.candidato_nome || '')) + '">' +
           escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') + '</button>';
       }).join('');
@@ -5041,17 +5043,19 @@ Vale Transporte para Boituva</textarea>
           agendaIrParaSemanaDe(dia.getAttribute('data-agenda-dia'));
           return;
         }
-        if (dia.classList.contains('is-passado')) return;
+        if (!podeEditarAgenda || dia.classList.contains('is-passado')) return;
         abrirNovaEntrevistaExtra(dia.getAttribute('data-agenda-dia'), '');
       });
-      dia.addEventListener('dragover', function (evt) { evt.preventDefault(); dia.classList.add('is-dragover'); });
-      dia.addEventListener('dragleave', function () { dia.classList.remove('is-dragover'); });
-      dia.addEventListener('drop', function (evt) {
-        evt.preventDefault();
-        dia.classList.remove('is-dragover');
-        var entrevistaId = evt.dataTransfer.getData('text/plain');
-        moverEntrevistaParaData(entrevistaId, dia.getAttribute('data-agenda-dia'));
-      });
+      if (podeEditarAgenda) {
+        dia.addEventListener('dragover', function (evt) { evt.preventDefault(); dia.classList.add('is-dragover'); });
+        dia.addEventListener('dragleave', function () { dia.classList.remove('is-dragover'); });
+        dia.addEventListener('drop', function (evt) {
+          evt.preventDefault();
+          dia.classList.remove('is-dragover');
+          var entrevistaId = evt.dataTransfer.getData('text/plain');
+          moverEntrevistaParaData(entrevistaId, dia.getAttribute('data-agenda-dia'));
+        });
+      }
     });
     agendaWireEventos(container);
 
@@ -5071,6 +5075,7 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarAgendaSemana() {
     var inicio = agendaInicioSemana(agendaCalReferencia);
+    var podeEditarAgenda = podeEditarTela('agenda_entrevistas');
     var hoje = new Date();
     var dias = [];
     for (var i = 0; i < 7; i++) { var d = new Date(inicio); d.setDate(d.getDate() + i); dias.push(d); }
@@ -5108,7 +5113,7 @@ Vale Transporte para Boituva</textarea>
         var minutosDoInicio = (d2.getHours() - AGENDA_HORA_INICIO) * 60 + d2.getMinutes();
         var top = Math.max(0, (minutosDoInicio / 30) * 24);
         var altura = Math.max(20, (DURACAO_PADRAO_MIN / 30) * 24 - 2);
-        return '<button type="button" class="agenda-cal__semana-evento agenda-evento--' + e.status + '" draggable="true" data-entrevista-evento="' + e.id + '" style="top:' + top + 'px;height:' + altura + 'px;" aria-label="' +
+        return '<button type="button" class="agenda-cal__semana-evento agenda-evento--' + e.status + '" draggable="' + (podeEditarAgenda ? 'true' : 'false') + '" data-entrevista-evento="' + e.id + '" style="top:' + top + 'px;height:' + altura + 'px;" aria-label="' +
           escapeHtml(formatarDataHoraEntrevista(e.data_hora) + ' — ' + (e.candidato_nome || '')) + '">' +
           escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') + '</button>';
       }).join('');
@@ -5122,22 +5127,24 @@ Vale Transporte para Boituva</textarea>
 
     container.querySelectorAll('.agenda-cal__semana-slot').forEach(function (slot) {
       slot.addEventListener('click', function () {
-        if (slot.classList.contains('is-passado')) return;
+        if (!podeEditarAgenda || slot.classList.contains('is-passado')) return;
         abrirNovaEntrevistaExtra(slot.getAttribute('data-agenda-slot-dia'), slot.getAttribute('data-agenda-slot-hora'));
       });
-      slot.addEventListener('dragover', function (evt) {
-        if (slot.classList.contains('is-passado')) return;
-        evt.preventDefault();
-        slot.classList.add('is-dragover');
-      });
-      slot.addEventListener('dragleave', function () { slot.classList.remove('is-dragover'); });
-      slot.addEventListener('drop', function (evt) {
-        if (slot.classList.contains('is-passado')) return;
-        evt.preventDefault();
-        slot.classList.remove('is-dragover');
-        var entrevistaId = evt.dataTransfer.getData('text/plain');
-        reagendarEntrevista(entrevistaId, slot.getAttribute('data-agenda-slot-dia') + 'T' + slot.getAttribute('data-agenda-slot-hora') + ':00');
-      });
+      if (podeEditarAgenda) {
+        slot.addEventListener('dragover', function (evt) {
+          if (slot.classList.contains('is-passado')) return;
+          evt.preventDefault();
+          slot.classList.add('is-dragover');
+        });
+        slot.addEventListener('dragleave', function () { slot.classList.remove('is-dragover'); });
+        slot.addEventListener('drop', function (evt) {
+          if (slot.classList.contains('is-passado')) return;
+          evt.preventDefault();
+          slot.classList.remove('is-dragover');
+          var entrevistaId = evt.dataTransfer.getData('text/plain');
+          reagendarEntrevista(entrevistaId, slot.getAttribute('data-agenda-slot-dia') + 'T' + slot.getAttribute('data-agenda-slot-hora') + ':00');
+        });
+      }
     });
     agendaWireEventos(container);
   }
@@ -5151,14 +5158,16 @@ Vale Transporte para Boituva</textarea>
         agendaEsconderTooltip();
         abrirDetalheEntrevista(btn.getAttribute('data-entrevista-evento'));
       });
-      btn.addEventListener('dragstart', function (evt) {
-        evt.stopPropagation();
-        agendaEsconderTooltip();
-        evt.dataTransfer.setData('text/plain', btn.getAttribute('data-entrevista-evento'));
-        evt.dataTransfer.effectAllowed = 'move';
-        btn.classList.add('is-dragging');
-      });
-      btn.addEventListener('dragend', function () { btn.classList.remove('is-dragging'); });
+      if (podeEditarTela('agenda_entrevistas')) {
+        btn.addEventListener('dragstart', function (evt) {
+          evt.stopPropagation();
+          agendaEsconderTooltip();
+          evt.dataTransfer.setData('text/plain', btn.getAttribute('data-entrevista-evento'));
+          evt.dataTransfer.effectAllowed = 'move';
+          btn.classList.add('is-dragging');
+        });
+        btn.addEventListener('dragend', function () { btn.classList.remove('is-dragging'); });
+      }
       btn.addEventListener('mouseenter', function (evt) {
         var entrevista = agendaEntrevistasCache.find(function (e) { return String(e.id) === btn.getAttribute('data-entrevista-evento'); });
         if (entrevista) agendaMostrarTooltip(evt, entrevista);
@@ -5180,6 +5189,7 @@ Vale Transporte para Boituva</textarea>
   }
 
   function reagendarEntrevista(entrevistaId, novaDataHoraISO) {
+    if (!podeEditarTela('agenda_entrevistas')) return;
     apiFetch('/entrevistas/' + entrevistaId, { method: 'PUT', body: JSON.stringify({ data_hora: novaDataHoraISO }) })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao reagendar a entrevista'); });
@@ -5189,6 +5199,7 @@ Vale Transporte para Boituva</textarea>
   }
 
   function atualizarStatusEntrevista(entrevistaId, status, opcoes) {
+    if (!podeEditarTela('agenda_entrevistas')) return;
     opcoes = opcoes || {};
     var payload = { status: status, avancar_pipeline: !!opcoes.avancarPipeline };
     if (opcoes.reprovar) payload.reprovar = true;
@@ -5232,6 +5243,13 @@ Vale Transporte para Boituva</textarea>
     resultadoWrap.hidden = true;
     campoAnotacoes.value = '';
     reagendarErro.hidden = true;
+
+    if (!podeEditarTela('agenda_entrevistas')) {
+      reagendarWrap.hidden = true;
+      acoesEl.innerHTML = '';
+      entrevistaDetalheDialog.showModal();
+      return;
+    }
 
     if (e.status !== 'agendada') {
       reagendarWrap.hidden = true;
@@ -5316,6 +5334,7 @@ Vale Transporte para Boituva</textarea>
   var novaEntrevistaExtraErro = document.getElementById('nova-entrevista-extra-erro');
 
   function abrirNovaEntrevistaExtra(dataPreenchida, horaPreenchida) {
+    if (!podeEditarTela('agenda_entrevistas')) return;
     document.getElementById('nova-entrevista-data').value = dataPreenchida || '';
     document.getElementById('nova-entrevista-data').min = dataDeHojeISO();
     document.getElementById('nova-entrevista-hora').value = horaPreenchida || '';

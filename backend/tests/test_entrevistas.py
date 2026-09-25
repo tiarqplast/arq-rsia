@@ -323,3 +323,24 @@ def test_permissao_agenda_entrevistas_visualizar_permite_listar(client, criar_re
     resposta = client.get("/api/entrevistas", headers=token_recrutador(recrutador))
 
     assert resposta.status_code == 200
+
+
+def test_perfil_recrutador_visualiza_agenda_mas_nao_edita(
+    client, criar_recrutador, criar_perfil_acesso, token_recrutador, data_futura_iso
+):
+    criar_perfil_acesso("recrutador", pipeline="editar")
+    recrutador = criar_recrutador(perfil="recrutador")
+    headers = token_recrutador(recrutador)
+
+    assert client.get("/api/entrevistas", headers=headers).status_code == 200
+    resposta_edicao = client.post(
+        "/api/entrevistas",
+        json={
+            "candidatura_id": 999,
+            "data_hora": data_futura_iso(),
+            "entrevistador": "Maria",
+            "modalidade": "presencial",
+        },
+        headers=headers,
+    )
+    assert resposta_edicao.status_code == 403

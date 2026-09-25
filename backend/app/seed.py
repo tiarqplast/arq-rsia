@@ -92,6 +92,22 @@ def seed_perfil_admin_if_empty(db: Session):
     db.commit()
 
 
+def garantir_agenda_recrutador(db: Session):
+    """Atualiza perfis existentes sem exigir migração manual do banco."""
+    perfil = db.query(PerfilAcesso).filter(PerfilAcesso.codigo == "recrutador").first()
+    if not perfil:
+        return
+    try:
+        permissoes = json.loads(perfil.permissoes)
+    except (TypeError, json.JSONDecodeError):
+        permissoes = {}
+    if permissoes.get("agenda_entrevistas") in {"visualizar", "editar"}:
+        return
+    permissoes["agenda_entrevistas"] = "visualizar"
+    perfil.permissoes = json.dumps(permissoes)
+    db.commit()
+
+
 def seed_recrutador_if_empty(db: Session):
     if db.query(Recrutador).count() > 0:
         return
