@@ -237,8 +237,12 @@ def mock_ollama(monkeypatch):
     import app.routers.candidaturas as candidaturas_router
 
     texto_resposta = {"valor": json.dumps({
-        "veredito": "aderente",
-        "pontuacao": 87,
+        "criterios": {
+            "indispensaveis": 90, "desejaveis": 80, "formacao": 85,
+            "experiencia": 90, "localizacao": 80,
+        },
+        "eliminatorios_atendidos": True,
+        "motivos_eliminacao": [],
         "pontos_fortes": ["Currículo compatível com a vaga."],
         "pontos_atencao": [],
         "resumo_pratico": "Currículo compatível com a vaga.",

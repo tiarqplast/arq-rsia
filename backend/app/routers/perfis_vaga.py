@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..avaliacao_iaap import validar_configuracao_avaliacao
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
 from ..models import PerfilVaga, Recrutador
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
@@ -102,7 +103,9 @@ def criar_perfil_vaga(
 ):
     if db.query(PerfilVaga).filter(PerfilVaga.titulo == payload.titulo).first():
         raise HTTPException(status_code=409, detail="Já existe um perfil de vaga com esse título")
-    perfil = PerfilVaga(**payload.dict())
+    dados = payload.dict()
+    validar_configuracao_avaliacao(dados)
+    perfil = PerfilVaga(**dados)
     db.add(perfil)
     db.commit()
     db.refresh(perfil)
@@ -121,6 +124,7 @@ def atualizar_perfil_vaga(
         raise HTTPException(status_code=404, detail="Perfil de vaga não encontrado")
 
     dados = payload.dict(exclude_unset=True)
+    validar_configuracao_avaliacao(dados, perfil)
     novo_titulo = dados.get("titulo")
     if novo_titulo and novo_titulo != perfil.titulo:
         if db.query(PerfilVaga).filter(PerfilVaga.titulo == novo_titulo).first():
