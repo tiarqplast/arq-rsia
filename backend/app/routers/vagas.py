@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..auditoria import registrar_auditoria
+from ..avaliacao_iaap import CRITERIOS_IAAP, validar_configuracao_avaliacao
 from ..models import Candidato, CandidaturaHistorico, PerfilVaga, STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
 from ..schemas import ReaproveitamentoResultadoOut, ReaproveitarCandidaturasInput, VagaBase, VagaCreate, VagaOut, VagaUpdate
 from ..security import exigir_permissao, get_recrutador_atual, get_recrutador_opcional, permissoes_recrutador
@@ -37,6 +38,24 @@ def _validar_vaga(dados: dict, vaga_atual: Optional[Vaga] = None):
     smin, smax = dados.get("salario_minimo"), dados.get("salario_maximo")
     if smin is not None and smax is not None and smax < smin:
         raise HTTPException(status_code=400, detail="Salário máximo deve ser maior ou igual ao salário mínimo")
+    validar_configuracao_avaliacao(dados, vaga_atual)
+
+
+_CAMPOS_REGUA_IAAP = {
+    *(f"peso_{criterio}" for criterio in CRITERIOS_IAAP),
+    "nota_minima_iaap", "requisitos_eliminatorios",
+}
+_CAMPOS_AVALIACAO_IAAP = _CAMPOS_REGUA_IAAP | {
+    "descricao", "requisitos_indispensaveis", "requisitos_desejaveis",
+    "localizacao", "horario_trabalho",
+}
+
+
+def _herdar_avaliacao_do_perfil(dados: dict, perfil: Optional[PerfilVaga]) -> None:
+    if not perfil or dados.get("pesos_iaap_personalizados"):
+        return
+    for campo in _CAMPOS_REGUA_IAAP:
+        dados[campo] = getattr(perfil, campo)
 
 
 def _contagem_candidatos_por_vaga(db: Session, vaga_ids: list[int]) -> dict[int, int]:
@@ -180,8 +199,10 @@ def criar_vaga(
     recrutador: Recrutador = Depends(exigir_permissao("vagas", editar=True)),
 ):
     dados = payload.dict()
-    if dados.get("perfil_vaga_id") and not db.get(PerfilVaga, dados["perfil_vaga_id"]):
+    perfil = db.get(PerfilVaga, dados["perfil_vaga_id"]) if dados.get("perfil_vaga_id") else None
+    if dados.get("perfil_vaga_id") and not perfil:
         raise HTTPException(status_code=400, detail="Perfil de vaga não encontrado")
+    _herdar_avaliacao_do_perfil(dados, perfil)
     _validar_vaga(dados)
     vaga = Vaga(**dados)
     if vaga.status == STATUS_PUBLICO_PADRAO:
@@ -295,14 +316,25 @@ def atualizar_vaga(
         raise HTTPException(status_code=400, detail="Vagas encerradas não podem ser alteradas.")
 
     dados = payload.dict(exclude_unset=True)
-    if dados.get("perfil_vaga_id") and not db.get(PerfilVaga, dados["perfil_vaga_id"]):
+    perfil_id = dados.get("perfil_vaga_id", vaga.perfil_vaga_id)
+    perfil = db.get(PerfilVaga, perfil_id) if perfil_id else None
+    if perfil_id and not perfil:
         raise HTTPException(status_code=400, detail="Perfil de vaga não encontrado")
+    deve_herdar = not dados.get("pesos_iaap_personalizados", vaga.pesos_iaap_personalizados)
+    if deve_herdar and ("perfil_vaga_id" in dados or "pesos_iaap_personalizados" in dados):
+        _herdar_avaliacao_do_perfil(dados, perfil)
     smin = dados.get("salario_minimo", vaga.salario_minimo)
     smax = dados.get("salario_maximo", vaga.salario_maximo)
     _validar_vaga({**dados, "salario_minimo": smin, "salario_maximo": smax}, vaga_atual=vaga)
 
+    configuracao_mudou = any(
+        campo in dados and dados[campo] != getattr(vaga, campo)
+        for campo in _CAMPOS_AVALIACAO_IAAP
+    )
     for field, value in dados.items():
         setattr(vaga, field, value)
+    if configuracao_mudou:
+        vaga.avaliacao_iaap_versao = (vaga.avaliacao_iaap_versao or 1) + 1
     if vaga.status == STATUS_PUBLICO_PADRAO and vaga.publicado_em is None:
         vaga.publicado_em = datetime.utcnow()
     vaga.atualizado_em = datetime.utcnow()

@@ -342,6 +342,7 @@ def test_adicionar_sugestoes_cria_candidaturas_em_inscritos(
         db_session.add(SugestaoVagaIAAP(
             candidato_id=candidato.id, vaga_id=vaga.id, pontuacao=nota,
             justificativa="Perfil compatível", status="pendente",
+            avaliacao_versao=vaga.avaliacao_iaap_versao, elegivel=True,
         ))
     db_session.commit()
     admin = criar_recrutador(nome="Maria RH")

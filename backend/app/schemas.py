@@ -25,6 +25,14 @@ class VagaBase(BaseModel):
     descricao: str
     requisitos_indispensaveis: str = ""
     requisitos_desejaveis: Optional[str] = None
+    peso_indispensaveis: float = 40
+    peso_desejaveis: float = 20
+    peso_formacao: float = 15
+    peso_experiencia: float = 15
+    peso_localizacao: float = 10
+    nota_minima_iaap: int = 55
+    pesos_iaap_personalizados: bool = False
+    requisitos_eliminatorios: Optional[str] = None
     # Lista de benefícios como string separada por vírgula (ex.: "Vale transporte,Vale alimentação").
     beneficios: Optional[str] = None
 
@@ -53,6 +61,14 @@ class VagaUpdate(BaseModel):
     descricao: Optional[str] = None
     requisitos_indispensaveis: Optional[str] = None
     requisitos_desejaveis: Optional[str] = None
+    peso_indispensaveis: Optional[float] = None
+    peso_desejaveis: Optional[float] = None
+    peso_formacao: Optional[float] = None
+    peso_experiencia: Optional[float] = None
+    peso_localizacao: Optional[float] = None
+    nota_minima_iaap: Optional[int] = None
+    pesos_iaap_personalizados: Optional[bool] = None
+    requisitos_eliminatorios: Optional[str] = None
     beneficios: Optional[str] = None
     status: Optional[str] = None
 
@@ -71,6 +87,7 @@ class VagaOut(VagaBase):
     candidatos_reaproveitaveis: list[dict] = []
     quantidade_preenchida: int = 0
     quantidade_disponivel: int = 0
+    avaliacao_iaap_versao: int = 1
 
     class Config:
         from_attributes = True
@@ -101,6 +118,13 @@ class PerfilVagaBase(BaseModel):
     descricao: str
     requisitos_indispensaveis: Optional[str] = ""
     requisitos_desejaveis: Optional[str] = None
+    peso_indispensaveis: float = 40
+    peso_desejaveis: float = 20
+    peso_formacao: float = 15
+    peso_experiencia: float = 15
+    peso_localizacao: float = 10
+    nota_minima_iaap: int = 55
+    requisitos_eliminatorios: Optional[str] = None
 
 
 class PerfilVagaCreate(PerfilVagaBase):
@@ -113,6 +137,13 @@ class PerfilVagaUpdate(BaseModel):
     descricao: Optional[str] = None
     requisitos_indispensaveis: Optional[str] = None
     requisitos_desejaveis: Optional[str] = None
+    peso_indispensaveis: Optional[float] = None
+    peso_desejaveis: Optional[float] = None
+    peso_formacao: Optional[float] = None
+    peso_experiencia: Optional[float] = None
+    peso_localizacao: Optional[float] = None
+    nota_minima_iaap: Optional[int] = None
+    requisitos_eliminatorios: Optional[str] = None
 
 
 class PerfilVagaOut(PerfilVagaBase):
@@ -234,19 +265,6 @@ class SugestoesVagasAdicionarInput(BaseModel):
     vaga_ids: list[int]
 
 
-class PesosAvaliacaoIAAPInput(BaseModel):
-    # Pesos (%) que orientam a IAAP ao pontuar a compatibilidade candidato x
-    # vaga na sugestão pós-importação. Os padrões refletem o comportamento
-    # anterior do prompt ("dê maior peso aos requisitos indispensáveis").
-    # Ajustados manualmente pelo recrutador no modal de importação — não são
-    # validados para somar exatamente 100 aqui; o front já garante isso.
-    indispensaveis: float = 40
-    desejaveis: float = 20
-    formacao: float = 15
-    experiencia: float = 15
-    localizacao: float = 10
-
-
 class CandidaturaHistoricoOut(BaseModel):
     status: str
     alterado_em: datetime
@@ -266,6 +284,7 @@ class ProcessoSeletivoOut(BaseModel):
     historico: list[CandidaturaHistoricoOut] = []
     analise_aderencia_veredito: Optional[str] = None
     analise_aderencia_pontuacao: Optional[int] = None
+    analise_aderencia_desatualizada: bool = False
     # Estado persistido do trabalho IAAP ativo, quando existir.
     analise_iaap_status: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
@@ -338,6 +357,7 @@ class CandidaturaOut(BaseModel):
     candidato_passagem_empresa_trecho: Optional[str] = None
     analise_aderencia_veredito: Optional[str] = None
     analise_aderencia_pontuacao: Optional[int] = None
+    analise_aderencia_desatualizada: bool = False
     # Estado do trabalho IAAP ainda em execução. A listagem do Pipeline
     # preenche este campo para que o indicador sobreviva a recargas da tela.
     analise_iaap_status: Optional[str] = None

@@ -834,13 +834,11 @@
   .import-review-grid .field--full{grid-column:1/-1;}
   .import-origin-check{display:flex;align-items:flex-start;gap:.55rem;font-size:.8rem;line-height:1.4;color:var(--ink-700);margin:.25rem 0 1rem;}
   .import-origin-check input{width:auto;margin-top:.15rem;accent-color:var(--brand-700);}
-  .pesos-iaap-lista{display:flex;flex-direction:column;gap:1rem;}
-  .pesos-iaap-item{display:flex;flex-direction:column;gap:.35rem;}
-  .pesos-iaap-item__topo{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;}
-  .pesos-iaap-item__nome{font-size:.85rem;font-weight:600;color:var(--ink-800);}
-  .pesos-iaap-item__pct{font-size:.85rem;font-weight:700;color:var(--brand-700);font-variant-numeric:tabular-nums;}
-  .pesos-iaap-item input[type="range"]{width:100%;accent-color:var(--brand-700);}
-  .pesos-iaap-soma{font-size:.75rem;color:var(--ink-500);text-align:right;margin-top:-.3rem;}
+  .iaap-config-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;}
+  .iaap-config-grid .vf-field,.iaap-config-grid .field{min-width:0;}
+  .iaap-config-summary{display:flex;justify-content:space-between;gap:1rem;align-items:center;margin-top:.5rem;font-size:.8rem;color:var(--ink-500);}
+  .iaap-config-summary.is-invalid{color:var(--danger-600,#b42318);font-weight:700;}
+  @media(max-width:720px){.iaap-config-grid{grid-template-columns:1fr 1fr;}}
   .suggestions-panel{padding:1.35rem;min-height:0;overflow-y:auto;}
   .suggestions-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem;padding-bottom:.85rem;border-bottom:1px solid var(--line-soft);}
   .suggestions-head h2{font-size:1.05rem;margin-bottom:.25rem;}
@@ -1356,6 +1354,32 @@
               </div>
             </section>
 
+            <section class="card vf-card">
+              <div class="vf-card-header">
+                <span class="vf-step" aria-hidden="true">IA</span>
+                <div>
+                  <h2 class="vf-card-title">Compatibilidade IAAP</h2>
+                  <p class="vf-card-subtitle">Régua usada exclusivamente para avaliar candidatos desta vaga.</p>
+                </div>
+              </div>
+              <div class="vf-fields">
+                <label class="vf-switch-label" for="vaga-pesos-personalizados">
+                  <span class="vf-switch"><input type="checkbox" id="vaga-pesos-personalizados" role="switch"><span class="vf-switch-track" aria-hidden="true"></span></span>
+                  <span class="vf-switch-title">Personalizar os pesos desta vaga</span>
+                </label>
+                <div class="iaap-config-grid" id="vaga-pesos-grid">
+                  <div class="vf-field"><label class="vf-field-label" for="vaga-peso-indispensaveis">Indispensáveis (%)</label><input class="vf-control" id="vaga-peso-indispensaveis" type="number" min="0" max="100" value="40"></div>
+                  <div class="vf-field"><label class="vf-field-label" for="vaga-peso-desejaveis">Desejáveis (%)</label><input class="vf-control" id="vaga-peso-desejaveis" type="number" min="0" max="100" value="20"></div>
+                  <div class="vf-field"><label class="vf-field-label" for="vaga-peso-formacao">Formação (%)</label><input class="vf-control" id="vaga-peso-formacao" type="number" min="0" max="100" value="15"></div>
+                  <div class="vf-field"><label class="vf-field-label" for="vaga-peso-experiencia">Experiência (%)</label><input class="vf-control" id="vaga-peso-experiencia" type="number" min="0" max="100" value="15"></div>
+                  <div class="vf-field"><label class="vf-field-label" for="vaga-peso-localizacao">Localização (%)</label><input class="vf-control" id="vaga-peso-localizacao" type="number" min="0" max="100" value="10"></div>
+                  <div class="vf-field"><label class="vf-field-label" for="vaga-nota-minima-iaap">Nota mínima</label><input class="vf-control" id="vaga-nota-minima-iaap" type="number" min="0" max="100" value="55"></div>
+                </div>
+                <div class="iaap-config-summary" id="vaga-pesos-resumo"><span>A soma dos cinco pesos deve ser 100%.</span><strong>Soma: <span data-pesos-soma>100</span>%</strong></div>
+                <div class="vf-field"><label class="vf-field-label" for="vaga-requisitos-eliminatorios">Requisitos eliminatórios</label><textarea class="vf-control" id="vaga-requisitos-eliminatorios" placeholder="Um por linha. Se não for comprovado no currículo, o candidato será marcado como não elegível."></textarea></div>
+              </div>
+            </section>
+
             <section class="card vf-card vf-benefits">
               <div class="vf-card-header">
                 <span class="vf-step" aria-hidden="true"><svg width="16" height="16"><use href="#i-gift"/></svg></span>
@@ -1437,6 +1461,19 @@ Vale Transporte para Boituva</textarea>
                   <label for="perfil-requisitos-desejaveis">Requisitos desejáveis</label>
                   <textarea id="perfil-requisitos-desejaveis" placeholder="Um requisito por linha"></textarea>
                 </div>
+                <div class="field">
+                  <label>Pesos padrão da IAAP</label>
+                  <div class="iaap-config-grid" id="perfil-pesos-grid">
+                    <div class="field"><label for="perfil-peso-indispensaveis">Indispensáveis (%)</label><input id="perfil-peso-indispensaveis" type="number" min="0" max="100" value="40"></div>
+                    <div class="field"><label for="perfil-peso-desejaveis">Desejáveis (%)</label><input id="perfil-peso-desejaveis" type="number" min="0" max="100" value="20"></div>
+                    <div class="field"><label for="perfil-peso-formacao">Formação (%)</label><input id="perfil-peso-formacao" type="number" min="0" max="100" value="15"></div>
+                    <div class="field"><label for="perfil-peso-experiencia">Experiência (%)</label><input id="perfil-peso-experiencia" type="number" min="0" max="100" value="15"></div>
+                    <div class="field"><label for="perfil-peso-localizacao">Localização (%)</label><input id="perfil-peso-localizacao" type="number" min="0" max="100" value="10"></div>
+                    <div class="field"><label for="perfil-nota-minima-iaap">Nota mínima</label><input id="perfil-nota-minima-iaap" type="number" min="0" max="100" value="55"></div>
+                  </div>
+                  <div class="iaap-config-summary" id="perfil-pesos-resumo"><span>A soma dos cinco pesos deve ser 100%.</span><strong>Soma: <span data-pesos-soma>100</span>%</strong></div>
+                </div>
+                <div class="field"><label for="perfil-requisitos-eliminatorios">Requisitos eliminatórios</label><textarea id="perfil-requisitos-eliminatorios" placeholder="Um por linha; deixe vazio quando não houver."></textarea></div>
                 <div class="form-actions">
                   <button type="submit" class="btn btn--primary" id="btn-salvar-perfil">Criar perfil</button>
                   <button type="button" class="btn btn--ghost" id="btn-cancelar-edicao-perfil" hidden>Cancelar edição</button>
@@ -1648,22 +1685,6 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
-      <dialog class="vf-dialog" id="pesos-iaap-dialog" aria-labelledby="pesosIaapTitle">
-        <div class="vf-modal-header">
-          <div><h2 class="vf-modal-label" id="pesosIaapTitle">Ajustar pesos da avaliação IAAP</h2><p class="vf-modal-subtitle">Vale só para esta importação — define como a IAAP pondera a compatibilidade deste candidato com as vagas abertas.</p></div>
-        </div>
-        <div class="vf-preview-content">
-          <div class="pesos-iaap-lista" id="pesos-iaap-lista"></div>
-        </div>
-        <div class="vf-modal-footer" style="justify-content:space-between;">
-          <button class="btn btn--ghost" type="button" id="btn-pesos-iaap-restaurar">Restaurar padrão</button>
-          <div style="display:flex;gap:10px;">
-            <button class="btn btn--ghost" type="button" id="btn-pesos-iaap-cancelar">Cancelar</button>
-            <button class="btn btn--primary" type="button" id="btn-pesos-iaap-aplicar">Aplicar e cadastrar</button>
-          </div>
-        </div>
-      </dialog>
-
       <dialog class="vf-dialog vf-compact-modal" id="analise-aderencia-dialog" aria-labelledby="analiseAderenciaTitle">
         <div class="vf-modal-header">
           <div><h2 class="vf-modal-label" id="analiseAderenciaTitle">Análise de aderência</h2><p class="vf-modal-subtitle" id="analise-aderencia-subtitulo">—</p></div>
@@ -1671,6 +1692,10 @@ Vale Transporte para Boituva</textarea>
         </div>
         <div class="vf-compact-content" style="padding-top:18px;">
           <div id="analise-aderencia-conteudo" style="font-size:13px;line-height:1.6;color:var(--ink-700);min-height:120px;"></div>
+          <details id="analise-aderencia-historico-wrap" style="margin-top:14px;" hidden>
+            <summary style="cursor:pointer;font-size:13px;font-weight:700;">Histórico de análises</summary>
+            <div id="analise-aderencia-historico" style="font-size:12px;line-height:1.5;margin-top:8px;"></div>
+          </details>
         </div>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-refazer-analise-aderencia">Analisar novamente</button>
@@ -2933,6 +2958,46 @@ Vale Transporte para Boituva</textarea>
   };
 
   var vagaForm = document.getElementById('vaga-form');
+  var CRITERIOS_PESOS_IAAP = ['indispensaveis', 'desejaveis', 'formacao', 'experiencia', 'localizacao'];
+  var PESOS_IAAP_PADRAO = { indispensaveis: 40, desejaveis: 20, formacao: 15, experiencia: 15, localizacao: 10 };
+
+  function lerConfiguracaoIaap(prefixo) {
+    var config = {};
+    CRITERIOS_PESOS_IAAP.forEach(function (criterio) {
+      config['peso_' + criterio] = Number(document.getElementById(prefixo + '-peso-' + criterio).value);
+    });
+    config.nota_minima_iaap = Number(document.getElementById(prefixo + '-nota-minima-iaap').value);
+    config.requisitos_eliminatorios = document.getElementById(prefixo + '-requisitos-eliminatorios').value.trim() || null;
+    return config;
+  }
+
+  function preencherConfiguracaoIaap(prefixo, dados) {
+    dados = dados || {};
+    CRITERIOS_PESOS_IAAP.forEach(function (criterio) {
+      var valor = dados['peso_' + criterio];
+      document.getElementById(prefixo + '-peso-' + criterio).value = valor == null ? PESOS_IAAP_PADRAO[criterio] : valor;
+    });
+    document.getElementById(prefixo + '-nota-minima-iaap').value = dados.nota_minima_iaap == null ? 55 : dados.nota_minima_iaap;
+    document.getElementById(prefixo + '-requisitos-eliminatorios').value = dados.requisitos_eliminatorios || '';
+    atualizarResumoPesos(prefixo);
+  }
+
+  function atualizarResumoPesos(prefixo) {
+    var soma = CRITERIOS_PESOS_IAAP.reduce(function (total, criterio) {
+      return total + (Number(document.getElementById(prefixo + '-peso-' + criterio).value) || 0);
+    }, 0);
+    var resumo = document.getElementById(prefixo + '-pesos-resumo');
+    resumo.querySelector('[data-pesos-soma]').textContent = soma;
+    resumo.classList.toggle('is-invalid', soma !== 100);
+    return soma === 100;
+  }
+
+  ['vaga', 'perfil'].forEach(function (prefixo) {
+    document.getElementById(prefixo + '-pesos-grid').addEventListener('input', function () { atualizarResumoPesos(prefixo); });
+  });
+  document.getElementById('vaga-pesos-grid').addEventListener('input', function () {
+    document.getElementById('vaga-pesos-personalizados').checked = true;
+  });
   var vagaError = document.getElementById('vaga-error');
   var formTitle = document.getElementById('form-title');
   var btnSalvar = document.getElementById('btn-salvar-vaga');
@@ -3119,6 +3184,8 @@ Vale Transporte para Boituva</textarea>
     atualizarStatusTagEContadores();
     vagaDirty = false;
     atualizarHintBancoTalentosArea();
+    document.getElementById('vaga-pesos-personalizados').checked = false;
+    preencherConfiguracaoIaap('vaga', {});
   }
 
   function preencherParaEdicao(vaga) {
@@ -3140,6 +3207,8 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('vaga-desc').value = vaga.descricao;
     document.getElementById('vaga-requisitos-indispensaveis').value = vaga.requisitos_indispensaveis || '';
     document.getElementById('vaga-requisitos-desejaveis').value = vaga.requisitos_desejaveis || '';
+    document.getElementById('vaga-pesos-personalizados').checked = !!vaga.pesos_iaap_personalizados;
+    preencherConfiguracaoIaap('vaga', vaga);
     document.getElementById('vaga-beneficios').value = vaga.beneficios || '';
     document.getElementById('vaga-status').value = vaga.status;
     document.getElementById('vaga-codigo').textContent = vaga.codigo || '—';
@@ -3162,7 +3231,7 @@ Vale Transporte para Boituva</textarea>
   function montarPayloadVaga() {
     var salarioMin = parseMoneyBR(document.getElementById('vaga-salario-min').value);
     var salarioMax = parseMoneyBR(document.getElementById('vaga-salario-max').value);
-    return {
+    var payload = {
       titulo: document.getElementById('vaga-titulo').value.trim(),
       perfil_vaga_id: vagaPerfilIdAtual,
       area: document.getElementById('vaga-area').value.trim(),
@@ -3180,9 +3249,12 @@ Vale Transporte para Boituva</textarea>
       descricao: document.getElementById('vaga-desc').value.trim(),
       requisitos_indispensaveis: document.getElementById('vaga-requisitos-indispensaveis').value.trim(),
       requisitos_desejaveis: document.getElementById('vaga-requisitos-desejaveis').value.trim() || null,
+      pesos_iaap_personalizados: document.getElementById('vaga-pesos-personalizados').checked,
       beneficios: document.getElementById('vaga-beneficios').value.trim() || null,
       status: document.getElementById('vaga-status').value
     };
+    Object.assign(payload, lerConfiguracaoIaap('vaga'));
+    return payload;
   }
 
   function salvarVaga(payload) {
@@ -3283,10 +3355,12 @@ Vale Transporte para Boituva</textarea>
   vagaForm.addEventListener('submit', function (evt) {
     evt.preventDefault();
     if (!validarFormularioVaga()) return;
+    if (!atualizarResumoPesos('vaga')) { mostrarVagaToast('A soma dos pesos IAAP deve ser 100%.', 'error'); return; }
     salvarVaga(montarPayloadVaga()).catch(function () {});
   });
 
   document.getElementById('btn-salvar-rascunho').addEventListener('click', function () {
+    if (!atualizarResumoPesos('vaga')) { mostrarVagaToast('A soma dos pesos IAAP deve ser 100%.', 'error'); return; }
     document.getElementById('vaga-status').value = 'rascunho';
     atualizarStatusTagEContadores();
     salvarVaga(montarPayloadVaga()).catch(function () {});
@@ -3997,6 +4071,8 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('vaga-desc').value = perfil.descricao;
       document.getElementById('vaga-requisitos-indispensaveis').value = perfil.requisitos_indispensaveis || '';
       document.getElementById('vaga-requisitos-desejaveis').value = perfil.requisitos_desejaveis || '';
+      preencherConfiguracaoIaap('vaga', perfil);
+      document.getElementById('vaga-pesos-personalizados').checked = false;
       mostrarVagaToast('Perfil "' + perfil.titulo + '" aplicado — revise e edite os campos se necessário.');
     }
     vagaPerfilSelect.value = '';
@@ -4009,6 +4085,7 @@ Vale Transporte para Boituva</textarea>
     btnSalvarPerfil.textContent = 'Criar perfil';
     btnCancelarEdicaoPerfil.hidden = true;
     perfilError.hidden = true;
+    preencherConfiguracaoIaap('perfil', {});
   }
 
   function preencherPerfilParaEdicao(p) {
@@ -4018,6 +4095,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('perfil-descricao').value = p.descricao;
     document.getElementById('perfil-requisitos-indispensaveis').value = p.requisitos_indispensaveis || '';
     document.getElementById('perfil-requisitos-desejaveis').value = p.requisitos_desejaveis || '';
+    preencherConfiguracaoIaap('perfil', p);
     perfilFormTitle.textContent = 'Editar perfil #' + p.id;
     btnSalvarPerfil.textContent = 'Salvar alterações';
     btnCancelarEdicaoPerfil.hidden = false;
@@ -4066,6 +4144,7 @@ Vale Transporte para Boituva</textarea>
   perfilForm.addEventListener('submit', function (evt) {
     evt.preventDefault();
     perfilError.hidden = true;
+    if (!atualizarResumoPesos('perfil')) { perfilError.textContent = 'A soma dos pesos IAAP deve ser 100%.'; perfilError.hidden = false; return; }
     var id = document.getElementById('perfil-id').value;
     var payload = {
       titulo: document.getElementById('perfil-titulo').value.trim(),
@@ -4074,6 +4153,7 @@ Vale Transporte para Boituva</textarea>
       requisitos_indispensaveis: document.getElementById('perfil-requisitos-indispensaveis').value.trim(),
       requisitos_desejaveis: document.getElementById('perfil-requisitos-desejaveis').value.trim() || null
     };
+    Object.assign(payload, lerConfiguracaoIaap('perfil'));
     var url = id ? '/perfis-vaga/' + id : '/perfis-vaga';
     var method = id ? 'PUT' : 'POST';
     apiFetch(url, { method: method, body: JSON.stringify(payload) })
@@ -4108,6 +4188,7 @@ Vale Transporte para Boituva</textarea>
             '  <div class="vaga-row__body">' +
             '    <h3>' + escapeHtml(p.titulo) + '</h3>' +
             '    <p>' + escapeHtml(p.descricao) + '</p>' +
+            '    <p class="suggestion-card__meta">IAAP: indispensáveis ' + p.peso_indispensaveis + '%, desejáveis ' + p.peso_desejaveis + '%, formação ' + p.peso_formacao + '%, experiência ' + p.peso_experiencia + '%, localização ' + p.peso_localizacao + '% · nota mínima ' + p.nota_minima_iaap + '</p>' +
             '  </div>' +
             (editaPerfisVaga ?
               '  <div class="vaga-row__actions">' +
@@ -4396,6 +4477,9 @@ Vale Transporte para Boituva</textarea>
             var indicadorIAAP = analisesAderenciaEmAndamento[String(c.id)] || c.analise_iaap_status === 'pendente' || c.analise_iaap_status === 'processando'
               ? '<div class="kanban-card__iaap" role="status"><span class="btn-spinner" aria-hidden="true"></span>IAAP analisando…</div>'
               : '';
+            var avisoRegua = c.analise_aderencia_desatualizada
+              ? '<div class="kanban-card__alerta" title="Os pesos, a nota mínima ou os requisitos eliminatórios desta vaga mudaram.">Análise desatualizada</div>'
+              : '';
             // O trecho do currículo que comprova fica no tooltip do alerta.
             var alertaPassagem = c.candidato_passagem_empresa === 'sim'
               ? '<div class="kanban-card__alerta" title="' + escapeHtml('Trecho do currículo: ' + (c.candidato_passagem_empresa_trecho || '')) + '">' +
@@ -4408,6 +4492,7 @@ Vale Transporte para Boituva</textarea>
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
               badgeAderencia +
+              avisoRegua +
               indicadorIAAP +
               '</div>';
           }).join('')
@@ -5153,26 +5238,29 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarSugestoesVagas(sugestoes, container, botao) {
     if (!sugestoes.length) {
-      container.innerHTML = '<div class="empty-state">Nenhuma vaga aberta atingiu o nível mínimo de compatibilidade.</div>';
+      container.innerHTML = '<div class="empty-state">Nenhuma vaga aberta disponível para análise.</div>';
       botao.disabled = true;
       botao.textContent = 'Adicionar selecionados ao Pipeline (0)';
       return;
     }
     container.innerHTML = sugestoes.map(function (s) {
-      var indisponivel = s.ja_inscrito || s.status === 'aceita' || s.vaga_status !== 'publicada';
-      var status = s.ja_inscrito || s.status === 'aceita' ? ' · Já está em Inscritos' : (s.vaga_status !== 'publicada' ? ' · Vaga não está mais aberta' : '');
+      var naoElegivel = s.elegivel === false;
+      var indisponivel = naoElegivel || s.analise_desatualizada || s.ja_inscrito || s.status === 'aceita' || s.vaga_status !== 'publicada';
+      var status = naoElegivel ? ' · Não elegível' : (s.analise_desatualizada ? ' · Régua alterada: reanalise' : (s.ja_inscrito || s.status === 'aceita' ? ' · Já está em Inscritos' : (s.vaga_status !== 'publicada' ? ' · Vaga não está mais aberta' : '')));
       var pontuacao = Math.max(0, Math.min(100, Number(s.pontuacao) || 0));
       var nivel = nivelCompatibilidade(pontuacao);
       var classeProgresso = nivel === 'alta' ? '' : (nivel === 'media' ? ' suggestion-card__progress--medium' : ' suggestion-card__progress--low');
+      var nomesCriterios = { indispensaveis: 'Indispensáveis', desejaveis: 'Desejáveis', formacao: 'Formação', experiencia: 'Experiência', localizacao: 'Localização' };
+      var notasCriterios = s.criterios ? '<div><strong>Notas por critério</strong><br>' + Object.keys(nomesCriterios).map(function (chave) { return nomesCriterios[chave] + ': ' + Number(s.criterios[chave] || 0) + '%'; }).join(' · ') + '</div>' : '';
       return '<article class="suggestion-card">' +
         '<div class="suggestion-card__top">' +
         '<input type="checkbox" data-vaga-sugerida="' + s.vaga_id + '" data-vaga-titulo="' + escapeHtml(s.vaga_titulo) + '"' + (indisponivel ? ' disabled' : '') + ' aria-label="Selecionar ' + escapeHtml(s.vaga_titulo) + '">' +
-        '<div><strong class="suggestion-card__title">' + escapeHtml((s.vaga_codigo ? s.vaga_codigo + ' · ' : '') + s.vaga_titulo) + '</strong><p class="suggestion-card__meta">' + escapeHtml(s.vaga_area || '') + escapeHtml(status) + '</p></div>' +
+        '<div><strong class="suggestion-card__title">' + escapeHtml((s.vaga_codigo ? s.vaga_codigo + ' · ' : '') + s.vaga_titulo) + '</strong><p class="suggestion-card__meta">' + escapeHtml(s.vaga_area || '') + escapeHtml(status) + '</p>' + (s.motivos_eliminacao ? '<p class="suggestion-card__meta">' + escapeHtml(s.motivos_eliminacao) + '</p>' : '') + '</div>' +
         '<div class="suggestion-card__progress' + classeProgresso + '" role="progressbar" aria-label="Compatibilidade com a vaga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pontuacao + '">' +
         '<div class="suggestion-card__progress-label">Compatibilidade</div>' +
         '<div class="suggestion-card__progress-row"><div class="suggestion-card__progress-track"><span class="suggestion-card__progress-fill" style="width:' + pontuacao + '%"></span></div><strong class="suggestion-card__progress-value">' + pontuacao + '%</strong></div></div>' +
         '</div><p class="suggestion-card__reason">' + escapeHtml(s.justificativa) + '</p>' +
-        '<details><summary>Ver avaliação da IAAP</summary><div class="suggestion-card__evidence"><div><strong>Pontos fortes</strong><br>' + textoEvidencia(s.pontos_fortes) + '</div><div><strong>Pontos para confirmar</strong><br>' + textoEvidencia(s.pontos_atencao) + '</div></div></details>' +
+        '<details><summary>Ver avaliação da IAAP</summary><div class="suggestion-card__evidence">' + notasCriterios + '<div><strong>Pontos fortes</strong><br>' + textoEvidencia(s.pontos_fortes) + '</div><div><strong>Pontos para confirmar</strong><br>' + textoEvidencia(s.pontos_atencao) + '</div></div></details>' +
         '</article>';
     }).join('');
     container.querySelectorAll('input[data-vaga-sugerida]').forEach(function (check) {
@@ -5189,12 +5277,11 @@ Vale Transporte para Boituva</textarea>
       .then(function (sugestoes) { renderizarSugestoesVagas(sugestoes, container, botao); return sugestoes; });
   }
 
-  function analisarVagasCandidato(candidato, container, botao, statusEl, pesos) {
+  function analisarVagasCandidato(candidato, container, botao, statusEl) {
     container.innerHTML = '<div class="empty-state"><span class="btn-spinner" aria-hidden="true"></span>IAAP comparando o perfil com as vagas abertas…</div>';
     botao.disabled = true;
     if (statusEl) statusEl.textContent = 'Analisando…';
     var opcoesFetch = { method: 'POST' };
-    if (pesos) opcoesFetch.body = JSON.stringify(pesos);
     return apiFetch('/candidatos/' + candidato.id + '/sugestoes-vagas/analisar', opcoesFetch)
       .then(lerCorpoTexto)
       .then(function () { return carregarSugestoesVagas(candidato.id, container, botao); })
@@ -5208,7 +5295,7 @@ Vale Transporte para Boituva</textarea>
       });
   }
 
-  function abrirEtapaSugestoesImportacao(candidato, pesos) {
+  function abrirEtapaSugestoesImportacao(candidato) {
     candidatoSugestoesImportacao = candidato;
     document.getElementById('importar-curriculo-etapas-iniciais').hidden = true;
     document.getElementById('importar-curriculo-sugestoes').hidden = false;
@@ -5217,8 +5304,7 @@ Vale Transporte para Boituva</textarea>
       candidato,
       document.getElementById('importar-sugestoes-lista'),
       document.getElementById('btn-adicionar-sugestoes-importacao'),
-      document.getElementById('importar-sugestoes-status'),
-      pesos
+      document.getElementById('importar-sugestoes-status')
     ).then(function (sugestoes) {
       // Nenhuma vaga aberta atingiu o mínimo de compatibilidade — não há
       // nada para o recrutador revisar/selecionar aqui, então o assistente
@@ -5229,100 +5315,10 @@ Vale Transporte para Boituva</textarea>
       if (sugestoes && !sugestoes.length && candidatoSugestoesImportacao === candidato) {
         limparImportacao();
         mostrarView('banco-talentos', 'lista');
-        mostrarVagaToast('Nenhuma vaga aberta é compatível com "' + candidato.nome + '" — mantido no Banco de Talentos.');
+        mostrarVagaToast('Nenhuma vaga aberta está disponível para analisar "' + candidato.nome + '" — mantido no Banco de Talentos.');
       }
     });
   }
-
-  // ---- Pesos da avaliação IAAP (modal aberto ao confirmar a importação) ----
-  var PESOS_IAAP_PADRAO = { indispensaveis: 40, desejaveis: 20, formacao: 15, experiencia: 15, localizacao: 10 };
-  var PESOS_IAAP_CRITERIOS = [
-    { chave: 'indispensaveis', nome: 'Requisitos indispensáveis' },
-    { chave: 'desejaveis', nome: 'Requisitos desejáveis' },
-    { chave: 'formacao', nome: 'Formação' },
-    { chave: 'experiencia', nome: 'Experiência / último cargo' },
-    { chave: 'localizacao', nome: 'Localização' }
-  ];
-  var pesosIaapAtuais = Object.assign({}, PESOS_IAAP_PADRAO);
-  var pesosIaapDialog = document.getElementById('pesos-iaap-dialog');
-  var importacaoDadosPendentes = null;
-
-  function atualizarUiPesosIaap() {
-    PESOS_IAAP_CRITERIOS.forEach(function (criterio) {
-      var valor = pesosIaapAtuais[criterio.chave];
-      var slider = document.querySelector('[data-pesos-slider="' + criterio.chave + '"]');
-      var pct = document.querySelector('[data-pesos-pct="' + criterio.chave + '"]');
-      if (slider) slider.value = valor;
-      if (pct) pct.textContent = valor + '%';
-    });
-    var somaEl = document.getElementById('pesos-iaap-soma-valor');
-    if (somaEl) somaEl.textContent = PESOS_IAAP_CRITERIOS.reduce(function (soma, c) { return soma + pesosIaapAtuais[c.chave]; }, 0);
-  }
-
-  function ajustarPesosIaap(chaveAlterada, novoValor) {
-    novoValor = Math.max(0, Math.min(100, Math.round(novoValor)));
-    var outrasChaves = PESOS_IAAP_CRITERIOS.map(function (c) { return c.chave; }).filter(function (c) { return c !== chaveAlterada; });
-    var restante = 100 - novoValor;
-    var somaOutrasAtual = outrasChaves.reduce(function (soma, c) { return soma + pesosIaapAtuais[c]; }, 0);
-
-    pesosIaapAtuais[chaveAlterada] = novoValor;
-    var acumulado = 0;
-    outrasChaves.forEach(function (chave, indice) {
-      var ultimo = indice === outrasChaves.length - 1;
-      var fatia;
-      if (ultimo) {
-        fatia = restante - acumulado;
-      } else if (somaOutrasAtual > 0) {
-        fatia = Math.round((pesosIaapAtuais[chave] / somaOutrasAtual) * restante);
-      } else {
-        fatia = Math.round(restante / outrasChaves.length);
-      }
-      fatia = Math.max(0, Math.min(restante - acumulado, fatia));
-      pesosIaapAtuais[chave] = fatia;
-      acumulado += fatia;
-    });
-    atualizarUiPesosIaap();
-  }
-
-  function renderizarPesosIaap() {
-    var lista = document.getElementById('pesos-iaap-lista');
-    lista.innerHTML = PESOS_IAAP_CRITERIOS.map(function (criterio) {
-      var valor = pesosIaapAtuais[criterio.chave];
-      return '' +
-        '<div class="pesos-iaap-item">' +
-        '  <div class="pesos-iaap-item__topo"><span class="pesos-iaap-item__nome">' + criterio.nome + '</span><span class="pesos-iaap-item__pct" data-pesos-pct="' + criterio.chave + '">' + valor + '%</span></div>' +
-        '  <input type="range" min="0" max="100" step="1" value="' + valor + '" data-pesos-slider="' + criterio.chave + '" aria-label="Peso de ' + criterio.nome + '">' +
-        '</div>';
-    }).join('') + '<div class="pesos-iaap-soma">Soma: <span id="pesos-iaap-soma-valor">100</span>%</div>';
-    lista.querySelectorAll('[data-pesos-slider]').forEach(function (slider) {
-      slider.addEventListener('input', function () {
-        ajustarPesosIaap(slider.getAttribute('data-pesos-slider'), Number(slider.value));
-      });
-    });
-  }
-
-  function abrirModalPesosIaap(dadosEnvio) {
-    importacaoDadosPendentes = dadosEnvio;
-    pesosIaapAtuais = Object.assign({}, PESOS_IAAP_PADRAO);
-    renderizarPesosIaap();
-    pesosIaapDialog.showModal();
-  }
-
-  document.getElementById('btn-pesos-iaap-restaurar').addEventListener('click', function () {
-    pesosIaapAtuais = Object.assign({}, PESOS_IAAP_PADRAO);
-    renderizarPesosIaap();
-  });
-  document.getElementById('btn-pesos-iaap-cancelar').addEventListener('click', function () {
-    pesosIaapDialog.close();
-    importacaoDadosPendentes = null;
-  });
-  document.getElementById('btn-pesos-iaap-aplicar').addEventListener('click', function () {
-    var dadosEnvio = importacaoDadosPendentes;
-    var pesos = Object.assign({}, pesosIaapAtuais);
-    pesosIaapDialog.close();
-    importacaoDadosPendentes = null;
-    if (dadosEnvio) enviarImportacaoCurriculo(dadosEnvio, pesos);
-  });
 
   function preencherCampoImportacao(nome, valor) {
     var campo = document.querySelector('#importar-curriculo-form [name="' + nome + '"]');
@@ -5398,10 +5394,10 @@ Vale Transporte para Boituva</textarea>
     var dadosEnvio = new FormData(importarCurriculoForm);
     dadosEnvio.append('origem_autorizada', document.getElementById('importar-origem-autorizada').checked ? 'true' : 'false');
     dadosEnvio.append('curriculo', arquivo);
-    abrirModalPesosIaap(dadosEnvio);
+    enviarImportacaoCurriculo(dadosEnvio);
   });
 
-  function enviarImportacaoCurriculo(dadosEnvio, pesos) {
+  function enviarImportacaoCurriculo(dadosEnvio) {
     var textoOriginal = btnConfirmarImportacao.textContent;
     btnConfirmarImportacao.disabled = true;
     btnConfirmarImportacao.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Cadastrando…';
@@ -5414,7 +5410,7 @@ Vale Transporte para Boituva</textarea>
       .then(function (candidato) {
         limparImportacao();
         mostrarVagaToast('Currículo de "' + candidato.nome + '" importado com sucesso.');
-        abrirEtapaSugestoesImportacao(candidato, pesos);
+        abrirEtapaSugestoesImportacao(candidato);
       })
       .catch(function (erro) { mostrarErroImportacao(erro.message); })
       .finally(function () {
@@ -6388,6 +6384,8 @@ Vale Transporte para Boituva</textarea>
   var analiseAderenciaDialog = document.getElementById('analise-aderencia-dialog');
   var analiseAderenciaSubtitulo = document.getElementById('analise-aderencia-subtitulo');
   var analiseAderenciaConteudo = document.getElementById('analise-aderencia-conteudo');
+  var analiseAderenciaHistoricoWrap = document.getElementById('analise-aderencia-historico-wrap');
+  var analiseAderenciaHistorico = document.getElementById('analise-aderencia-historico');
 
   var analiseAderenciaContexto = null; // { candidaturaId, nomeCandidato, tituloVaga } — usado pelo botão "Analisar novamente"
 
@@ -6402,6 +6400,8 @@ Vale Transporte para Boituva</textarea>
     analiseAderenciaContexto = { candidaturaId: candidaturaId, nomeCandidato: nomeCandidato, tituloVaga: tituloVaga };
     analiseAderenciaSubtitulo.textContent = nomeCandidato + ' × ' + tituloVaga;
     analiseAderenciaConteudo.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (forcar ? 'Refazendo análise…' : 'Analisando currículo…');
+    analiseAderenciaHistoricoWrap.hidden = true;
+    analiseAderenciaHistoricoWrap.open = false;
     if (!analiseAderenciaDialog.open) analiseAderenciaDialog.showModal();
     analisesAderenciaEmAndamento[chaveAnalise] = true;
     if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
@@ -6427,6 +6427,13 @@ Vale Transporte para Boituva</textarea>
       var secaoResumo = analise.resumo_pratico
         ? '<h4 style="margin:14px 0 4px;font-size:12px;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;">Resumo prático</h4><p style="margin:0;">' + escapeHtml(analise.resumo_pratico) + '</p>'
         : '';
+      var nomesCriterios = { indispensaveis: 'Indispensáveis', desejaveis: 'Desejáveis', formacao: 'Formação', experiencia: 'Experiência', localizacao: 'Localização' };
+      var secaoCriterios = analise.criterios
+        ? '<h4 style="margin:14px 0 4px;font-size:12px;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;">Notas por critério</h4><ul style="margin:0;padding-left:20px;">' + Object.keys(nomesCriterios).map(function (chave) { return '<li>' + nomesCriterios[chave] + ': ' + Number(analise.criterios[chave] || 0) + '%</li>'; }).join('') + '</ul>'
+        : '';
+      var avisoDesatualizado = dados.desatualizada
+        ? '<div class="form-error" style="margin:12px 0 0;">A configuração desta vaga mudou depois desta análise. Use “Analisar novamente” para atualizar a nota.</div>'
+        : '';
       var origem = '';
       if (dados.provedor_usado) {
         var nomeProvedor = dados.provedor_usado === 'local' ? 'IAAP local' : 'Modelo secundário';
@@ -6434,7 +6441,17 @@ Vale Transporte para Boituva</textarea>
           (dados.modelo_usado ? ' · ' + escapeHtml(dados.modelo_usado) : '') +
           (dados.fallback_utilizado ? ' · fallback automático utilizado' : '') + '</div>';
       }
-      analiseAderenciaConteudo.innerHTML = badge + secaoFortes + secaoAtencao + secaoResumo + origem;
+      analiseAderenciaConteudo.innerHTML = badge + avisoDesatualizado + secaoCriterios + secaoFortes + secaoAtencao + secaoResumo + origem;
+      apiFetch('/candidaturas/' + candidaturaId + '/analises-aderencia/historico')
+        .then(function (res) { return res.ok ? res.json() : []; })
+        .then(function (registros) {
+          if (!registros.length) return;
+          analiseAderenciaHistorico.innerHTML = registros.map(function (registro) {
+            var versao = registro.configuracao && registro.configuracao.versao ? ' · régua v' + registro.configuracao.versao : '';
+            return '<div style="padding:7px 0;border-bottom:1px solid var(--line);"><strong>' + formatarDataHoraBR(registro.criado_em) + '</strong> · ' + registro.pontuacao + '% · ' + escapeHtml(ADERENCIA_VEREDITO_LABEL[registro.veredito] || registro.veredito || 'Triagem') + escapeHtml(versao) + '</div>';
+          }).join('');
+          analiseAderenciaHistoricoWrap.hidden = false;
+        }).catch(function () {});
     }
 
     function finalizarAnalise() {

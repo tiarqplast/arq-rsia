@@ -75,6 +75,13 @@ altera colunas de tabelas já criadas. Qualquer mudança de schema em produção
 exige `ALTER TABLE`/`CREATE TABLE` manual no Postgres (com backup — `pg_dump`
 — antes de cada alteração).
 
+Para habilitar a régua IAAP por vaga (pesos, nota mínima, eliminatórios e
+versionamento), aplique uma única vez:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_avaliacao_iaap_por_vaga.sql
+```
+
 Para o reaproveitamento assistido de candidatos, aplique uma única vez na base
 existente:
 

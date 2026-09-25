@@ -53,6 +53,18 @@ class Vaga(Base):
     descricao = Column(String, nullable=False)
     requisitos_indispensaveis = Column(String, nullable=False, default="")
     requisitos_desejaveis = Column(String, nullable=True)
+    # Régua de compatibilidade IAAP própria desta oportunidade. Quando a
+    # vaga nasce de um perfil, estes valores são copiados (snapshot), para
+    # que uma alteração futura no perfil não mude processos já abertos.
+    peso_indispensaveis = Column(Float, nullable=False, default=40)
+    peso_desejaveis = Column(Float, nullable=False, default=20)
+    peso_formacao = Column(Float, nullable=False, default=15)
+    peso_experiencia = Column(Float, nullable=False, default=15)
+    peso_localizacao = Column(Float, nullable=False, default=10)
+    nota_minima_iaap = Column(Integer, nullable=False, default=55)
+    pesos_iaap_personalizados = Column(Boolean, nullable=False, default=False)
+    requisitos_eliminatorios = Column(Text, nullable=True)
+    avaliacao_iaap_versao = Column(Integer, nullable=False, default=1)
     # Lista separada por vírgula (ver serialização em routers/vagas.py) — o
     # documento sugere cadastro relacional próprio, mas para o volume atual
     # de opções fixas isso seria complexidade desnecessária.
@@ -94,6 +106,13 @@ class PerfilVaga(Base):
     descricao = Column(String, nullable=False)
     requisitos_indispensaveis = Column(String, nullable=True, default="")
     requisitos_desejaveis = Column(String, nullable=True)
+    peso_indispensaveis = Column(Float, nullable=False, default=40)
+    peso_desejaveis = Column(Float, nullable=False, default=20)
+    peso_formacao = Column(Float, nullable=False, default=15)
+    peso_experiencia = Column(Float, nullable=False, default=15)
+    peso_localizacao = Column(Float, nullable=False, default=10)
+    nota_minima_iaap = Column(Integer, nullable=False, default=55)
+    requisitos_eliminatorios = Column(Text, nullable=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
 
 
@@ -211,15 +230,16 @@ class Candidatura(Base):
     # aderência com IAAP" — guardada para poder ser consultada depois sem
     # precisar rodar a IA de novo (ver routers/candidaturas.py).
     analise_aderencia_texto = Column(String, nullable=True)
-    # Classificação extraída da própria resposta da IA: "aderente" | "parcial"
-    # | "nao_aderente" | "indefinido" — usada para colorir o badge no card do
-    # Pipeline (verde/laranja/vermelho).
+    # Classificação derivada pelo backend da nota ponderada e dos requisitos
+    # eliminatórios: "aderente" | "parcial" | "nao_aderente".
     analise_aderencia_veredito = Column(String, nullable=True)
-    # Pontuação de 0 a 100 extraída da mesma resposta da IA — usada para
-    # exibir a nota de compatibilidade no card do Pipeline e ordenar os
-    # candidatos de cada etapa do mais para o menos compatível.
+    # Pontuação de 0 a 100 calculada pelo backend a partir das notas por
+    # critério devolvidas pela IA e dos pesos da vaga.
     analise_aderencia_pontuacao = Column(Integer, nullable=True)
     analise_aderencia_em = Column(DateTime, nullable=True)
+    # Snapshot auditável da régua e da versão usadas na última análise.
+    analise_aderencia_configuracao = Column(Text, nullable=True)
+    analise_aderencia_versao = Column(Integer, nullable=True)
     # Motivo informado pelo recrutador ao reprovar o candidato — obrigatório
     # nesse momento (ver routers/candidaturas.py) para ficar disponível no
     # Banco de Talentos caso o mesmo candidato apareça numa futura vaga.
@@ -243,9 +263,33 @@ class SugestaoVagaIAAP(Base):
     justificativa = Column(Text, nullable=False)
     pontos_fortes = Column(Text, nullable=True)
     pontos_atencao = Column(Text, nullable=True)
+    criterios_pontuacoes = Column(Text, nullable=True)
+    configuracao_pesos = Column(Text, nullable=True)
+    avaliacao_versao = Column(Integer, nullable=True)
+    elegivel = Column(Boolean, nullable=False, default=True)
+    motivos_eliminacao = Column(Text, nullable=True)
     status = Column(String, nullable=False, default="pendente", index=True)
     criado_em = Column(DateTime, default=datetime.utcnow, nullable=False)
     atualizado_em = Column(DateTime, nullable=True)
+
+
+class AnaliseCompatibilidadeHistorico(Base):
+    """Registro imutável de cada cálculo, inclusive reanálises."""
+
+    __tablename__ = "analises_compatibilidade_historico"
+
+    id = Column(Integer, primary_key=True, index=True)
+    candidato_id = Column(Integer, ForeignKey("candidatos.id"), nullable=False, index=True)
+    vaga_id = Column(Integer, ForeignKey("vagas.id"), nullable=False, index=True)
+    candidatura_id = Column(Integer, ForeignKey("candidaturas.id"), nullable=True, index=True)
+    origem = Column(String, nullable=False, index=True)  # triagem | pipeline
+    configuracao = Column(Text, nullable=False)
+    criterios_pontuacoes = Column(Text, nullable=False)
+    pontuacao = Column(Integer, nullable=False)
+    elegivel = Column(Boolean, nullable=False)
+    veredito = Column(String, nullable=True)
+    detalhes = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
 
 class CandidaturaHistorico(Base):

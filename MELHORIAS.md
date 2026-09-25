@@ -25,19 +25,13 @@ Os itens são tratados individualmente, mediante priorização explícita.
    renderizar os campos estruturados em vez de texto livre. O único registro
    histórico em formato antigo (candidatura do Sander) foi reanalisado após o
    deploy — não há mais nenhum registro no formato de texto livre.
-8. **Uma única rubrica de compatibilidade** — mantido como está por decisão
-   explícita em 2026-09-23. A triagem da importação usa pesos configuráveis
-   por importação (indispensáveis/desejáveis/formação/experiência/
-   localização) que não ficam salvos em lugar nenhum, enquanto a análise
-   dedicada do Pipeline não usa pesos; unificar exigiria decidir uma política
-   de produto (pesos fixos nos dois fluxos vs. persistir os pesos da
-   importação em nova coluna/tabela para reaproveitar depois) e revalidar a
-   confiabilidade do prompt da análise dedicada com o peso adicionado (mesma
-   sensibilidade do Ollama sem GPU a tamanho de prompt). Além disso, a
-   triagem compara contra várias vagas ao mesmo tempo e a análise dedicada
-   contra uma vaga isolada — mesmo com rubrica idêntica, essa diferença de
-   contexto pode continuar gerando notas diferentes (o item já é reconciliado
-   na exibição, ver item 7).
+8. ~~**Uma única rubrica de compatibilidade**~~ (concluído em 2026-09-25) —
+   os pesos, a nota mínima e os requisitos eliminatórios agora pertencem ao
+   Perfil/Vaga e são aplicados tanto na triagem quanto no Pipeline. A IAAP
+   devolve notas por critério e o backend calcula a nota ponderada. Cada
+   execução guarda a configuração e a versão utilizadas numa trilha imutável;
+   mudanças na vaga ou em dados relevantes do candidato sinalizam a análise
+   anterior como desatualizada e exigem reanálise antes da inclusão.
 9. **Migrações de schema automatizadas (Alembic ou equivalente)** —
    substituir os `ALTER TABLE` manuais documentados no README por uma
    ferramenta de migração, reduzindo o risco de esquecer um passo em produção.
