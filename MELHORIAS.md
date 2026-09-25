@@ -125,3 +125,15 @@ Os itens são tratados individualmente, mediante priorização explícita.
 25. **Apagar a coluna `candidatos.senha_hash`** — ficou no banco, vazia e sem
     uso, depois do item 22. Opcional: `ALTER TABLE candidatos DROP COLUMN
     senha_hash` (fazer também no banco de dev).
+26. ~~**Auditoria em formato de log, só para administradores**~~ (concluído em
+    2026-09-25) — console escuro com uma linha por evento (data/hora com
+    segundos, ação colorida por tipo, origem, responsável, mensagem), busca
+    com destaque, filtros por origem/ação/responsável e últimos
+    200/500/1000 eventos (a API cortava em 100). Antes, qualquer perfil com
+    acesso ao Dashboard via a Auditoria; agora a API recusa não-admins e a
+    tela some do menu deles.
+27. ~~**Modelo da IAAP definido pelo admin para todos os usuários**~~
+    (concluído em 2026-09-25) — o seletor "IAAP" só aparece para o admin e a
+    escolha fica salva no servidor (`configuracoes_sistema`), valendo para as
+    próximas análises de todos; cada troca vai para a Auditoria. O modo
+    enviado pelo navegador deixou de ser aceito.
