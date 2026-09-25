@@ -1,7 +1,7 @@
 # Melhorias planejadas
 
 1. **LGPD e retenção de dados** — em implantação: consentimento obrigatório e versionado, política pública e, na próxima etapa, rotina controlada de anonimização após o prazo definido.
-2. **Busca inteligente no Banco de Talentos** — filtros por localização, formação, experiência, aderência IAAP e texto de currículo.
+2. **Busca inteligente no Banco de Talentos** — filtros por localização, formação, experiência, aderência IAAP e texto de currículo. Em parte coberto pelo filtro por coluna no modelo do Excel (item 23: formação, último cargo, última empresa, idade etc., além da barra com cidade/área). Faltam a aderência IAAP e a busca no texto do currículo.
 3. **Templates de entrevista** — roteiros por perfil, avaliação padronizada e decisão registrada.
 4. **SLA de recrutamento** — alertas visuais para candidatos parados em cada etapa.
 5. **Exportação gerencial** — relatórios por vaga em Excel/PDF com funil, entrevistas e resultados.
@@ -92,3 +92,36 @@ Os itens são tratados individualmente, mediante priorização explícita.
     `127.0.0.1` (o de dev já nasce assim), depois de confirmar que nada na
     rede acessa a porta 8001 diretamente (ver pendência B em
     `PENDENCIAS_TECNICAS.md`).
+
+## Entregas de 2026-09-24 e 2026-09-25
+
+19. ~~**Baixar backup pela tela Configurações**~~ (concluído em 2026-09-24) —
+    botão "Baixar" em cada backup; só admin, só nomes no formato do sistema,
+    e cada download registrado na auditoria (o dump contém os dados pessoais
+    dos candidatos).
+20. ~~**Importar backup pela tela Configurações**~~ (concluído em 2026-09-24) —
+    envia um `.dump` baixado antes; só guarda o arquivo (restaurar continua
+    exigindo a frase de confirmação). Recusa arquivos que não sejam backup
+    válido do PostgreSQL ou que sejam de outro sistema. No teste real,
+    revelou e corrigiu um bug anterior: o backup de segurança feito antes de
+    restaurar podia sair com o mesmo nome do backup escolhido e sobrescrevê-lo.
+21. ~~**Alerta de ex-colaborador no card do Pipeline**~~ (concluído em
+    2026-09-24) — "Já trabalhou na Arqplast", com o trecho do currículo como
+    evidência. A IAAP separa experiência de trabalho de carta de
+    apresentação (na base real, 1 caso verdadeiro entre 3 menções).
+22. ~~**Remover a candidatura com login de candidato**~~ (concluído em
+    2026-09-25) — rotas `/candidatos/login`, `/candidatos/me`,
+    `POST /candidaturas` e `/candidaturas/minhas` removidas; o cadastro pelo
+    site é a única forma de inscrição.
+23. ~~**Filtro por coluna no Banco de Talentos no modelo do Excel**~~
+    (concluído em 2026-09-25) — AutoFiltro em cada coluna: classificar,
+    filtros de texto/número/data, pesquisa, caixas de seleção com
+    "(Selecionar Tudo)" e "(Vazias)", filtros em cascata, "Mostrando X de Y" e
+    "Limpar filtros".
+24. **Bloquear no dev a importação de backups de produção** — com o item 20,
+    um backup de produção pode ser importado e restaurado no ambiente de
+    desenvolvimento, trazendo dados pessoais reais para o ambiente que deveria
+    ser anonimizado (LGPD). Pendente de decisão.
+25. **Apagar a coluna `candidatos.senha_hash`** — ficou no banco, vazia e sem
+    uso, depois do item 22. Opcional: `ALTER TABLE candidatos DROP COLUMN
+    senha_hash` (fazer também no banco de dev).
