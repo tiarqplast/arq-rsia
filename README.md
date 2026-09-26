@@ -137,10 +137,19 @@ na base existente:
 ALTER TABLE candidatos ALTER COLUMN cpf DROP NOT NULL;
 ```
 
-Ao criar uma vaga vinculada a um perfil, ou clonar uma vaga encerrada, o painel
-lista os candidatos ainda pendentes e exige seleção e confirmação explícitas.
-Somente então cria as novas candidaturas em `Inscritos`; a candidatura e o
-histórico da vaga anterior são preservados.
+Ao criar uma vaga vinculada a um perfil, ou salvar a cópia de uma vaga, o
+painel lista os candidatos ainda pendentes e exige seleção e confirmação
+explícitas. Somente então cria as novas candidaturas em `Inscritos`; a
+candidatura e o histórico da vaga anterior são preservados. Quando a vaga
+clonada já está encerrada, o reaproveitamento usa diretamente essa origem;
+quando ela ainda está aberta, procura vagas encerradas do mesmo perfil.
+
+O botão **Clonar** não persiste uma nova vaga: ele apenas carrega no formulário
+uma cópia em `rascunho`, incluindo a configuração de compatibilidade vigente.
+ID, código e evento de auditoria só são gerados depois que o recrutador salva.
+Cancelar, limpar, aplicar outro perfil ou preencher o formulário de exemplo
+descarta o vínculo transitório da clonagem. O front-end também bloqueia
+requisições concorrentes para impedir duplicidade por clique duplo ou `Ctrl+S`.
 
 Por padrão, `SEED_DADOS_INICIAIS=true` cria vagas e perfis de exemplo em um
 banco vazio. Em um ambiente de teste que deve permanecer vazio após uma
@@ -347,11 +356,17 @@ Ver numa tela não vê os botões de criar/editar/excluir/arrastar/gerar IA
 daquela tela no painel (o backend já bloqueava a ação; a UI evita nem
 oferecer o botão).
 
+O perfil institucional **Recrutador** recebe obrigatoriamente ao menos
+`visualizar` em `agenda_entrevistas`, inclusive nas bases existentes durante a
+inicialização da API. Nesse nível ele vê calendário, compromissos, tooltips e
+detalhes, mas não pode criar, arrastar, reagendar, cancelar ou concluir uma
+entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
+
 ## Principais endpoints da API
 
 | Recurso | Rotas |
 |---|---|
-| Vagas | `GET/POST /api/vagas`, `GET/PUT/DELETE /api/vagas/{id}`, `POST /api/vagas/{id}/clonar`, `POST /api/vagas/{id}/visualizar` (público, sem auth), `GET /api/areas`, `GET /api/stats` |
+| Vagas | `GET/POST /api/vagas`, `GET/PUT/DELETE /api/vagas/{id}`, `POST /api/vagas/{id}/clonar` (devolve somente o modelo da cópia; não persiste), `POST /api/vagas/{id}/visualizar` (público, sem auth), `GET /api/areas`, `GET /api/stats` |
 | Perfis de vaga | `GET/POST /api/perfis-vaga`, `PUT/DELETE /api/perfis-vaga/{id}`, `POST /api/perfis-vaga/gerar-descricao` (IA, streaming) |
 | Configuração de IA | `GET /api/ia/configuracao` (autenticado; inclui `modo_atual`), `PUT /api/ia/configuracao/modo` (admin; `{"modo": "automatico" | "local" | "secundario"}`, vale para todos), `GET /api/ia/execucoes` (admin; rastreabilidade técnica) |
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
@@ -390,6 +405,12 @@ A vaga mantém vínculo permanente com o Perfil de Vaga por ID (o perfil
 define a Área e preenche título, área, descrição e requisitos); tipo de
 contrato e modalidade são campos separados (ex.: `PJ · Prazo determinado`).
 Vagas com status `encerrada` não podem mais ser editadas.
+
+Na lista, **Clonar** abre uma nova vaga preenchida no formulário e força o
+status inicial `rascunho`. A cópia não aparece em Vagas Cadastradas antes do
+salvamento. Ao salvar, a API preserva o retrato dos pesos e critérios da vaga
+original, cria o código, registra a auditoria de clonagem e só então oferece o
+reaproveitamento assistido de candidatos elegíveis.
 
 Fluxo de status da vaga (`Vaga.status`):
 
@@ -466,6 +487,11 @@ são conceitos relacionados mas distintos.
 Calendário (visões Mês e Semana, sem biblioteca externa) com as entrevistas
 agendadas de todos os processos seletivos — modelo `Entrevista`, uma
 candidatura pode ter várias (ex.: 1ª fase RH, 2ª fase técnica).
+
+O perfil padrão **Recrutador** sempre visualiza esta tela em modo somente
+leitura. Para usar as ações descritas abaixo, o perfil precisa da permissão
+`agenda_entrevistas=editar`; a API aplica a mesma separação entre consulta e
+alteração, independentemente do que estiver visível no navegador.
 
 - **Agendar**: a primeira entrevista de uma candidatura nasce ao arrastar o
   card para "Entrevista" no Pipeline (diálogo obrigatório); entrevistas
