@@ -13,7 +13,7 @@ from .database import SessionLocal, get_db
 from .models import PerfilAcesso, Recrutador
 
 bearer_scheme = HTTPBearer(auto_error=False)
-TELAS_ACESSO = ("dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas")
+TELAS_ACESSO = ("dashboard", "headcount", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas")
 
 
 def hash_senha(senha: str) -> str:
@@ -125,6 +125,8 @@ def permissoes_recrutador(db: Session, recrutador: Recrutador) -> dict:
     # alterações continuam exigindo explicitamente o nível "editar".
     if recrutador.perfil == "recrutador" and resultado["agenda_entrevistas"] == "nenhum":
         resultado["agenda_entrevistas"] = "visualizar"
+    if recrutador.perfil == "recrutador" and resultado["headcount"] == "nenhum":
+        resultado["headcount"] = "editar"
     return resultado
 
 

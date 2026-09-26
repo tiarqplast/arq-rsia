@@ -92,8 +92,8 @@ def seed_perfil_admin_if_empty(db: Session):
     db.commit()
 
 
-def garantir_agenda_recrutador(db: Session):
-    """Atualiza perfis existentes sem exigir migração manual do banco."""
+def garantir_permissoes_recrutador(db: Session):
+    """Atualiza as permissões institucionais em perfis já existentes."""
     perfil = db.query(PerfilAcesso).filter(PerfilAcesso.codigo == "recrutador").first()
     if not perfil:
         return
@@ -101,11 +101,16 @@ def garantir_agenda_recrutador(db: Session):
         permissoes = json.loads(perfil.permissoes)
     except (TypeError, json.JSONDecodeError):
         permissoes = {}
-    if permissoes.get("agenda_entrevistas") in {"visualizar", "editar"}:
-        return
-    permissoes["agenda_entrevistas"] = "visualizar"
-    perfil.permissoes = json.dumps(permissoes)
-    db.commit()
+    mudou = False
+    if permissoes.get("agenda_entrevistas") not in {"visualizar", "editar"}:
+        permissoes["agenda_entrevistas"] = "visualizar"
+        mudou = True
+    if permissoes.get("headcount") not in {"visualizar", "editar"}:
+        permissoes["headcount"] = "editar"
+        mudou = True
+    if mudou:
+        perfil.permissoes = json.dumps(permissoes)
+        db.commit()
 
 
 def seed_recrutador_if_empty(db: Session):

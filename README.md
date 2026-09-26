@@ -36,7 +36,8 @@ arq-rsia/
       config.py               # Leitura do .env (DB, JWT, AD, Ollama, CORS)
       database.py             # Engine/Session SQLAlchemy
       models.py                # Vaga, PerfilVaga, Recrutador, Candidato, Candidatura,
-                                 # SugestaoVagaIAAP, CandidaturaHistorico, Entrevista
+                                 # SugestaoVagaIAAP, CandidaturaHistorico, Entrevista,
+                                 # organogramas e nós de Headcount
       schemas.py                # Schemas Pydantic (request/response)
       security.py                # JWT, hash de senha, dependências de auth, permissões
       auth_service.py             # Login local + AD, troca de senha
@@ -55,6 +56,7 @@ arq-rsia/
                                           # de aderência de currículo com IA
         entrevistas.py                   # Agenda de Entrevistas (agendar, reagendar,
                                            # marcar realizada/cancelada/não compareceu)
+        headcount.py                     # Organogramas ARQ1/ARQ2, hierarquia e busca global
         auditoria.py                      # Consulta da trilha de auditoria
 ```
 
@@ -81,6 +83,36 @@ versionamento), aplique uma única vez:
 ```bash
 psql "$DATABASE_URL" -f scripts/migrar_avaliacao_iaap_por_vaga.sql
 ```
+
+Para habilitar o **Headcount** em uma base já existente, aplique uma única vez:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_headcount.sql
+```
+
+A tela fica logo abaixo do Dashboard e permite manter vários organogramas, como
+o SESMT. As unidades ARQ1 e ARQ2 podem ficar no nível principal ou vinculadas
+a um Departamento ou Cargo; cargos também podem ser vinculados diretamente a
+uma Unidade. A lateral permite adicionar Unidade, Departamento, Setor e
+Colaborador. No cadastro de Colaborador é possível selecionar um cargo existente
+ou criar e posicionar um novo cargo no mesmo modal, em uma única transação; por
+isso, Cargo não possui um botão de inclusão separado.
+
+Os cartões são posicionados por arraste contínuo e vinculados por hierarquia.
+Guias inteligentes oferecem encaixe suave no centro, em alinhamentos e em
+espaçamentos uniformes. Cartões irmãos exibem uma régua quando atingem a mesma
+distribuição lateral; `Ctrl`/`Cmd` ignora o encaixe temporariamente. A escala
+visual anterior de 90% é apresentada como o novo padrão de 100%, e cartões
+centralizados permanecem no centro ao mudar a escala. O menu do botão direito
+concentra edição, vínculo, exclusão e cor do cartão. A lousa mantém um histórico
+temporário de até 50 movimentações, vínculos e mudanças de cor, com ações para
+desfazer e refazer.
+
+A busca global localiza colaboradores por nome, e-mail ou matrícula em qualquer
+organograma e identifica sua unidade pela hierarquia. Nos seletores de vínculo,
+opções de Cargo também mostram os colaboradores associados. O acesso
+`headcount` aceita `nenhum`, `visualizar` ou `editar`; o perfil institucional
+`recrutador` recebe edição por padrão.
 
 Para o reaproveitamento assistido de candidatos, aplique uma única vez na base
 existente:
@@ -172,7 +204,8 @@ administrativa de vagas, fechamento/reabertura/disponibilidade de posições,
 transições do Pipeline e a etapa "Analisados IAAP", candidatura/currículo/Banco
 de Talentos, importação assistida de currículo pela IAAP (incluindo revisão,
 duplicidade, permissões, sugestões de vagas e inclusão confirmada no Pipeline),
-expiração/invalidação de sessão, e a Agenda de Entrevistas
+expiração/invalidação de sessão, Headcount (hierarquia, ciclos, busca global e
+permissões), e a Agenda de Entrevistas
 (agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
 passado).
 

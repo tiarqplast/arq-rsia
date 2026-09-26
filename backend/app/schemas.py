@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Dict, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class VagaBase(BaseModel):
@@ -425,6 +425,84 @@ class EntrevistaOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class HeadcountOrganogramaBase(BaseModel):
+    nome: str
+    unidade: str = "TODAS"
+    descricao: Optional[str] = None
+
+
+class HeadcountOrganogramaCreate(HeadcountOrganogramaBase):
+    pass
+
+
+class HeadcountOrganogramaUpdate(BaseModel):
+    nome: Optional[str] = None
+    unidade: Optional[str] = None
+    descricao: Optional[str] = None
+
+
+class HeadcountOrganogramaOut(HeadcountOrganogramaBase):
+    id: int
+    criado_em: datetime
+    atualizado_em: Optional[datetime] = None
+    total_nos: int = 0
+    total_colaboradores: int = 0
+
+    class Config:
+        from_attributes = True
+
+
+class HeadcountNoCreate(BaseModel):
+    tipo: str
+    nome: str
+    parent_id: Optional[int] = None
+    email: Optional[str] = None
+    matricula: Optional[str] = None
+    observacoes: Optional[str] = None
+    cor: str = "branco"
+    posicao_x: float = 40
+    posicao_y: float = 40
+
+
+class HeadcountNoUpdate(BaseModel):
+    nome: Optional[str] = None
+    parent_id: Optional[int] = None
+    email: Optional[str] = None
+    matricula: Optional[str] = None
+    observacoes: Optional[str] = None
+    cor: Optional[str] = None
+    posicao_x: Optional[float] = None
+    posicao_y: Optional[float] = None
+
+
+class HeadcountColaboradorComCargoCreate(BaseModel):
+    nome: str
+    email: Optional[str] = None
+    matricula: Optional[str] = None
+    observacoes: Optional[str] = None
+    cargo_id: Optional[int] = None
+    novo_cargo_nome: Optional[str] = None
+    novo_cargo_parent_id: Optional[int] = None
+    cargo_posicao_x: float = 40
+    cargo_posicao_y: float = 40
+
+
+class HeadcountNoOut(HeadcountNoCreate):
+    id: int
+    organograma_id: int
+    criado_em: datetime
+    atualizado_em: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class HeadcountBuscaOut(HeadcountNoOut):
+    organograma_nome: str
+    unidade: str
+    caminho: list[str] = Field(default_factory=list)
 
 
 class BackupOut(BaseModel):

@@ -218,7 +218,7 @@
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
 
-  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores,#view-auditoria{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #view-dashboard,#view-headcount,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores,#view-auditoria{flex:1;min-height:0;display:flex;flex-direction:column;}
 
   .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
   @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
@@ -904,6 +904,72 @@
 
   /* Barra de rolagem fina — mesmo padrão visual do ArqFinance. */
   #vagas-list,#recrutadores-list,#perfis-vaga-list,#agenda-cal-mes,#agenda-cal-semana,.kanban-board,.kanban-column__list,.talent-table-wrap,.app-main,.app-sidebar,.form-card,#perfil-descricao{scrollbar-width:thin;scrollbar-color:rgba(11,82,148,0.25) transparent;}
+
+  .app-main--headcount{overflow:hidden}
+  .app-main--headcount #view-headcount{overflow:hidden}
+  #view-headcount .page-head{margin-bottom:.75rem}
+  #view-headcount .list-card{overflow:hidden;padding:0}
+  .hc-toolbar{display:flex;align-items:end;gap:.75rem;flex:0 0 auto;flex-wrap:wrap;padding:1rem 1.2rem;border-bottom:1px solid var(--line-soft)}
+  .hc-toolbar .field{margin:0;min-width:210px}.hc-toolbar__search{position:relative;flex:1;min-width:260px}
+  .hc-toolbar .hc-toolbar__scale{min-width:105px;flex:0 0 105px}.hc-toolbar__scale select{width:100%}
+  .hc-search-results{position:absolute;z-index:20;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-glass);max-height:300px;overflow:auto}
+  .hc-search-item{display:block;width:100%;border:0;border-bottom:1px solid var(--line-soft);background:#fff;text-align:left;padding:.7rem .8rem;cursor:pointer;color:var(--ink-800)}
+  .hc-search-item:hover{background:#f2f7fc}.hc-search-item small{display:block;color:var(--ink-500);margin-top:.15rem}
+  .hc-layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0;overflow:hidden;flex:1}
+  .hc-sidebar{min-height:0;overflow-y:auto;padding:1rem;border-right:1px solid var(--line-soft);background:#f8fbfe;display:flex;flex-direction:column;gap:.75rem}
+  .hc-sidebar h3{margin:0;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-500)}
+  .hc-add-btn{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:9px;padding:.65rem .75rem;cursor:pointer;color:var(--ink-800);font-weight:650}
+  .hc-add-btn:hover{border-color:var(--brand-500);background:#f3f8fd}.hc-add-dot{width:10px;height:10px;border-radius:50%}
+  .hc-help{font-size:.76rem;line-height:1.5;color:var(--ink-500);margin:.3rem 0 0}.hc-summary{padding:.75rem;border-radius:9px;background:#eaf3fb;font-size:.78rem;color:var(--ink-700);line-height:1.55}
+  .hc-canvas-wrap{position:relative;min-width:0;min-height:0;overflow:auto;background-color:#f7fafc}
+  .hc-history-controls{position:sticky;z-index:13;top:10px;width:max-content;margin:10px 10px -45px auto;display:flex;gap:.35rem}.hc-history-controls .btn{min-width:92px;background:rgba(255,255,255,.94);box-shadow:0 3px 12px rgba(31,55,75,.1)}.hc-history-controls .btn:disabled{box-shadow:none}
+  .hc-canvas{position:relative;min-width:100%;min-height:100%;background-color:#f7fafc;background-image:radial-gradient(#ccd9e5 1px,transparent 1px);background-size:22px 22px}.hc-lines{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.hc-line{fill:none;stroke:#a9bdd0;stroke-width:2}
+  .hc-center-guide{position:absolute;z-index:1;top:0;bottom:0;left:50%;width:0;border-left:2px dashed rgba(31,95,153,.42);pointer-events:none;transform:translateX(-1px)}
+  .hc-center-guide::before{content:attr(data-label);position:absolute;top:12px;left:0;transform:translateX(-50%);white-space:nowrap;border:1px solid rgba(31,95,153,.2);border-radius:999px;background:#eaf3fb;color:var(--brand-700);padding:.24rem .52rem;font-size:.62rem;font-weight:800;letter-spacing:.03em;box-shadow:0 2px 8px rgba(31,55,75,.08)}
+  .hc-center-guide.is-snap{border-left-style:solid;border-left-color:var(--brand-600);box-shadow:0 0 0 3px rgba(31,95,153,.1)}
+  .hc-center-guide.is-snap::before{border-color:var(--brand-600);background:var(--brand-700);color:#fff}
+  .hc-vertical-guide{position:absolute;z-index:1;top:0;bottom:0;width:0;border-left:2px dashed rgba(31,95,153,.5);pointer-events:none}.hc-vertical-guide::before{content:attr(data-label);position:absolute;top:42px;left:0;transform:translateX(-50%);white-space:nowrap;border:1px solid rgba(31,95,153,.2);border-radius:999px;background:#eaf3fb;color:var(--brand-700);padding:.2rem .48rem;font-size:.6rem;font-weight:800}
+  .hc-horizontal-guide{position:absolute;z-index:1;left:0;right:0;height:0;border-top:2px dashed rgba(31,95,153,.5);pointer-events:none}.hc-horizontal-guide::before{content:attr(data-label);position:absolute;top:0;left:12px;transform:translateY(-50%);white-space:nowrap;border:1px solid rgba(31,95,153,.2);border-radius:999px;background:#eaf3fb;color:var(--brand-700);padding:.2rem .48rem;font-size:.6rem;font-weight:800}
+  .hc-spacing-guide{position:absolute;z-index:3;height:10px;border-top:2px solid rgba(31,95,153,.72);border-left:2px solid rgba(31,95,153,.72);border-right:2px solid rgba(31,95,153,.72);pointer-events:none}.hc-spacing-guide i{position:absolute;top:-2px;bottom:0;left:50%;border-left:2px solid rgba(31,95,153,.72)}.hc-spacing-guide span{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid rgba(31,95,153,.22);border-radius:999px;background:#eaf3fb;color:var(--brand-700);padding:.2rem .48rem;font-size:.6rem;font-style:normal;font-weight:800;box-shadow:0 2px 8px rgba(31,55,75,.08)}
+  .hc-node{position:absolute;z-index:2;width:210px;height:64px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 13px rgba(31,55,75,.1);padding:.3rem .6rem;cursor:grab;user-select:none;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:background .15s,border-color .15s,color .15s}
+  .hc-node.is-dragging{z-index:15;cursor:grabbing;opacity:.92;box-shadow:0 12px 28px rgba(31,55,75,.22);transition:none}
+  .hc-node:active{cursor:grabbing}.hc-node.is-highlight{box-shadow:0 0 0 4px rgba(26,125,196,.25),0 8px 24px rgba(31,55,75,.16)}
+  .hc-node__type{font-size:.57rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-500);line-height:1}.hc-node__name{display:block;width:100%;margin:.14rem 0 .08rem;font-size:.8rem;line-height:1.1;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hc-node__meta{width:100%;font-size:.61rem;line-height:1;color:var(--ink-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hc-node--cargo-unificado{justify-content:flex-start;padding:.3rem .5rem}.hc-node__cargo-head{width:100%;text-align:center}.hc-node__ocupantes{display:grid;gap:.14rem;width:100%;margin-top:.18rem;padding-top:.18rem;border-top:1px solid #e7edf3}.hc-node__ocupante{width:100%;min-width:0;border-radius:5px;background:#edf8f2;padding:.14rem .3rem;text-align:center;cursor:context-menu}.hc-node__ocupante strong,.hc-node__ocupante small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hc-node__ocupante strong{font-size:.66rem;line-height:1.05;color:#286848}.hc-node__ocupante small{margin-top:.04rem;font-size:.54rem;line-height:1;color:var(--ink-500)}.hc-node__ocupante.is-highlight{box-shadow:0 0 0 2px rgba(85,163,122,.35)}
+  .hc-node--cor-branco{background:#fff;border-color:var(--line)}
+  .hc-node--cor-azul{background:var(--brand-700);border-color:var(--brand-700);color:#fff}.hc-node--cor-azul .hc-node__type,.hc-node--cor-azul .hc-node__name,.hc-node--cor-azul .hc-node__meta{color:#fff}.hc-node--cor-azul .hc-node__ocupantes{border-top-color:rgba(255,255,255,.28)}.hc-node--cor-azul .hc-node__ocupante{background:rgba(255,255,255,.14)}.hc-node--cor-azul .hc-node__ocupante strong,.hc-node--cor-azul .hc-node__ocupante small{color:#fff}
+  .hc-node--cor-azul_claro{background:#dcecf8;border-color:#bdd9ed;color:#245b82}.hc-node--cor-azul_claro .hc-node__type,.hc-node--cor-azul_claro .hc-node__name,.hc-node--cor-azul_claro .hc-node__meta{color:#245b82}.hc-node--cor-azul_claro .hc-node__ocupantes{border-top-color:#bdd9ed}.hc-node--cor-azul_claro .hc-node__ocupante{background:rgba(255,255,255,.58)}
+  .hc-node--cor-verde{background:#d7eddf;border-color:#b7dbc5;color:#245f3f}.hc-node--cor-verde .hc-node__type,.hc-node--cor-verde .hc-node__name,.hc-node--cor-verde .hc-node__meta{color:#245f3f}.hc-node--cor-verde .hc-node__ocupantes{border-top-color:#b7dbc5}.hc-node--cor-verde .hc-node__ocupante{background:rgba(255,255,255,.62)}
+  .hc-context-palette{margin:.25rem 0;padding:.45rem .55rem;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}.hc-context-palette>span{display:block;margin-bottom:.35rem;font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-500)}.hc-context-palette__opcoes{display:flex;gap:.35rem}.hc-color-option{display:grid;place-items:center;width:34px;height:30px;border:2px solid transparent;border-radius:7px;background:#fff;cursor:pointer;padding:0}.hc-color-option::before{content:"";width:18px;height:18px;border-radius:5px;border:1px solid rgba(15,23,42,.16);background:var(--hc-swatch)}.hc-color-option:hover,.hc-color-option.is-active{border-color:var(--brand-500);background:#f2f7fc}.hc-color-option--branco{--hc-swatch:#fff}.hc-color-option--azul{--hc-swatch:var(--brand-700)}.hc-color-option--azul-claro{--hc-swatch:#dcecf8}.hc-color-option--verde{--hc-swatch:#d7eddf}
+  .hc-link-banner{position:sticky;top:10px;z-index:12;width:max-content;max-width:calc(100% - 30px);margin:10px auto -52px;background:#123f66;color:#fff;border-radius:999px;padding:.55rem .9rem;box-shadow:var(--shadow-glass);font-size:.78rem}
+  .hc-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--ink-500);padding:2rem}.hc-empty strong{color:var(--ink-700);font-size:1.05rem}
+  @media(max-width:900px){.hc-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.hc-sidebar{max-height:190px;border-right:0;border-bottom:1px solid var(--line-soft);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.hc-sidebar h3,.hc-help,.hc-summary{grid-column:1/-1}.hc-help{display:none}}
+  @media(min-width:821px) and (max-height:800px){
+    .app-main--headcount{padding:.65rem 1rem}
+    #view-headcount .page-head{margin-bottom:.45rem}
+    #view-headcount .page-head h1{font-size:1.12rem;line-height:1.1}
+    #view-headcount .page-head p{margin-top:.12rem;font-size:.7rem;line-height:1.1}
+    .hc-toolbar{gap:.5rem;padding:.55rem .75rem}
+    .hc-toolbar .field{min-width:190px}
+    .hc-toolbar__search{min-width:240px}
+    .hc-toolbar .hc-toolbar__scale{min-width:90px;flex-basis:90px}
+    .hc-sidebar{gap:.42rem;padding:.65rem}
+    .hc-sidebar h3{font-size:.68rem}
+    .hc-add-btn{padding:.45rem .58rem;font-size:.76rem}
+    .hc-summary{padding:.5rem;font-size:.7rem;line-height:1.35}
+    .hc-help{margin:0;font-size:.66rem;line-height:1.3}
+  }
+  @media(max-width:820px){
+    .app-main--headcount{padding:.7rem}
+    #view-headcount .page-head{margin-bottom:.5rem}
+    #view-headcount .page-head p{display:none}
+    .hc-toolbar{gap:.45rem;padding:.6rem}
+    .hc-toolbar .field,.hc-toolbar__search{min-width:min(100%,220px)}
+    .hc-toolbar .hc-toolbar__scale{min-width:85px;flex:0 0 85px}
+    .hc-sidebar{max-height:160px;padding:.6rem}
+    .hc-add-btn{padding:.42rem .5rem;font-size:.74rem}
+    .hc-summary{padding:.45rem;font-size:.68rem}
+  }
   #vagas-list::-webkit-scrollbar,#recrutadores-list::-webkit-scrollbar,#perfis-vaga-list::-webkit-scrollbar,.kanban-board::-webkit-scrollbar,.kanban-column__list::-webkit-scrollbar,.talent-table-wrap::-webkit-scrollbar,.app-main::-webkit-scrollbar,.app-sidebar::-webkit-scrollbar,.form-card::-webkit-scrollbar,#perfil-descricao::-webkit-scrollbar{width:6px;height:6px;}
   #vagas-list::-webkit-scrollbar-track,#recrutadores-list::-webkit-scrollbar-track,#perfis-vaga-list::-webkit-scrollbar-track,.kanban-board::-webkit-scrollbar-track,.kanban-column__list::-webkit-scrollbar-track,.talent-table-wrap::-webkit-scrollbar-track,.app-main::-webkit-scrollbar-track,.app-sidebar::-webkit-scrollbar-track,.form-card::-webkit-scrollbar-track,#perfil-descricao::-webkit-scrollbar-track{background:transparent;}
   #vagas-list::-webkit-scrollbar-thumb,#recrutadores-list::-webkit-scrollbar-thumb,#perfis-vaga-list::-webkit-scrollbar-thumb,.kanban-board::-webkit-scrollbar-thumb,.kanban-column__list::-webkit-scrollbar-thumb,.talent-table-wrap::-webkit-scrollbar-thumb,.app-main::-webkit-scrollbar-thumb,.app-sidebar::-webkit-scrollbar-thumb,.form-card::-webkit-scrollbar-thumb,#perfil-descricao::-webkit-scrollbar-thumb{background:rgba(11,82,148,0.25);border-radius:99px;}
@@ -1010,6 +1076,10 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-grid"/></svg>
             <span class="app-nav__label">Dashboard</span>
           </button>
+          <button type="button" class="app-nav__item" data-nav="headcount">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-building"/></svg>
+            <span class="app-nav__label">Headcount</span>
+          </button>
           <button type="button" class="app-nav__item" data-nav="vagas-cadastro" data-subview-cadastro="form">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-briefcase"/></svg>
             <span class="app-nav__label">Cadastro de Vagas</span>
@@ -1108,6 +1178,44 @@
           <section class="card indicador-card"><h2>Distribuição atual</h2><ul class="indicador-lista" id="indicador-etapas"></ul></section>
           <section class="card indicador-card"><h2>Reprovações</h2><p id="indicador-reprovacoes-total">—</p><ul class="indicador-lista" id="indicador-reprovacoes"></ul></section>
         </div>
+      </div>
+
+      <div id="view-headcount" hidden>
+        <div class="page-head" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+          <div><h1>Headcount<span class="dot"></span></h1><p>Organogramas por área, com unidades ARQ1 e ARQ2 dentro da hierarquia.</p></div>
+          <button type="button" class="btn btn--primary" id="btn-novo-organograma">+ Novo organograma</button>
+        </div>
+        <section class="card list-card" style="flex:1;min-height:0;display:flex;flex-direction:column">
+          <div class="hc-toolbar">
+            <div class="field"><label for="hc-organograma-select">Organograma</label><select id="hc-organograma-select"><option value="">Selecione</option></select></div>
+            <div class="hc-toolbar__search field"><label for="hc-busca-global">Buscar colaborador em todos os organogramas</label><input type="search" id="hc-busca-global" placeholder="Nome, e-mail ou matrícula" autocomplete="off"><div id="hc-busca-resultados" class="hc-search-results" hidden></div></div>
+            <div class="field hc-toolbar__scale"><label for="hc-escala">Escala</label><select id="hc-escala" aria-label="Escala da lousa"><option value="80">80%</option><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="120">120%</option><option value="130">130%</option></select></div>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-editar-organograma">Editar</button>
+            <button type="button" class="btn btn--danger btn--small" id="btn-excluir-organograma">Excluir</button>
+          </div>
+          <div class="hc-layout"><aside class="hc-sidebar"><h3>Adicionar ao organograma</h3>
+            <button type="button" class="hc-add-btn" data-hc-novo="unidade"><span class="hc-add-dot" style="background:#123f66"></span>Unidade</button>
+            <button type="button" class="hc-add-btn" data-hc-novo="departamento"><span class="hc-add-dot" style="background:#1f5f99"></span>Departamento</button>
+            <button type="button" class="hc-add-btn" data-hc-novo="setor"><span class="hc-add-dot" style="background:#4f86b8"></span>Setor</button>
+            <button type="button" class="hc-add-btn" data-hc-novo="colaborador"><span class="hc-add-dot" style="background:#55a37a"></span>Colaborador</button>
+            <div class="hc-summary" id="hc-resumo">Selecione ou crie um organograma.</div><p class="hc-help">Arraste livremente; aproxime das guias para alinhar. Segure Ctrl durante o movimento para ignorar o encaixe. Colaboradores aparecem dentro do cargo.</p>
+          </aside><div class="hc-canvas-wrap" id="hc-canvas-wrap"><div class="hc-history-controls" aria-label="Histórico de alterações da lousa"><button type="button" class="btn btn--ghost btn--small" id="btn-hc-desfazer" title="Desfazer última alteração" disabled>↶ Desfazer</button><button type="button" class="btn btn--ghost btn--small" id="btn-hc-refazer" title="Refazer última alteração" disabled>↷ Refazer</button></div><div id="hc-link-banner" class="hc-link-banner" hidden></div><div class="hc-canvas" id="hc-canvas"><div class="hc-center-guide" id="hc-center-guide" data-label="Centro da lousa" hidden></div><div class="hc-vertical-guide" id="hc-vertical-guide" data-label="Alinhamento" hidden></div><div class="hc-horizontal-guide" id="hc-horizontal-guide" data-label="Alinhamento" hidden></div><div class="hc-spacing-guide" id="hc-spacing-guide" hidden><i></i><span>Espaçamento igual</span></div><svg class="hc-lines" id="hc-lines"></svg><div class="hc-empty" id="hc-empty"><strong>Nenhum organograma selecionado</strong><span>Crie um organograma para começar.</span></div></div></div></div>
+        </section>
+      </div>
+
+      <dialog class="vf-dialog vf-compact-modal" id="hc-organograma-dialog" aria-labelledby="hcOrganogramaTitle"><div class="vf-compact-content"><h2 id="hcOrganogramaTitle">Novo organograma</h2><input type="hidden" id="hc-organograma-id"><div class="field"><label for="hc-organograma-nome">Nome *</label><input id="hc-organograma-nome" placeholder="Ex.: SESMT"></div><div class="field"><label for="hc-organograma-descricao">Descrição</label><textarea id="hc-organograma-descricao" rows="3"></textarea></div><p class="vf-field-error" id="hc-organograma-erro" hidden></p></div><div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-cancelar-hc-organograma">Cancelar</button><button class="btn btn--primary" type="button" id="btn-salvar-hc-organograma">Salvar</button></div></dialog>
+      <dialog class="vf-dialog vf-compact-modal" id="hc-no-dialog" aria-labelledby="hcNoTitle"><div class="vf-compact-content"><h2 id="hcNoTitle">Novo cadastro</h2><input type="hidden" id="hc-no-id"><input type="hidden" id="hc-no-tipo"><div class="field" id="hc-no-nome-field"><label for="hc-no-nome">Nome *</label><input id="hc-no-nome"></div><div class="field" id="hc-no-unidade-field" hidden><label for="hc-no-unidade">Unidade *</label><select id="hc-no-unidade"><option value="ARQ1">ARQ1</option><option value="ARQ2">ARQ2</option></select></div><div class="field"><label for="hc-no-parent" id="hc-no-parent-label">Vinculado a</label><select id="hc-no-parent"><option value="">Sem vínculo / nível principal</option></select></div><div id="hc-colaborador-campos" hidden><div id="hc-novo-cargo-campos" hidden><div class="field"><label for="hc-novo-cargo-nome">Novo cargo *</label><input id="hc-novo-cargo-nome" placeholder="Ex.: Técnico de Segurança"></div><div class="field"><label for="hc-novo-cargo-parent">Vincular novo cargo a *</label><select id="hc-novo-cargo-parent"><option value="">Selecione a unidade ou nível superior</option></select></div></div><div class="vf-row vf-row-halves"><div class="field"><label for="hc-no-email">E-mail</label><input type="email" id="hc-no-email"></div><div class="field"><label for="hc-no-matricula">Matrícula</label><input id="hc-no-matricula"></div></div></div><div class="field"><label for="hc-no-observacoes">Observações</label><textarea id="hc-no-observacoes" rows="3"></textarea></div><p class="vf-field-error" id="hc-no-erro" hidden></p></div><div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-cancelar-hc-no">Cancelar</button><button class="btn btn--primary" type="button" id="btn-salvar-hc-no">Salvar</button></div></dialog>
+      <div class="context-menu" id="hc-context-menu" role="menu" aria-label="Ações do cadastro">
+        <button type="button" class="context-menu__item" id="hc-context-editar" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-sliders"/></svg>Editar</button>
+        <button type="button" class="context-menu__item" id="hc-context-vincular" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-link"/></svg>Vincular</button>
+        <button type="button" class="context-menu__item" id="hc-context-desvincular" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-x"/></svg>Desvincular</button>
+        <div class="hc-context-palette" role="group" aria-label="Cor do card"><span>Cor do card</span><div class="hc-context-palette__opcoes">
+          <button type="button" class="hc-color-option hc-color-option--branco" data-hc-cor="branco" title="Branco" aria-label="Card branco"></button>
+          <button type="button" class="hc-color-option hc-color-option--azul" data-hc-cor="azul" title="Azul" aria-label="Card azul"></button>
+          <button type="button" class="hc-color-option hc-color-option--azul-claro" data-hc-cor="azul_claro" title="Azul claro" aria-label="Card azul claro"></button>
+          <button type="button" class="hc-color-option hc-color-option--verde" data-hc-cor="verde" title="Verde" aria-label="Card verde"></button>
+        </div></div>
+        <button type="button" class="context-menu__item context-menu__item--perigo" id="hc-context-excluir" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-x"/></svg>Excluir</button>
       </div>
 
       <div id="view-auditoria" hidden>
@@ -2431,6 +2539,11 @@ Vale Transporte para Boituva</textarea>
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-vaga'), !editaVagas);
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-rascunho'), !editaVagas);
     document.getElementById('btn-nova-entrevista-extra').hidden = !podeEditarTela('agenda_entrevistas');
+    var editaHeadcount = podeEditarTela('headcount');
+    document.getElementById('btn-novo-organograma').hidden = !editaHeadcount;
+    document.getElementById('btn-editar-organograma').hidden = !editaHeadcount;
+    document.getElementById('btn-excluir-organograma').hidden = !editaHeadcount;
+    document.querySelectorAll('[data-hc-novo]').forEach(function (btn) { btn.hidden = !editaHeadcount; });
 
     var editaPerfisVaga = podeEditarTela('perfis_vaga');
     desabilitarSomenteLeitura(document.getElementById('btn-salvar-perfil'), !editaPerfisVaga);
@@ -2471,7 +2584,9 @@ Vale Transporte para Boituva</textarea>
     if (nome === 'banco-talentos' && subview === 'importar' && !podeEditarTela('banco_talentos')) subview = 'lista';
     dashboard.classList.toggle('dashboard--dashboard-view', nome === 'dashboard');
     document.querySelector('.app-main').classList.toggle('app-main--dashboard', nome === 'dashboard');
+    document.querySelector('.app-main').classList.toggle('app-main--headcount', nome === 'headcount');
     document.getElementById('view-dashboard').hidden = nome !== 'dashboard';
+    document.getElementById('view-headcount').hidden = nome !== 'headcount';
     document.getElementById('view-vagas-cadastro').hidden = nome !== 'vagas-cadastro';
     document.getElementById('view-vagas-lista').hidden = nome !== 'vagas-lista';
     document.getElementById('view-pipeline').hidden = nome !== 'pipeline';
@@ -2491,6 +2606,7 @@ Vale Transporte para Boituva</textarea>
       if (subview === 'lista') carregarBancoTalentos();
     }
     if (nome === 'pipeline') carregarPipelineVagas();
+    if (nome === 'headcount') carregarOrganogramasHeadcount();
     if (nome === 'agenda-entrevistas') carregarAgendaEntrevistas();
     if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
@@ -4855,6 +4971,548 @@ Vale Transporte para Boituva</textarea>
       });
   }
 
+  // ---- Headcount / organogramas ----
+  var hcOrganogramas = [], hcNos = [], hcOrganogramaAtual = null, hcVinculoOrigem = null, hcBuscaTimer = null, hcResizeTimer = null;
+  var hcHistoricoDesfazer = [], hcHistoricoRefazer = [], hcHistoricoOrgId = null, hcHistoricoOcupado = false;
+  var HC_TIPO_LABEL = { unidade: 'Unidade', departamento: 'Departamento', setor: 'Setor', cargo: 'Cargo', colaborador: 'Colaborador' };
+  var hcSelect = document.getElementById('hc-organograma-select');
+  var hcCanvas = document.getElementById('hc-canvas');
+  var hcEmpty = document.getElementById('hc-empty');
+  var hcLinkBanner = document.getElementById('hc-link-banner');
+  var hcCenterGuide = document.getElementById('hc-center-guide');
+  var hcVerticalGuide = document.getElementById('hc-vertical-guide');
+  var hcHorizontalGuide = document.getElementById('hc-horizontal-guide');
+  var hcSpacingGuide = document.getElementById('hc-spacing-guide');
+  var hcOrgDialog = document.getElementById('hc-organograma-dialog');
+  var hcNoDialog = document.getElementById('hc-no-dialog');
+  var hcContextMenu = document.getElementById('hc-context-menu');
+  var hcContextNoId = null, hcContextCardId = null, hcPointerDrag = null, hcIgnorarCliqueAte = 0;
+  var HC_ESCALA_STORAGE_KEY = 'arq_rsia_headcount_escala_v3';
+  // O antigo 90% passa a ser a referência visual de 100%.
+  var HC_FATOR_ESCALA_PADRAO = 81 / 110;
+  var hcEscalaSelect = document.getElementById('hc-escala');
+  var hcEscalaPercentual = Number(localStorage.getItem(HC_ESCALA_STORAGE_KEY) || 100);
+  if ([80, 90, 100, 110, 120, 130].indexOf(hcEscalaPercentual) === -1) hcEscalaPercentual = 100;
+  var hcFatorEscala = (hcEscalaPercentual / 100) * HC_FATOR_ESCALA_PADRAO;
+  hcEscalaSelect.value = String(hcEscalaPercentual);
+  hcCanvas.style.zoom = String(hcFatorEscala);
+
+  hcEscalaSelect.addEventListener('change', function () {
+    var centroAnterior = hcCanvas.offsetWidth / 2;
+    var idsCentralizados = hcNos.filter(function (item) {
+      return item.tipo !== 'colaborador' && Math.abs(item.posicao_x + HC_LARGURA_CARD / 2 - centroAnterior) <= 3;
+    }).map(function (item) { return item.id; });
+    hcEscalaPercentual = Number(hcEscalaSelect.value) || 100;
+    hcFatorEscala = (hcEscalaPercentual / 100) * HC_FATOR_ESCALA_PADRAO;
+    hcCanvas.style.zoom = String(hcFatorEscala);
+    localStorage.setItem(HC_ESCALA_STORAGE_KEY, String(hcEscalaPercentual));
+    renderizarHeadcount();
+    if (!idsCentralizados.length || !hcOrganogramaAtual) return;
+    var novoX = 0;
+    for (var tentativa = 0; tentativa < 2; tentativa += 1) {
+      novoX = Math.max(0, hcCanvas.offsetWidth / 2 - HC_LARGURA_CARD / 2);
+      hcNos.forEach(function (item) { if (idsCentralizados.indexOf(item.id) !== -1) item.posicao_x = novoX; });
+      renderizarHeadcount();
+    }
+    if (!podeEditarTela('headcount')) return;
+    Promise.all(idsCentralizados.map(function (id) {
+      return apiFetch('/headcount/nos/' + id, { method: 'PUT', body: JSON.stringify({ posicao_x: novoX }) }).then(function (res) {
+        return hcErroResposta(res, 'Não foi possível manter o card centralizado');
+      });
+    })).catch(function (err) {
+      mostrarVagaToast(err.message, 'error');
+      selecionarOrganogramaHeadcount(hcOrganogramaAtual.id);
+    });
+  });
+
+  function hcErroResposta(res, fallback) {
+    if (res.ok) return res.json();
+    return res.json().then(function (d) { throw new Error(d.detail || fallback); });
+  }
+
+  function atualizarBotoesHistoricoHeadcount() {
+    var disponivel = Boolean(hcOrganogramaAtual && podeEditarTela('headcount') && !hcHistoricoOcupado);
+    document.getElementById('btn-hc-desfazer').disabled = !disponivel || !hcHistoricoDesfazer.length;
+    document.getElementById('btn-hc-refazer').disabled = !disponivel || !hcHistoricoRefazer.length;
+  }
+
+  function limparHistoricoHeadcount(organogramaId) {
+    hcHistoricoOrgId = organogramaId ? String(organogramaId) : null;
+    hcHistoricoDesfazer = [];
+    hcHistoricoRefazer = [];
+    atualizarBotoesHistoricoHeadcount();
+  }
+
+  function registrarHistoricoHeadcount(id, antes, depois) {
+    if (!Object.keys(antes).some(function (chave) { return antes[chave] !== depois[chave]; })) return;
+    hcHistoricoDesfazer.push({ id: id, antes: antes, depois: depois });
+    if (hcHistoricoDesfazer.length > 50) hcHistoricoDesfazer.shift();
+    hcHistoricoRefazer = [];
+    atualizarBotoesHistoricoHeadcount();
+  }
+
+  function carregarOrganogramasHeadcount(selecionarId) {
+    return apiFetch('/headcount/organogramas').then(function (res) { return hcErroResposta(res, 'Erro ao carregar organogramas'); }).then(function (itens) {
+      hcOrganogramas = itens;
+      hcSelect.innerHTML = '<option value="">Selecione um organograma</option>' + itens.map(function (o) {
+        return '<option value="' + o.id + '">' + escapeHtml(o.nome) + '</option>';
+      }).join('');
+      var id = selecionarId || (hcOrganogramaAtual && hcOrganogramaAtual.id) || (itens[0] && itens[0].id);
+      if (id && itens.some(function (o) { return String(o.id) === String(id); })) {
+        hcSelect.value = String(id);
+        return selecionarOrganogramaHeadcount(id);
+      }
+      hcOrganogramaAtual = null; hcNos = []; renderizarHeadcount();
+    }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+  }
+
+  function selecionarOrganogramaHeadcount(id, destacarId) {
+    if (hcHistoricoOrgId !== (id ? String(id) : null)) limparHistoricoHeadcount(id);
+    hcOrganogramaAtual = hcOrganogramas.find(function (o) { return String(o.id) === String(id); }) || null;
+    hcVinculoOrigem = null; atualizarBannerVinculoHeadcount();
+    if (!hcOrganogramaAtual) { hcNos = []; renderizarHeadcount(); atualizarBotoesHistoricoHeadcount(); return Promise.resolve(); }
+    hcSelect.value = String(id);
+    return apiFetch('/headcount/organogramas/' + id + '/nos').then(function (res) { return hcErroResposta(res, 'Erro ao carregar o organograma'); }).then(function (nos) {
+      hcNos = nos; renderizarHeadcount(destacarId); atualizarBotoesHistoricoHeadcount();
+    }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+  }
+
+  hcSelect.addEventListener('change', function () { selecionarOrganogramaHeadcount(hcSelect.value); });
+
+  function colaboradoresDoCargoHeadcount(cargoId) {
+    return hcNos.filter(function (item) { return item.tipo === 'colaborador' && item.parent_id === cargoId; });
+  }
+
+  function rotuloVinculoHeadcount(no) {
+    var rotulo = HC_TIPO_LABEL[no.tipo] + ' · ' + no.nome;
+    if (no.tipo !== 'cargo') return rotulo;
+    var nomes = colaboradoresDoCargoHeadcount(no.id).map(function (pessoa) { return pessoa.nome; });
+    return rotulo + (nomes.length ? ' — ' + nomes.join(', ') : '');
+  }
+
+  function alturaCardHeadcount(no) {
+    if (no.tipo !== 'cargo') return 64;
+    var quantidade = colaboradoresDoCargoHeadcount(no.id).length;
+    return quantidade ? 64 + quantidade * 22 : 64;
+  }
+
+  var HC_ESPACO_LINHA = 22;
+  var HC_ESPACO_LATERAL = 44;
+  var HC_LARGURA_CARD = 210;
+  var HC_PASSO_COLUNA = HC_LARGURA_CARD + HC_ESPACO_LATERAL;
+
+  function posicaoAbaixoHeadcount(parentId, ignorarId) {
+    var parent = hcNos.find(function (item) { return item.id === Number(parentId); });
+    if (!parent) return null;
+    var x = parent.posicao_x;
+    var y = parent.posicao_y + alturaCardHeadcount(parent) + HC_ESPACO_LINHA;
+    hcNos.filter(function (item) {
+      return item.tipo !== 'colaborador' && item.id !== Number(ignorarId) && item.id !== parent.id && Math.abs(item.posicao_x - x) <= 2 && item.posicao_y >= y - 2;
+    }).sort(function (a, b) { return a.posicao_y - b.posicao_y; }).forEach(function (item) {
+      if (y < item.posicao_y + alturaCardHeadcount(item) + HC_ESPACO_LINHA) y = item.posicao_y + alturaCardHeadcount(item) + HC_ESPACO_LINHA;
+    });
+    return { posicao_x: x, posicao_y: y };
+  }
+
+  function melhorEncaixeHeadcount(valor, candidatos, limite) {
+    return candidatos.reduce(function (melhor, candidato) {
+      var distancia = Math.abs(valor - candidato.valor);
+      var melhorOpcao = !melhor || distancia < melhor.distancia || (distancia === melhor.distancia && candidato.espacamento && !melhor.espacamento);
+      return distancia <= limite && melhorOpcao ? Object.assign({ distancia: distancia }, candidato) : melhor;
+    }, null);
+  }
+
+  function iniciarArrasteHeadcount(evt, card, no) {
+    if (evt.button !== 0 || !podeEditarTela('headcount')) return;
+    fecharMenuContextoHeadcount();
+    hcPointerDrag = { id: no.id, card: card, pointerId: evt.pointerId, inicioClientX: evt.clientX, inicioClientY: evt.clientY, inicioX: no.posicao_x, inicioY: no.posicao_y, x: no.posicao_x, y: no.posicao_y, altura: alturaCardHeadcount(no), moveu: false };
+    card.setPointerCapture(evt.pointerId);
+    card.classList.add('is-dragging');
+    hcCenterGuide.style.left = '50%';
+    hcCenterGuide.dataset.label = 'Centro da lousa';
+    hcCenterGuide.hidden = false;
+    hcVerticalGuide.hidden = true;
+    hcHorizontalGuide.hidden = true;
+    hcSpacingGuide.hidden = true;
+  }
+
+  function moverArrasteHeadcount(evt) {
+    var drag = hcPointerDrag;
+    if (!drag || drag.pointerId !== evt.pointerId) return;
+    var deltaX = (evt.clientX - drag.inicioClientX) / hcFatorEscala;
+    var deltaY = (evt.clientY - drag.inicioClientY) / hcFatorEscala;
+    if (!drag.moveu && Math.hypot(deltaX, deltaY) < 3) return;
+    drag.moveu = true;
+    var x = Math.max(0, drag.inicioX + deltaX);
+    var y = Math.max(0, drag.inicioY + deltaY);
+    var outros = hcNos.filter(function (item) { return item.tipo !== 'colaborador' && item.id !== drag.id; });
+    var origemNo = hcNos.find(function (item) { return item.id === drag.id; });
+    var centroX = hcCanvas.offsetWidth / 2 - HC_LARGURA_CARD / 2;
+    var candidatosX = [{ valor: centroX, linha: hcCanvas.offsetWidth / 2, label: 'Centro da lousa', centro: true }];
+    var candidatosY = [];
+    var irmaos = outros.filter(function (item) { return origemNo && item.parent_id === origemNo.parent_id; }).sort(function (a, b) { return a.posicao_x - b.posicao_x; });
+    irmaos.forEach(function (primeiro, indice) {
+      irmaos.slice(indice + 1).forEach(function (segundo) {
+        var intervalo = segundo.posicao_x - primeiro.posicao_x;
+        if (intervalo < HC_LARGURA_CARD + 12) return;
+        var adicionarDistribuicao = function (valor) {
+          if (valor < 0) return;
+          candidatosX.push({ valor: valor, linha: valor + HC_LARGURA_CARD / 2, label: 'Espaçamento igual', espacamento: true, grupo: [primeiro.posicao_x + HC_LARGURA_CARD / 2, segundo.posicao_x + HC_LARGURA_CARD / 2, valor + HC_LARGURA_CARD / 2] });
+        };
+        adicionarDistribuicao(primeiro.posicao_x - intervalo);
+        adicionarDistribuicao(segundo.posicao_x + intervalo);
+        if (intervalo / 2 >= HC_LARGURA_CARD + 12) adicionarDistribuicao(primeiro.posicao_x + intervalo / 2);
+      });
+    });
+    outros.forEach(function (item) {
+      candidatosX.push({ valor: item.posicao_x, linha: item.posicao_x + HC_LARGURA_CARD / 2, label: 'Alinhamento vertical' });
+      candidatosX.push({ valor: item.posicao_x - HC_PASSO_COLUNA, linha: item.posicao_x - HC_PASSO_COLUNA + HC_LARGURA_CARD / 2, label: 'Espaçamento uniforme' });
+      candidatosX.push({ valor: item.posicao_x + HC_PASSO_COLUNA, linha: item.posicao_x + HC_PASSO_COLUNA + HC_LARGURA_CARD / 2, label: 'Espaçamento uniforme' });
+      candidatosY.push({ valor: item.posicao_y, linha: item.posicao_y + drag.altura / 2, label: 'Alinhamento horizontal' });
+      candidatosY.push({ valor: item.posicao_y + alturaCardHeadcount(item) + HC_ESPACO_LINHA, linha: item.posicao_y + alturaCardHeadcount(item) + HC_ESPACO_LINHA, label: 'Uma linha de espaço' });
+      candidatosY.push({ valor: item.posicao_y - drag.altura - HC_ESPACO_LINHA, linha: item.posicao_y - HC_ESPACO_LINHA, label: 'Uma linha de espaço' });
+    });
+    var ignorarEncaixe = evt.ctrlKey || evt.metaKey;
+    var encaixeX = ignorarEncaixe ? null : melhorEncaixeHeadcount(x, candidatosX, 12);
+    var encaixeY = ignorarEncaixe ? null : melhorEncaixeHeadcount(y, candidatosY, 12);
+    hcCenterGuide.classList.toggle('is-snap', Boolean(encaixeX && encaixeX.centro));
+    hcCenterGuide.dataset.label = encaixeX && encaixeX.centro ? 'Solte para centralizar' : 'Centro da lousa';
+    hcVerticalGuide.hidden = !encaixeX || encaixeX.centro || encaixeX.espacamento;
+    if (encaixeX && !encaixeX.centro && !encaixeX.espacamento) { hcVerticalGuide.style.left = encaixeX.linha + 'px'; hcVerticalGuide.dataset.label = encaixeX.label; }
+    hcHorizontalGuide.hidden = !encaixeY;
+    if (encaixeY) { hcHorizontalGuide.style.top = encaixeY.linha + 'px'; hcHorizontalGuide.dataset.label = encaixeY.label; }
+    if (encaixeX) x = Math.max(0, encaixeX.valor);
+    if (encaixeY) y = Math.max(0, encaixeY.valor);
+    hcSpacingGuide.hidden = !encaixeX || !encaixeX.espacamento;
+    if (encaixeX && encaixeX.espacamento) {
+      var centrosDistribuidos = encaixeX.grupo.slice().sort(function (a, b) { return a - b; });
+      hcSpacingGuide.style.left = centrosDistribuidos[0] + 'px';
+      hcSpacingGuide.style.width = (centrosDistribuidos[centrosDistribuidos.length - 1] - centrosDistribuidos[0]) + 'px';
+      hcSpacingGuide.style.top = (y + drag.altura + 10) + 'px';
+    }
+    drag.x = x; drag.y = y;
+    drag.card.style.left = x + 'px';
+    drag.card.style.top = y + 'px';
+    evt.preventDefault();
+  }
+
+  function encerrarArrasteHeadcount(evt, cancelar) {
+    var drag = hcPointerDrag;
+    if (!drag || drag.pointerId !== evt.pointerId) return;
+    hcPointerDrag = null;
+    drag.card.classList.remove('is-dragging');
+    if (drag.card.hasPointerCapture(evt.pointerId)) drag.card.releasePointerCapture(evt.pointerId);
+    hcCenterGuide.hidden = true; hcCenterGuide.classList.remove('is-snap');
+    hcVerticalGuide.hidden = true; hcHorizontalGuide.hidden = true; hcSpacingGuide.hidden = true;
+    if (cancelar || !drag.moveu) { if (cancelar) renderizarHeadcount(); return; }
+    hcIgnorarCliqueAte = Date.now() + 250;
+    drag.card.style.pointerEvents = 'none';
+    var alvoEl = document.elementFromPoint(evt.clientX, evt.clientY);
+    drag.card.style.pointerEvents = '';
+    var alvoCard = alvoEl && alvoEl.closest('.hc-node[data-hc-no]');
+    var alvo = alvoCard ? hcNos.find(function (item) { return item.id === Number(alvoCard.dataset.hcNo); }) : null;
+    var origem = hcNos.find(function (item) { return item.id === drag.id; });
+    if (alvo && alvo.id !== drag.id) {
+      if (!origem || tiposPaisPermitidos(origem.tipo).indexOf(alvo.tipo) < 0) {
+        mostrarVagaToast('Esse vínculo não é permitido para ' + (origem ? HC_TIPO_LABEL[origem.tipo].toLowerCase() : 'o cadastro') + '.', 'error');
+        renderizarHeadcount();
+        return;
+      }
+      var posicaoVinculo = origem.tipo !== 'colaborador' ? posicaoAbaixoHeadcount(alvo.id, origem.id) : null;
+      atualizarNoHeadcount(origem.id, Object.assign({ parent_id: alvo.id }, posicaoVinculo || {}), 'Vínculo criado e espaçamento organizado.');
+      return;
+    }
+    atualizarNoHeadcount(drag.id, { posicao_x: drag.x, posicao_y: drag.y }, 'Posição atualizada.');
+  }
+
+  function renderizarHeadcount(destacarId) {
+    fecharMenuContextoHeadcount();
+    hcCanvas.querySelectorAll('.hc-node').forEach(function (el) { el.remove(); });
+    document.getElementById('hc-lines').innerHTML = '';
+    var edita = podeEditarTela('headcount');
+    document.getElementById('btn-editar-organograma').disabled = !hcOrganogramaAtual;
+    document.getElementById('btn-excluir-organograma').disabled = !hcOrganogramaAtual;
+    document.querySelectorAll('[data-hc-novo]').forEach(function (btn) { btn.disabled = !hcOrganogramaAtual; });
+    if (!hcOrganogramaAtual) {
+      var wrapVazio = document.getElementById('hc-canvas-wrap');
+      hcCanvas.style.width = Math.max(280, (wrapVazio.clientWidth || 280) / hcFatorEscala) + 'px';
+      hcCanvas.style.height = Math.max(140, (wrapVazio.clientHeight || 140) / hcFatorEscala) + 'px';
+      hcEmpty.hidden = false;
+      hcEmpty.innerHTML = '<strong>Nenhum organograma selecionado</strong><span>Crie um organograma para começar.</span>';
+      document.getElementById('hc-resumo').textContent = 'Selecione ou crie um organograma.';
+      return;
+    }
+    var colaboradores = hcNos.filter(function (n) { return n.tipo === 'colaborador'; }).length;
+    var nosVisiveis = hcNos.filter(function (n) { return n.tipo !== 'colaborador'; });
+    var destaqueOriginal = hcNos.find(function (n) { return String(n.id) === String(destacarId); });
+    var destaqueVisualId = destaqueOriginal && destaqueOriginal.tipo === 'colaborador' ? destaqueOriginal.parent_id : destacarId;
+    document.getElementById('hc-resumo').innerHTML = '<strong>' + escapeHtml(hcOrganogramaAtual.nome) + '</strong><br>' + hcNos.length + ' cadastros · ' + colaboradores + ' colaboradores';
+    hcEmpty.hidden = nosVisiveis.length > 0;
+    if (!nosVisiveis.length) hcEmpty.innerHTML = '<strong>Organograma vazio</strong><span>Comece adicionando a unidade ARQ1 ou ARQ2.</span>';
+    var hcWrap = document.getElementById('hc-canvas-wrap');
+    var largura = Math.max((hcWrap.clientWidth || 280) / hcFatorEscala, 280 + Math.max.apply(null, [0].concat(nosVisiveis.map(function (n) { return n.posicao_x; }))));
+    var altura = Math.max((hcWrap.clientHeight || 140) / hcFatorEscala, Math.max.apply(null, [140].concat(nosVisiveis.map(function (n) { return n.posicao_y + alturaCardHeadcount(n) + 60; }))));
+    hcCanvas.style.width = largura + 'px'; hcCanvas.style.height = altura + 'px';
+    var linhas = [];
+    nosVisiveis.forEach(function (n) {
+      if (!n.parent_id) return;
+      var p = hcNos.find(function (x) { return x.id === n.parent_id; });
+      if (!p) return;
+      var x1 = p.posicao_x + 105, y1 = p.posicao_y + alturaCardHeadcount(p), x2 = n.posicao_x + 105, y2 = n.posicao_y;
+      var meio = (y1 + y2) / 2;
+      linhas.push('<path class="hc-line" d="M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + meio + ', ' + x2 + ' ' + meio + ', ' + x2 + ' ' + y2 + '"/>');
+    });
+    document.getElementById('hc-lines').innerHTML = linhas.join('');
+    nosVisiveis.forEach(function (n) {
+      var ocupantes = n.tipo === 'cargo' ? colaboradoresDoCargoHeadcount(n.id) : [];
+      var card = document.createElement('article');
+      card.className = 'hc-node hc-node--' + n.tipo + ' hc-node--cor-' + (n.cor || 'branco') + (ocupantes.length ? ' hc-node--cargo-unificado' : '') + (String(n.id) === String(destaqueVisualId) ? ' is-highlight' : '');
+      card.dataset.hcNo = n.id; card.draggable = false; card.style.left = n.posicao_x + 'px'; card.style.top = n.posicao_y + 'px'; card.style.height = alturaCardHeadcount(n) + 'px';
+      card.title = edita ? 'Arraste para mover · botão direito para ações' : '';
+      var meta = n.parent_id ? 'Vinculado à hierarquia' : 'Nível principal';
+      var cabecalho = '<div class="' + (ocupantes.length ? 'hc-node__cargo-head' : '') + '"><span class="hc-node__type">' + HC_TIPO_LABEL[n.tipo] + '</span><strong class="hc-node__name">' + escapeHtml(n.nome) + '</strong>' + (ocupantes.length ? '' : '<div class="hc-node__meta">' + escapeHtml(meta) + '</div>') + '</div>';
+      var ocupantesHtml = ocupantes.length ? '<div class="hc-node__ocupantes">' + ocupantes.map(function (pessoa) {
+        var detalhe = pessoa.matricula || pessoa.email || 'Colaborador';
+        return '<div class="hc-node__ocupante' + (String(pessoa.id) === String(destacarId) ? ' is-highlight' : '') + '" data-hc-colaborador="' + pessoa.id + '"><strong>' + escapeHtml(pessoa.nome) + '</strong><small>' + escapeHtml(detalhe) + '</small></div>';
+      }).join('') + '</div>' : '';
+      card.innerHTML = cabecalho + ocupantesHtml;
+      card.addEventListener('click', function (evt) {
+        if (Date.now() < hcIgnorarCliqueAte) return;
+        if (hcVinculoOrigem && hcVinculoOrigem !== n.id) {
+          var origem = hcNos.find(function (item) { return item.id === hcVinculoOrigem; });
+          if (!origem || tiposPaisPermitidos(origem.tipo).indexOf(n.tipo) < 0) {
+            mostrarVagaToast('Esse vínculo não é permitido para ' + (origem ? HC_TIPO_LABEL[origem.tipo].toLowerCase() : 'o cadastro') + '.', 'error');
+            return;
+          }
+          var payloadVinculo = { parent_id: n.id };
+          var posicao = origem && origem.tipo !== 'colaborador' ? posicaoAbaixoHeadcount(n.id, origem.id) : null;
+          if (posicao) Object.assign(payloadVinculo, posicao);
+          atualizarNoHeadcount(hcVinculoOrigem, payloadVinculo, 'Vínculo criado e espaçamento organizado.');
+        }
+      });
+      card.addEventListener('pointerdown', function (evt) { iniciarArrasteHeadcount(evt, card, n); });
+      card.addEventListener('pointermove', moverArrasteHeadcount);
+      card.addEventListener('pointerup', function (evt) { encerrarArrasteHeadcount(evt, false); });
+      card.addEventListener('pointercancel', function (evt) { encerrarArrasteHeadcount(evt, true); });
+      hcCanvas.appendChild(card);
+    });
+    if (destaqueVisualId) setTimeout(function () { var el = hcCanvas.querySelector('[data-hc-no="' + destaqueVisualId + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); }, 50);
+  }
+
+  function fecharMenuContextoHeadcount() {
+    hcContextMenu.classList.remove('is-open');
+    hcContextNoId = null;
+    hcContextCardId = null;
+  }
+
+  hcCanvas.addEventListener('contextmenu', function (evt) {
+    var card = evt.target.closest('.hc-node[data-hc-no]');
+    if (!card || !podeEditarTela('headcount')) return;
+    evt.preventDefault();
+    evt.stopPropagation();
+    var ocupante = evt.target.closest('[data-hc-colaborador]');
+    hcContextCardId = Number(card.dataset.hcNo);
+    hcContextNoId = Number(ocupante ? ocupante.dataset.hcColaborador : card.dataset.hcNo);
+    var no = hcNos.find(function (item) { return item.id === hcContextNoId; });
+    if (!no) return fecharMenuContextoHeadcount();
+    document.getElementById('hc-context-vincular').hidden = false;
+    document.getElementById('hc-context-desvincular').hidden = no.tipo !== 'unidade' || !no.parent_id;
+    var noCard = hcNos.find(function (item) { return item.id === hcContextCardId; });
+    hcContextMenu.querySelectorAll('[data-hc-cor]').forEach(function (botao) {
+      var ativa = botao.dataset.hcCor === ((noCard && noCard.cor) || 'branco');
+      botao.classList.toggle('is-active', ativa); botao.setAttribute('aria-pressed', ativa ? 'true' : 'false');
+    });
+    abrirMenuFlutuante(hcContextMenu, evt.clientX, evt.clientY);
+  });
+
+  document.getElementById('hc-context-editar').addEventListener('click', function () {
+    var id = hcContextNoId; fecharMenuContextoHeadcount(); if (id) abrirNoHeadcount(null, id);
+  });
+  document.getElementById('hc-context-vincular').addEventListener('click', function () {
+    var id = hcContextNoId; fecharMenuContextoHeadcount(); if (!id) return;
+    hcVinculoOrigem = id; atualizarBannerVinculoHeadcount();
+  });
+  document.getElementById('hc-context-desvincular').addEventListener('click', function () {
+    var id = hcContextNoId; fecharMenuContextoHeadcount(); if (id) atualizarNoHeadcount(id, { parent_id: null }, 'Vínculo removido.');
+  });
+  document.getElementById('hc-context-excluir').addEventListener('click', function () {
+    var id = hcContextNoId; fecharMenuContextoHeadcount(); if (id) excluirNoHeadcount(id);
+  });
+  hcContextMenu.querySelectorAll('[data-hc-cor]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+      var id = hcContextCardId, cor = botao.dataset.hcCor;
+      fecharMenuContextoHeadcount();
+      if (id) atualizarNoHeadcount(id, { cor: cor }, 'Cor do card atualizada.');
+    });
+  });
+  document.addEventListener('click', function (evt) { if (!hcContextMenu.contains(evt.target)) fecharMenuContextoHeadcount(); });
+  document.addEventListener('keydown', function (evt) { if (evt.key === 'Escape') fecharMenuContextoHeadcount(); });
+  window.addEventListener('scroll', fecharMenuContextoHeadcount, true);
+  window.addEventListener('resize', fecharMenuContextoHeadcount);
+  window.addEventListener('resize', function () {
+    clearTimeout(hcResizeTimer);
+    hcResizeTimer = setTimeout(function () {
+      if (!document.getElementById('view-headcount').hidden && hcOrganogramaAtual) renderizarHeadcount();
+    }, 120);
+  });
+
+  function atualizarBannerVinculoHeadcount() {
+    if (!hcVinculoOrigem) { hcLinkBanner.hidden = true; return; }
+    var no = hcNos.find(function (n) { return n.id === hcVinculoOrigem; });
+    hcLinkBanner.textContent = 'Vinculando “' + (no ? no.nome : '') + '”: clique no cadastro superior · clique aqui para cancelar';
+    hcLinkBanner.hidden = false;
+  }
+  hcLinkBanner.addEventListener('click', function () { hcVinculoOrigem = null; atualizarBannerVinculoHeadcount(); });
+
+  function atualizarNoHeadcount(id, payload, mensagem) {
+    var atual = hcNos.find(function (item) { return item.id === Number(id); });
+    var antes = {}, chaves = ['parent_id', 'posicao_x', 'posicao_y', 'cor'];
+    chaves.forEach(function (chave) { if (Object.prototype.hasOwnProperty.call(payload, chave) && atual) antes[chave] = atual[chave]; });
+    return apiFetch('/headcount/nos/' + id, { method: 'PUT', body: JSON.stringify(payload) }).then(function (res) { return hcErroResposta(res, 'Não foi possível atualizar'); }).then(function (salvo) {
+      var depois = {};
+      Object.keys(antes).forEach(function (chave) { depois[chave] = salvo[chave]; });
+      registrarHistoricoHeadcount(Number(id), antes, depois);
+      hcVinculoOrigem = null; atualizarBannerVinculoHeadcount(); if (mensagem) mostrarVagaToast(mensagem); return selecionarOrganogramaHeadcount(hcOrganogramaAtual.id, id);
+    }).catch(function (err) { hcVinculoOrigem = null; atualizarBannerVinculoHeadcount(); mostrarVagaToast(err.message, 'error'); });
+  }
+
+  function executarHistoricoHeadcount(refazer) {
+    var origem = refazer ? hcHistoricoRefazer : hcHistoricoDesfazer;
+    var destino = refazer ? hcHistoricoDesfazer : hcHistoricoRefazer;
+    if (!origem.length || !hcOrganogramaAtual || hcHistoricoOcupado) return;
+    var acao = origem.pop();
+    hcHistoricoOcupado = true;
+    atualizarBotoesHistoricoHeadcount();
+    apiFetch('/headcount/nos/' + acao.id, { method: 'PUT', body: JSON.stringify(refazer ? acao.depois : acao.antes) }).then(function (res) {
+      return hcErroResposta(res, refazer ? 'Não foi possível refazer' : 'Não foi possível desfazer');
+    }).then(function () {
+      destino.push(acao);
+      mostrarVagaToast(refazer ? 'Alteração refeita.' : 'Alteração desfeita.');
+      return selecionarOrganogramaHeadcount(hcOrganogramaAtual.id, acao.id);
+    }).catch(function (err) {
+      origem.push(acao);
+      mostrarVagaToast(err.message, 'error');
+    }).finally(function () {
+      hcHistoricoOcupado = false;
+      atualizarBotoesHistoricoHeadcount();
+    });
+  }
+
+  document.getElementById('btn-hc-desfazer').addEventListener('click', function () { executarHistoricoHeadcount(false); });
+  document.getElementById('btn-hc-refazer').addEventListener('click', function () { executarHistoricoHeadcount(true); });
+
+  function abrirOrganogramaHeadcount(edicao) {
+    var o = edicao ? hcOrganogramaAtual : null;
+    document.getElementById('hcOrganogramaTitle').textContent = o ? 'Editar organograma' : 'Novo organograma';
+    document.getElementById('hc-organograma-id').value = o ? o.id : '';
+    document.getElementById('hc-organograma-nome').value = o ? o.nome : 'SESMT';
+    document.getElementById('hc-organograma-descricao').value = o ? (o.descricao || '') : '';
+    document.getElementById('hc-organograma-erro').hidden = true; hcOrgDialog.showModal();
+  }
+  document.getElementById('btn-novo-organograma').addEventListener('click', function () { abrirOrganogramaHeadcount(false); });
+  document.getElementById('btn-editar-organograma').addEventListener('click', function () { if (hcOrganogramaAtual) abrirOrganogramaHeadcount(true); });
+  document.getElementById('btn-cancelar-hc-organograma').addEventListener('click', function () { hcOrgDialog.close(); });
+  document.getElementById('btn-salvar-hc-organograma').addEventListener('click', function () {
+    var id = document.getElementById('hc-organograma-id').value;
+    var payload = { nome: document.getElementById('hc-organograma-nome').value.trim(), descricao: document.getElementById('hc-organograma-descricao').value.trim() || null };
+    var erro = document.getElementById('hc-organograma-erro');
+    if (!payload.nome) { erro.textContent = 'Informe o nome do organograma.'; erro.hidden = false; return; }
+    apiFetch('/headcount/organogramas' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) }).then(function (res) { return hcErroResposta(res, 'Não foi possível salvar'); }).then(function (o) { hcOrgDialog.close(); mostrarVagaToast('Organograma salvo.'); carregarOrganogramasHeadcount(o.id); }).catch(function (err) { erro.textContent = err.message; erro.hidden = false; });
+  });
+  document.getElementById('btn-excluir-organograma').addEventListener('click', function () {
+    if (!hcOrganogramaAtual) return;
+    pedirConfirmacao('Excluir o organograma “' + hcOrganogramaAtual.nome + '” e todos os seus cadastros?', function () {
+      apiFetch('/headcount/organogramas/' + hcOrganogramaAtual.id, { method: 'DELETE' }).then(function (res) { if (!res.ok) return hcErroResposta(res, 'Não foi possível excluir'); hcOrganogramaAtual = null; return carregarOrganogramasHeadcount(); }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+    }, { titulo: 'Excluir organograma', rotuloConfirmar: 'Excluir', perigo: true });
+  });
+
+  function tiposPaisPermitidos(tipo) { return { unidade: ['departamento','cargo'], departamento: ['unidade','departamento','setor'], setor: ['unidade','departamento','setor'], cargo: ['unidade','departamento','setor','cargo'], colaborador: ['cargo'] }[tipo] || []; }
+  function abrirNoHeadcount(tipo, editarId) {
+    if (!hcOrganogramaAtual) return;
+    var no = editarId ? hcNos.find(function (n) { return String(n.id) === String(editarId); }) : null;
+    tipo = no ? no.tipo : tipo;
+    var unidadesDisponiveis = ['ARQ1', 'ARQ2'].filter(function (nome) { return no && no.tipo === 'unidade' && no.nome === nome || !hcNos.some(function (item) { return item.tipo === 'unidade' && item.nome === nome; }); });
+    if (tipo === 'unidade' && !unidadesDisponiveis.length) { mostrarVagaToast('As unidades ARQ1 e ARQ2 já estão neste organograma.', 'error'); return; }
+    document.getElementById('hcNoTitle').textContent = (no ? 'Editar ' : (tipo === 'unidade' ? 'Nova ' : 'Novo ')) + (HC_TIPO_LABEL[tipo] || 'cadastro').toLowerCase();
+    document.getElementById('hc-no-id').value = no ? no.id : ''; document.getElementById('hc-no-tipo').value = tipo;
+    document.getElementById('hc-no-nome').value = no ? no.nome : ''; document.getElementById('hc-no-email').value = no ? (no.email || '') : ''; document.getElementById('hc-no-matricula').value = no ? (no.matricula || '') : ''; document.getElementById('hc-no-observacoes').value = no ? (no.observacoes || '') : '';
+    document.getElementById('hc-no-nome-field').hidden = tipo === 'unidade';
+    document.getElementById('hc-no-unidade-field').hidden = tipo !== 'unidade';
+    document.getElementById('hc-no-unidade').innerHTML = unidadesDisponiveis.map(function (nome) { return '<option value="' + nome + '">' + nome + '</option>'; }).join('');
+    if (tipo === 'unidade') document.getElementById('hc-no-unidade').value = no ? no.nome : unidadesDisponiveis[0];
+    document.getElementById('hc-colaborador-campos').hidden = tipo !== 'colaborador';
+    document.getElementById('hc-no-parent-label').textContent = tipo === 'colaborador' ? 'Cargo *' : 'Vinculado a';
+    document.getElementById('hc-novo-cargo-nome').value = '';
+    var permitidos = tiposPaisPermitidos(tipo);
+    var pais = hcNos.filter(function (n) { return n.id !== (no && no.id) && permitidos.indexOf(n.tipo) !== -1; });
+    var opcaoNovoCargo = tipo === 'colaborador' && !no ? '<option value="__novo_cargo__">+ Criar novo cargo</option>' : '';
+    document.getElementById('hc-no-parent').innerHTML = (tipo === 'unidade' ? '<option value="">Nível principal</option>' : '<option value="">Selecione</option>') + pais.map(function (p) { return '<option value="' + p.id + '">' + escapeHtml(rotuloVinculoHeadcount(p)) + '</option>'; }).join('') + opcaoNovoCargo;
+    document.getElementById('hc-no-parent').value = no && no.parent_id ? String(no.parent_id) : '';
+    var paisNovoCargo = hcNos.filter(function (n) { return tiposPaisPermitidos('cargo').indexOf(n.tipo) !== -1; });
+    document.getElementById('hc-novo-cargo-parent').innerHTML = '<option value="">Selecione a unidade ou nível superior</option>' + paisNovoCargo.map(function (p) { return '<option value="' + p.id + '">' + escapeHtml(rotuloVinculoHeadcount(p)) + '</option>'; }).join('');
+    document.getElementById('hc-novo-cargo-parent').value = '';
+    document.getElementById('hc-novo-cargo-campos').hidden = true;
+    document.getElementById('hc-no-erro').hidden = true; hcNoDialog.showModal();
+  }
+  document.querySelectorAll('[data-hc-novo]').forEach(function (btn) { btn.addEventListener('click', function () { abrirNoHeadcount(btn.dataset.hcNovo); }); });
+  document.getElementById('hc-no-parent').addEventListener('change', function () {
+    var criandoColaborador = document.getElementById('hc-no-tipo').value === 'colaborador' && !document.getElementById('hc-no-id').value;
+    document.getElementById('hc-novo-cargo-campos').hidden = !criandoColaborador || this.value !== '__novo_cargo__';
+  });
+  document.getElementById('btn-cancelar-hc-no').addEventListener('click', function () { hcNoDialog.close(); });
+  document.getElementById('btn-salvar-hc-no').addEventListener('click', function () {
+    var id = document.getElementById('hc-no-id').value, tipo = document.getElementById('hc-no-tipo').value;
+    var parentSelecionado = document.getElementById('hc-no-parent').value;
+    var criandoNovoCargo = tipo === 'colaborador' && !id && parentSelecionado === '__novo_cargo__';
+    var payload = { nome: tipo === 'unidade' ? document.getElementById('hc-no-unidade').value : document.getElementById('hc-no-nome').value.trim(), parent_id: criandoNovoCargo ? null : (Number(parentSelecionado) || null), email: document.getElementById('hc-no-email').value.trim() || null, matricula: document.getElementById('hc-no-matricula').value.trim() || null, observacoes: document.getElementById('hc-no-observacoes').value.trim() || null };
+    var cadastroAtual = id ? hcNos.find(function (item) { return String(item.id) === String(id); }) : null;
+    var mudouVinculo = cadastroAtual && cadastroAtual.parent_id !== payload.parent_id;
+    var posicaoHierarquia = payload.parent_id && tipo !== 'colaborador' && (!id || mudouVinculo) ? posicaoAbaixoHeadcount(payload.parent_id, id) : null;
+    if (!id) {
+      payload.tipo = tipo;
+      var quantidadeVisivel = hcNos.filter(function (item) { return item.tipo !== 'colaborador'; }).length;
+      var unidadesAtuais = hcNos.filter(function (item) { return item.tipo === 'unidade'; });
+      payload.posicao_x = posicaoHierarquia ? posicaoHierarquia.posicao_x : (tipo === 'unidade' ? Math.max(0, hcCanvas.offsetWidth / 2 - HC_LARGURA_CARD / 2) + unidadesAtuais.length * HC_PASSO_COLUNA : 44 + (quantidadeVisivel % 4) * HC_PASSO_COLUNA);
+      payload.posicao_y = posicaoHierarquia ? posicaoHierarquia.posicao_y : (tipo === 'unidade' ? 44 : 44 + Math.floor(quantidadeVisivel / 4) * (64 + HC_ESPACO_LINHA));
+      if (tipo === 'unidade') payload.cor = 'azul';
+    } else if (posicaoHierarquia) {
+      payload.posicao_x = posicaoHierarquia.posicao_x;
+      payload.posicao_y = posicaoHierarquia.posicao_y;
+    }
+    var erro = document.getElementById('hc-no-erro');
+    if (!payload.nome) { erro.textContent = 'Informe o nome.'; erro.hidden = false; return; }
+    if (tipo !== 'unidade' && !payload.parent_id && !criandoNovoCargo) { erro.textContent = tipo === 'colaborador' ? 'Selecione ou crie o cargo.' : 'Selecione a unidade ou o nível superior.'; erro.hidden = false; return; }
+    var url = id ? '/headcount/nos/' + id : '/headcount/organogramas/' + hcOrganogramaAtual.id + '/nos';
+    var metodo = id ? 'PUT' : 'POST';
+    var payloadSalvar = payload;
+    if (criandoNovoCargo) {
+      var novoCargoNome = document.getElementById('hc-novo-cargo-nome').value.trim();
+      var novoCargoParentId = Number(document.getElementById('hc-novo-cargo-parent').value) || null;
+      if (!novoCargoNome) { erro.textContent = 'Informe o nome do novo cargo.'; erro.hidden = false; return; }
+      if (!novoCargoParentId) { erro.textContent = 'Selecione onde o novo cargo ficará na hierarquia.'; erro.hidden = false; return; }
+      var posicaoNovoCargo = posicaoAbaixoHeadcount(novoCargoParentId);
+      payloadSalvar = { nome: payload.nome, email: payload.email, matricula: payload.matricula, observacoes: payload.observacoes, novo_cargo_nome: novoCargoNome, novo_cargo_parent_id: novoCargoParentId, cargo_posicao_x: posicaoNovoCargo ? posicaoNovoCargo.posicao_x : 40, cargo_posicao_y: posicaoNovoCargo ? posicaoNovoCargo.posicao_y : 40 };
+      url = '/headcount/organogramas/' + hcOrganogramaAtual.id + '/colaboradores';
+      metodo = 'POST';
+    }
+    apiFetch(url, { method: metodo, body: JSON.stringify(payloadSalvar) }).then(function (res) { return hcErroResposta(res, 'Não foi possível salvar'); }).then(function (salvo) { hcNoDialog.close(); mostrarVagaToast(criandoNovoCargo ? 'Cargo e colaborador salvos.' : HC_TIPO_LABEL[tipo] + ' salvo.'); selecionarOrganogramaHeadcount(hcOrganogramaAtual.id, salvo.id); }).catch(function (err) { erro.textContent = err.message; erro.hidden = false; });
+  });
+  function excluirNoHeadcount(id) {
+    var no = hcNos.find(function (n) { return n.id === id; }); if (!no) return;
+    pedirConfirmacao('Excluir “' + no.nome + '”?', function () { apiFetch('/headcount/nos/' + id, { method: 'DELETE' }).then(function (res) { if (!res.ok) return hcErroResposta(res, 'Não foi possível excluir'); return selecionarOrganogramaHeadcount(hcOrganogramaAtual.id); }).catch(function (err) { mostrarVagaToast(err.message, 'error'); }); }, { titulo: 'Excluir cadastro', rotuloConfirmar: 'Excluir', perigo: true });
+  }
+
+  var hcBusca = document.getElementById('hc-busca-global'), hcBuscaResultados = document.getElementById('hc-busca-resultados');
+  hcBusca.addEventListener('input', function () {
+    clearTimeout(hcBuscaTimer); var termo = hcBusca.value.trim(); if (termo.length < 2) { hcBuscaResultados.hidden = true; return; }
+    hcBuscaTimer = setTimeout(function () { apiFetch('/headcount/colaboradores/busca?q=' + encodeURIComponent(termo)).then(function (res) { return hcErroResposta(res, 'Erro na busca'); }).then(function (itens) {
+      hcBuscaResultados.innerHTML = itens.length ? itens.map(function (n) { return '<button type="button" class="hc-search-item" data-hc-resultado="' + n.id + '" data-hc-org="' + n.organograma_id + '"><strong>' + escapeHtml(n.nome) + '</strong><small>' + escapeHtml(n.unidade + ' · ' + n.organograma_nome + (n.caminho.length ? ' · ' + n.caminho.join(' › ') : '')) + '</small></button>'; }).join('') : '<div class="hc-search-item">Nenhum colaborador encontrado.</div>';
+      hcBuscaResultados.hidden = false;
+      hcBuscaResultados.querySelectorAll('[data-hc-resultado]').forEach(function (b) { b.addEventListener('click', function () { hcBuscaResultados.hidden = true; selecionarOrganogramaHeadcount(b.dataset.hcOrg, b.dataset.hcResultado); }); });
+    }).catch(function (err) { mostrarVagaToast(err.message, 'error'); }); }, 280);
+  });
+  document.addEventListener('click', function (evt) { if (!evt.target.closest('.hc-toolbar__search')) hcBuscaResultados.hidden = true; });
+
   // ---- Agenda de Entrevistas (calendário) ----
   var ENTREVISTA_STATUS_LABEL = { agendada: 'Agendada', realizada: 'Realizada', cancelada: 'Cancelada', nao_compareceu: 'Não compareceu' };
   var DIAS_SEMANA_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -6750,7 +7408,7 @@ Vale Transporte para Boituva</textarea>
 
   // ---- Gestão de recrutadores (somente admin) ----
   var TELAS_PERFIL_ACESSO = [
-    ['dashboard', 'Dashboard'], ['vagas', 'Vagas cadastradas'], ['perfis_vaga', 'Cadastro e perfis de vaga'],
+    ['dashboard', 'Dashboard'], ['headcount', 'Headcount'], ['vagas', 'Vagas cadastradas'], ['perfis_vaga', 'Cadastro e perfis de vaga'],
     ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos'],
     ['agenda_entrevistas', 'Agenda de entrevistas']
   ];

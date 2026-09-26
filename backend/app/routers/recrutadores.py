@@ -14,7 +14,7 @@ from ..security import get_admin_atual, hash_senha
 router = APIRouter(prefix="/api/recrutadores", tags=["recrutadores"])
 perfis_router = APIRouter(prefix="/api/recrutadores/perfis-acesso", tags=["perfis-acesso"])
 
-TELAS_PERMISSOES = {"dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas"}
+TELAS_PERMISSOES = {"dashboard", "headcount", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas"}
 NIVEIS_PERMISSAO = {"nenhum", "visualizar", "editar"}
 
 
@@ -39,6 +39,8 @@ def _validar_permissoes(permissoes: dict) -> dict:
 def _aplicar_permissoes_minimas(codigo: str, permissoes: dict) -> dict:
     if codigo == "recrutador" and permissoes.get("agenda_entrevistas") == "nenhum":
         permissoes["agenda_entrevistas"] = "visualizar"
+    if codigo == "recrutador" and permissoes.get("headcount") == "nenhum":
+        permissoes["headcount"] = "editar"
     return permissoes
 
 
