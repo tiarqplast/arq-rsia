@@ -161,6 +161,7 @@ para verificar os candidatos já cadastrados:
 ```sql
 ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa VARCHAR;
 ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa_trecho VARCHAR;
+ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS black_flag_desistente BOOLEAN NOT NULL DEFAULT FALSE;
 ```
 
 Para tornar o CPF opcional na importação de currículo e na edição pelo
@@ -494,6 +495,11 @@ Ao mover manualmente para "Banco de Talentos", o painel abre um diálogo para
 registrar uma observação opcional com o motivo da movimentação; o texto fica
 vinculado a essa etapa no histórico. Movimentações automáticas continuam
 registrando o motivo de encerramento das posições da vaga.
+O mesmo diálogo permite aplicar o black flag **Desistente**. O marcador fica
+persistido no candidato, aparece nos cards do Pipeline no mesmo padrão visual
+do alerta “Já trabalhou na Arqplast” e também é registrado na observação do
+histórico da movimentação. Quando alguém em "Aprovado" ou "Em admissão" vai
+para o Banco de Talentos, a posição ocupada é devolvida automaticamente à vaga.
 
 Cada mudança de etapa é registrada no histórico do candidato (visível na
 tela "Histórico", por candidatura) junto com quem alterou e, quando houver,

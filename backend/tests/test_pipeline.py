@@ -171,6 +171,31 @@ def test_observacao_do_banco_de_talentos_aparece_no_historico(
     assert entrada_banco["observacao"] == observacao
 
 
+def test_black_flag_desistente_fica_no_historico_e_no_card_do_pipeline(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={
+            "status": "banco_talentos",
+            "observacao_banco_talentos": "Candidato desistiu após aceitar a proposta.",
+            "black_flag_desistente": True,
+        },
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["candidato_black_flag_desistente"] is True
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    entrada_banco = next(h for h in historico if h["status"] == "banco_talentos")
+    assert entrada_banco["observacao"] == "Candidato desistiu após aceitar a proposta.\nBlack flag: Desistente."
+
+
 def test_integracao_nao_pode_ser_reprovada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="integracao")
     headers = _headers_admin(criar_recrutador, token_recrutador)

@@ -630,6 +630,7 @@
   .kanban-card__meta{font-size:0.71rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
   .kanban-card__alerta{display:flex;align-items:center;gap:0.25rem;width:max-content;max-width:100%;margin:0.15rem 0 0.2rem;padding:0.12rem 0.45rem;border-radius:999px;background:rgba(245,158,11,0.16);color:#92400e;font-size:0.64rem;font-weight:700;cursor:help;}
+  .kanban-card__alerta--desistente{background:#fee2e2;color:#991b1b;}
   .kanban-card__iaap{display:flex;align-items:center;gap:0.2rem;width:max-content;margin-top:0.45rem;padding:0.18rem 0.42rem;border-radius:999px;background:#e8f2fb;color:var(--brand-700);font-size:0.67rem;font-weight:700;}
   .kanban-card__iaap .btn-spinner{width:10px;height:10px;border-width:2px;margin:0;}
   #candidato-detalhe-curriculo-status.is-empty{color:#b85c5c;}
@@ -1991,6 +1992,10 @@ Vale Transporte para Boituva</textarea>
             <label for="observacao-banco-talentos-texto">Observação</label>
             <textarea id="observacao-banco-talentos-texto" placeholder="Ex.: Bom perfil, mas sem interesse nesta oportunidade no momento." rows="4"></textarea>
           </div>
+          <label class="import-origin-check" for="observacao-banco-talentos-desistente">
+            <input type="checkbox" id="observacao-banco-talentos-desistente">
+            Adicionar black flag “Desistente” ao candidato
+          </label>
         </div>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-cancelar-observacao-banco-talentos">Cancelar</button>
@@ -4190,20 +4195,23 @@ Vale Transporte para Boituva</textarea>
   // ---- Observação opcional ao mover manualmente para o Banco de Talentos ----
   var observacaoBancoTalentosDialog = document.getElementById('observacao-banco-talentos-dialog');
   var observacaoBancoTalentosTexto = document.getElementById('observacao-banco-talentos-texto');
+  var observacaoBancoTalentosDesistente = document.getElementById('observacao-banco-talentos-desistente');
   var observacaoBancoTalentosCallback = null;
 
   function pedirObservacaoBancoTalentos(aoConfirmar) {
     observacaoBancoTalentosTexto.value = '';
+    observacaoBancoTalentosDesistente.checked = false;
     observacaoBancoTalentosCallback = aoConfirmar;
     observacaoBancoTalentosDialog.showModal();
     observacaoBancoTalentosTexto.focus();
   }
   document.getElementById('btn-confirmar-observacao-banco-talentos').addEventListener('click', function () {
     var observacao = observacaoBancoTalentosTexto.value.trim();
+    var blackFlagDesistente = observacaoBancoTalentosDesistente.checked;
     var callback = observacaoBancoTalentosCallback;
     observacaoBancoTalentosDialog.close();
     observacaoBancoTalentosCallback = null;
-    if (callback) callback(observacao);
+    if (callback) callback(observacao, blackFlagDesistente);
   });
   document.getElementById('btn-cancelar-observacao-banco-talentos').addEventListener('click', function () {
     observacaoBancoTalentosDialog.close();
@@ -4876,10 +4884,15 @@ Vale Transporte para Boituva</textarea>
               ? '<div class="kanban-card__alerta" title="' + escapeHtml('Trecho do currículo: ' + (c.candidato_passagem_empresa_trecho || '')) + '">' +
                 '<svg width="12" height="12" aria-hidden="true"><use href="#i-info"/></svg>Já trabalhou na Arqplast</div>'
               : '';
+            var alertaDesistente = c.candidato_black_flag_desistente
+              ? '<div class="kanban-card__alerta kanban-card__alerta--desistente" title="Candidato marcado como desistente em um processo seletivo anterior.">' +
+                '<svg width="12" height="12" aria-hidden="true"><use href="#i-info"/></svg>Desistente</div>'
+              : '';
             return '' +
               '<div class="kanban-card" draggable="' + editaPipeline + '" data-candidatura-id="' + c.id + '" data-candidato-id="' + c.candidato_id + '" title="' + tituloCard + '">' +
               '  <div class="kanban-card__nome">' + escapeHtml(c.candidato_nome || 'Candidato #' + c.candidato_id) + '</div>' +
               alertaPassagem +
+              alertaDesistente +
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
               badgeAderencia +
@@ -4968,8 +4981,11 @@ Vale Transporte para Boituva</textarea>
           return;
         }
         if (novoStatus === 'banco_talentos') {
-          pedirObservacaoBancoTalentos(function (observacao) {
-            moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_banco_talentos: observacao });
+          pedirObservacaoBancoTalentos(function (observacao, blackFlagDesistente) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, {
+              observacao_banco_talentos: observacao,
+              black_flag_desistente: blackFlagDesistente
+            });
           });
           return;
         }
