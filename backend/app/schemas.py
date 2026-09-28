@@ -344,6 +344,9 @@ class CandidaturaUpdate(BaseModel):
     # Opcional quando status="banco_talentos"; fica registrada no histórico
     # da candidatura para documentar o motivo da movimentação manual.
     observacao_banco_talentos: Optional[str] = None
+    # Marcador persistente e opcional aplicado ao candidato quando ele é
+    # enviado manualmente ao Banco de Talentos por desistência.
+    black_flag_desistente: bool = False
     # Opcional na transição proposta → aprovado; fica vinculada à etapa
     # "Proposta" no histórico do candidato.
     observacao_proposta: Optional[str] = None
@@ -367,6 +370,7 @@ class CandidaturaOut(BaseModel):
     # "sim" quando o candidato já trabalhou na Arqplast (ver passagem_empresa.py).
     candidato_passagem_empresa: Optional[str] = None
     candidato_passagem_empresa_trecho: Optional[str] = None
+    candidato_black_flag_desistente: bool = False
     analise_aderencia_veredito: Optional[str] = None
     analise_aderencia_pontuacao: Optional[int] = None
     analise_aderencia_desatualizada: bool = False

@@ -187,6 +187,9 @@ class Candidato(Base):
     # "sim" ou "nao". O trecho é a evidência exibida no alerta do Pipeline.
     passagem_empresa = Column(String, nullable=True)
     passagem_empresa_trecho = Column(String, nullable=True)
+    # Marcador administrativo persistente: assinalado manualmente quando o
+    # candidato desiste do processo e é enviado ao Banco de Talentos.
+    black_flag_desistente = Column(Boolean, nullable=False, default=False)
     # Base auditável do consentimento LGPD obtido no formulário público.
     consentimento_privacidade_em = Column(DateTime, nullable=True)
     consentimento_privacidade_versao = Column(String, nullable=True)

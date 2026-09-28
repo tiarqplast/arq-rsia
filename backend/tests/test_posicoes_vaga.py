@@ -98,6 +98,27 @@ def test_reprovar_em_admissao_tambem_libera_posicao(client, criar_vaga, criar_ca
     assert vaga_atualizada["status"] == "publicada"  # nunca tinha chegado a encerrar (quantidade=2)
 
 
+def test_mover_em_admissao_para_banco_talentos_libera_posicao(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    vaga = criar_vaga(quantidade=2, status="publicada")
+    candidatura = criar_candidatura(criar_candidato(), vaga)
+    headers = token_recrutador(criar_recrutador())
+    _mover_ate(client, headers, candidatura.id, SEQUENCIA_ATE_APROVADO + ["em_admissao"], data_futura_iso)
+    assert client.get(f"/api/vagas/{vaga.id}", headers=headers).json()["quantidade_preenchida"] == 1
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "banco_talentos", "black_flag_desistente": True},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    vaga_atualizada = client.get(f"/api/vagas/{vaga.id}", headers=headers).json()
+    assert vaga_atualizada["quantidade_preenchida"] == 0
+    assert vaga_atualizada["quantidade_disponivel"] == 2
+
+
 def test_reprovar_antes_de_aprovar_nao_mexe_em_posicao(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     vaga = criar_vaga(quantidade=1, status="publicada")
     candidatura = criar_candidatura(criar_candidato(), vaga)

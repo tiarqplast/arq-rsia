@@ -156,6 +156,7 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_telefone=candidato.telefone,
         candidato_passagem_empresa=candidato.passagem_empresa,
         candidato_passagem_empresa_trecho=candidato.passagem_empresa_trecho,
+        candidato_black_flag_desistente=bool(candidato.black_flag_desistente),
         analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
         analise_aderencia_pontuacao=candidatura.analise_aderencia_pontuacao,
         motivo_reprovacao=candidatura.motivo_reprovacao,
@@ -266,7 +267,15 @@ def atualizar_status_candidatura(
 
     observacao_banco_talentos = None
     if status_mudou and payload.status == "banco_talentos":
-        observacao_banco_talentos = (payload.observacao_banco_talentos or "").strip() or None
+        observacoes_banco = []
+        texto_observacao = (payload.observacao_banco_talentos or "").strip()
+        if texto_observacao:
+            observacoes_banco.append(texto_observacao)
+        if payload.black_flag_desistente:
+            candidato = db.get(Candidato, candidatura.candidato_id)
+            candidato.black_flag_desistente = True
+            observacoes_banco.append("Black flag: Desistente.")
+        observacao_banco_talentos = "\n".join(observacoes_banco) or None
 
     observacao_proposta = None
     if status_mudou and status_anterior == "proposta" and payload.status == "aprovado":
@@ -342,11 +351,11 @@ def atualizar_status_candidatura(
             for pendente in candidaturas_para_banco_talentos:
                 pendente.status = "banco_talentos"
 
-    elif status_mudou and payload.status == "reprovado" and status_anterior in _ESTADOS_QUE_OCUPAM_POSICAO:
+    elif status_mudou and payload.status in {"reprovado", "banco_talentos"} and status_anterior in _ESTADOS_QUE_OCUPAM_POSICAO:
         # O candidato já ocupava uma posição (aprovado/em admissão/integração)
-        # e foi reprovado depois — a posição volta a ficar disponível. Se a
-        # vaga estava encerrada só por falta de posições, ela é republicada
-        # automaticamente.
+        # e saiu do processo por reprovação ou para o Banco de Talentos — a
+        # posição volta a ficar disponível. Se a vaga estava encerrada só por
+        # falta de posições, ela é republicada automaticamente.
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
         if vaga:
             vaga.quantidade_preenchida = max(vaga.quantidade_preenchida - 1, 0)
