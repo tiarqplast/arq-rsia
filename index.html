@@ -912,6 +912,7 @@
   .hc-toolbar{display:flex;align-items:end;gap:.75rem;flex:0 0 auto;flex-wrap:wrap;padding:1rem 1.2rem;border-bottom:1px solid var(--line-soft)}
   .hc-toolbar .field{margin:0;min-width:210px}.hc-toolbar__search{position:relative;flex:1;min-width:260px}
   .hc-toolbar .hc-toolbar__scale{min-width:105px;flex:0 0 105px}.hc-toolbar__scale select{width:100%}
+  .hc-metrics{display:flex;align-items:stretch;gap:.35rem;flex-wrap:wrap}.hc-metric{display:grid;min-width:76px;padding:.38rem .52rem;border:1px solid var(--line-soft);border-radius:9px;background:#f4f8fc;text-align:center}.hc-metric strong{font-size:.94rem;line-height:1;color:var(--brand-700)}.hc-metric span{margin-top:.18rem;font-size:.57rem;font-weight:800;line-height:1;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-500)}
   .hc-search-results{position:absolute;z-index:20;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-glass);max-height:300px;overflow:auto}
   .hc-search-item{display:block;width:100%;border:0;border-bottom:1px solid var(--line-soft);background:#fff;text-align:left;padding:.7rem .8rem;cursor:pointer;color:var(--ink-800)}
   .hc-search-item:hover{background:#f2f7fc}.hc-search-item small{display:block;color:var(--ink-500);margin-top:.15rem}
@@ -953,6 +954,7 @@
     .hc-toolbar .field{min-width:190px}
     .hc-toolbar__search{min-width:240px}
     .hc-toolbar .hc-toolbar__scale{min-width:90px;flex-basis:90px}
+    .hc-metric{min-width:68px;padding:.32rem .42rem}
     .hc-sidebar{gap:.42rem;padding:.65rem}
     .hc-sidebar h3{font-size:.68rem}
     .hc-add-btn{padding:.45rem .58rem;font-size:.76rem}
@@ -1190,6 +1192,7 @@
             <div class="field"><label for="hc-organograma-select">Organograma</label><select id="hc-organograma-select"><option value="">Selecione</option></select></div>
             <div class="hc-toolbar__search field"><label for="hc-busca-global">Buscar colaborador em todos os organogramas</label><input type="search" id="hc-busca-global" placeholder="Nome, e-mail ou matrícula" autocomplete="off"><div id="hc-busca-resultados" class="hc-search-results" hidden></div></div>
             <div class="field hc-toolbar__scale"><label for="hc-escala">Escala</label><select id="hc-escala" aria-label="Escala da lousa"><option value="80">80%</option><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="120">120%</option><option value="130">130%</option></select></div>
+            <div class="hc-metrics" id="hc-metrics" aria-label="Totais do organograma"><div class="hc-metric" title="Nomes de cargos sem repetição"><strong id="hc-metrica-cargos">0</strong><span>Cargos distintos</span></div><div class="hc-metric"><strong id="hc-metrica-colaboradores">0</strong><span>Colaboradores</span></div><div class="hc-metric"><strong id="hc-metrica-departamentos">0</strong><span>Departamentos</span></div><div class="hc-metric"><strong id="hc-metrica-unidades">0</strong><span>Unidades</span></div></div>
             <button type="button" class="btn btn--ghost btn--small" id="btn-editar-organograma">Editar</button>
             <button type="button" class="btn btn--danger btn--small" id="btn-excluir-organograma">Excluir</button>
           </div>
@@ -5090,6 +5093,16 @@ Vale Transporte para Boituva</textarea>
     return rotulo + (nomes.length ? ' — ' + nomes.join(', ') : '');
   }
 
+  function atualizarMetricasHeadcount() {
+    var cargosDistintos = new Set(hcNos.filter(function (item) { return item.tipo === 'cargo'; }).map(function (item) {
+      return item.nome.trim().toLocaleLowerCase('pt-BR');
+    })).size;
+    document.getElementById('hc-metrica-cargos').textContent = cargosDistintos;
+    document.getElementById('hc-metrica-colaboradores').textContent = hcNos.filter(function (item) { return item.tipo === 'colaborador'; }).length;
+    document.getElementById('hc-metrica-departamentos').textContent = hcNos.filter(function (item) { return item.tipo === 'departamento'; }).length;
+    document.getElementById('hc-metrica-unidades').textContent = hcNos.filter(function (item) { return item.tipo === 'unidade'; }).length;
+  }
+
   function alturaCardHeadcount(no) {
     if (no.tipo !== 'cargo') return 64;
     var quantidade = colaboradoresDoCargoHeadcount(no.id).length;
@@ -5233,6 +5246,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('btn-editar-organograma').disabled = !hcOrganogramaAtual;
     document.getElementById('btn-excluir-organograma').disabled = !hcOrganogramaAtual;
     document.querySelectorAll('[data-hc-novo]').forEach(function (btn) { btn.disabled = !hcOrganogramaAtual; });
+    atualizarMetricasHeadcount();
     if (!hcOrganogramaAtual) {
       var wrapVazio = document.getElementById('hc-canvas-wrap');
       hcCanvas.style.width = Math.max(280, (wrapVazio.clientWidth || 280) / hcFatorEscala) + 'px';

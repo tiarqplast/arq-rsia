@@ -110,7 +110,9 @@ desfazer e refazer.
 
 A busca global localiza colaboradores por nome, e-mail ou matrícula em qualquer
 organograma e identifica sua unidade pela hierarquia. Nos seletores de vínculo,
-opções de Cargo também mostram os colaboradores associados. O acesso
+opções de Cargo também mostram os colaboradores associados. O cabeçalho da
+lousa resume cargos distintos (sem repetir o mesmo nome), colaboradores,
+departamentos e unidades. O acesso
 `headcount` aceita `nenhum`, `visualizar` ou `editar`; o perfil institucional
 `recrutador` recebe edição por padrão.
 
