@@ -264,6 +264,10 @@ def atualizar_status_candidatura(
     if status_mudou and payload.status == "analisados":
         candidatura.observacao_analise = (payload.observacao_analise or "").strip() or None
 
+    observacao_banco_talentos = None
+    if status_mudou and payload.status == "banco_talentos":
+        observacao_banco_talentos = (payload.observacao_banco_talentos or "").strip() or None
+
     observacao_proposta = None
     if status_mudou and status_anterior == "proposta" and payload.status == "aprovado":
         observacao_proposta = (payload.observacao_proposta or "").strip() or None
@@ -363,6 +367,7 @@ def atualizar_status_candidatura(
         observacao_historico = (
             candidatura.motivo_reprovacao if payload.status == "reprovado"
             else candidatura.observacao_analise if payload.status == "analisados"
+            else observacao_banco_talentos if payload.status == "banco_talentos"
             # A data/hora da entrevista é um fato do processo seletivo, não
             # apenas da Agenda. Salvá-la na observação mantém o Histórico do
             # candidato completo, inclusive se a entrevista for reagendada.

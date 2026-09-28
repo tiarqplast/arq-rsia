@@ -372,7 +372,7 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
-| Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
+| Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
 | Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
 | Configurações (admin) | `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
@@ -455,6 +455,10 @@ para "Aprovado", o painel também abre um diálogo para registrar uma observaç�
 opcional, vinculada à etapa "Proposta" no histórico. Nesse mesmo diálogo, o
 recrutador pode reprovar o candidato diretamente; nesse caso, o texto é
 obrigatório e fica registrado como motivo da reprovação.
+Ao mover manualmente para "Banco de Talentos", o painel abre um diálogo para
+registrar uma observação opcional com o motivo da movimentação; o texto fica
+vinculado a essa etapa no histórico. Movimentações automáticas continuam
+registrando o motivo de encerramento das posições da vaga.
 
 Cada mudança de etapa é registrada no histórico do candidato (visível na
 tela "Histórico", por candidatura) junto com quem alterou e, quando houver,
