@@ -194,6 +194,7 @@ def test_black_flag_desistente_fica_no_historico_e_no_card_do_pipeline(
     historico = candidato_detalhado["processos"][0]["historico"]
     entrada_banco = next(h for h in historico if h["status"] == "banco_talentos")
     assert entrada_banco["observacao"] == "Candidato desistiu após aceitar a proposta.\nBlack flag: Desistente."
+    assert entrada_banco["black_flag_desistente"] is True
 
 
 def test_integracao_nao_pode_ser_reprovada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):

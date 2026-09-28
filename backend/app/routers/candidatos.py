@@ -251,8 +251,19 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
             .all()
         )
         for h in historico_rows:
+            black_flag_desistente = bool(
+                h.status == "banco_talentos"
+                and h.observacao
+                and "black flag: desistente" in h.observacao.lower()
+            )
             historico_por_candidatura.setdefault(h.candidatura_id, []).append(
-                CandidaturaHistoricoOut(status=h.status, alterado_em=h.alterado_em, alterado_por=h.alterado_por, observacao=h.observacao)
+                CandidaturaHistoricoOut(
+                    status=h.status,
+                    alterado_em=h.alterado_em,
+                    alterado_por=h.alterado_por,
+                    observacao=h.observacao,
+                    black_flag_desistente=black_flag_desistente,
+                )
             )
 
     resultado: dict = {}

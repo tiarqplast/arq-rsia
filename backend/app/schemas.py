@@ -279,6 +279,9 @@ class CandidaturaHistoricoOut(BaseModel):
     alterado_em: datetime
     alterado_por: Optional[str] = None
     observacao: Optional[str] = None
+    # Identifica de forma estruturada a movimentação que aplicou o marcador,
+    # sem obrigar a interface a interpretar o texto livre da observação.
+    black_flag_desistente: bool = False
 
     class Config:
         from_attributes = True
