@@ -463,7 +463,9 @@ registrando o motivo de encerramento das posições da vaga.
 O mesmo diálogo permite aplicar o black flag **Desistente**. O marcador fica
 persistido no candidato, aparece nos cards do Pipeline no mesmo padrão visual
 do alerta “Já trabalhou na Arqplast” e também é registrado na observação do
-histórico da movimentação. Quando alguém em "Aprovado" ou "Em admissão" vai
+histórico da movimentação. No modal de Histórico, o texto é preservado e um
+badge **Desistente** aparece ao lado do badge **Banco de Talentos**. Quando
+alguém em "Aprovado" ou "Em admissão" vai
 para o Banco de Talentos, a posição ocupada é devolvida automaticamente à vaga.
 
 Cada mudança de etapa é registrada no histórico do candidato (visível na
