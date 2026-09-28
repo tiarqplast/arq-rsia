@@ -150,6 +150,27 @@ def test_banco_talentos_alcancavel_de_qualquer_etapa_ativa(
     assert resposta.status_code == 200
 
 
+def test_observacao_do_banco_de_talentos_aparece_no_historico(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    observacao = "Bom perfil para oportunidades futuras."
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "banco_talentos", "observacao_banco_talentos": observacao},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    entrada_banco = next(h for h in historico if h["status"] == "banco_talentos")
+    assert entrada_banco["observacao"] == observacao
+
+
 def test_integracao_nao_pode_ser_reprovada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="integracao")
     headers = _headers_admin(criar_recrutador, token_recrutador)

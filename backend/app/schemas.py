@@ -341,6 +341,9 @@ class CandidaturaUpdate(BaseModel):
     motivo_reprovacao: Optional[str] = None
     # Opcional quando status="analisados" (ver routers/candidaturas.py).
     observacao_analise: Optional[str] = None
+    # Opcional quando status="banco_talentos"; fica registrada no histórico
+    # da candidatura para documentar o motivo da movimentação manual.
+    observacao_banco_talentos: Optional[str] = None
     # Opcional na transição proposta → aprovado; fica vinculada à etapa
     # "Proposta" no histórico do candidato.
     observacao_proposta: Optional[str] = None

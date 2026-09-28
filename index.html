@@ -1983,6 +1983,21 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <dialog class="vf-dialog vf-compact-modal" id="observacao-banco-talentos-dialog" aria-labelledby="observacaoBancoTalentosTitle">
+        <div class="vf-compact-content">
+          <h2 id="observacaoBancoTalentosTitle">Enviar para Banco de Talentos</h2>
+          <p>Registre o motivo desta movimentação. A observação é opcional e ficará salva no histórico do candidato.</p>
+          <div class="field">
+            <label for="observacao-banco-talentos-texto">Observação</label>
+            <textarea id="observacao-banco-talentos-texto" placeholder="Ex.: Bom perfil, mas sem interesse nesta oportunidade no momento." rows="4"></textarea>
+          </div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-observacao-banco-talentos">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-observacao-banco-talentos">Enviar para o banco</button>
+        </div>
+      </dialog>
+
       <dialog class="vf-dialog vf-compact-modal" id="observacao-proposta-dialog" aria-labelledby="observacaoPropostaTitle">
         <div class="vf-compact-content">
           <h2 id="observacaoPropostaTitle">Observação da proposta</h2>
@@ -4172,6 +4187,29 @@ Vale Transporte para Boituva</textarea>
     observacaoAnaliseCallback = null;
   });
 
+  // ---- Observação opcional ao mover manualmente para o Banco de Talentos ----
+  var observacaoBancoTalentosDialog = document.getElementById('observacao-banco-talentos-dialog');
+  var observacaoBancoTalentosTexto = document.getElementById('observacao-banco-talentos-texto');
+  var observacaoBancoTalentosCallback = null;
+
+  function pedirObservacaoBancoTalentos(aoConfirmar) {
+    observacaoBancoTalentosTexto.value = '';
+    observacaoBancoTalentosCallback = aoConfirmar;
+    observacaoBancoTalentosDialog.showModal();
+    observacaoBancoTalentosTexto.focus();
+  }
+  document.getElementById('btn-confirmar-observacao-banco-talentos').addEventListener('click', function () {
+    var observacao = observacaoBancoTalentosTexto.value.trim();
+    var callback = observacaoBancoTalentosCallback;
+    observacaoBancoTalentosDialog.close();
+    observacaoBancoTalentosCallback = null;
+    if (callback) callback(observacao);
+  });
+  document.getElementById('btn-cancelar-observacao-banco-talentos').addEventListener('click', function () {
+    observacaoBancoTalentosDialog.close();
+    observacaoBancoTalentosCallback = null;
+  });
+
   // ---- Observação da proposta (opcional ao mover de "Proposta" para "Aprovado") ----
   var observacaoPropostaDialog = document.getElementById('observacao-proposta-dialog');
   var observacaoPropostaTexto = document.getElementById('observacao-proposta-texto');
@@ -4926,6 +4964,12 @@ Vale Transporte para Boituva</textarea>
         if (novoStatus === 'analisados') {
           pedirObservacaoAnalise(function (observacao) {
             moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_analise: observacao });
+          });
+          return;
+        }
+        if (novoStatus === 'banco_talentos') {
+          pedirObservacaoBancoTalentos(function (observacao) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_banco_talentos: observacao });
           });
           return;
         }
