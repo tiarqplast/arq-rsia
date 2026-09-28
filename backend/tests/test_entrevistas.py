@@ -4,6 +4,8 @@ a etapa, bloqueio de agendamento no passado, e permissão da tela nova."""
 
 from datetime import datetime
 
+from app.routers.candidaturas import agora_horario_local
+
 
 def _headers_admin(criar_recrutador, token_recrutador):
     admin = criar_recrutador()
@@ -20,6 +22,10 @@ def _payload_entrevista(data_hora, **overrides):
     }
     dados.update(overrides)
     return dados
+
+
+def _horario_retroativo_de_hoje():
+    return agora_horario_local().replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
 
 
 def test_mover_para_entrevista_sem_dados_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
@@ -43,6 +49,19 @@ def test_mover_para_entrevista_no_passado_e_bloqueado(client, criar_vaga, criar_
 
     assert resposta.status_code == 400
     assert "passado" in resposta.json()["detail"]
+
+
+def test_mover_para_entrevista_aceita_horario_retroativo_no_mesmo_dia(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json=_payload_entrevista(_horario_retroativo_de_hoje()),
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
 
 
 def test_mover_para_entrevista_cria_a_entrevista(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
@@ -120,6 +139,24 @@ def test_agendar_entrevista_extra_no_passado_e_bloqueado(client, criar_vaga, cri
 
     assert resposta.status_code == 400
     assert "passado" in resposta.json()["detail"]
+
+
+def test_agendar_entrevista_extra_aceita_horario_retroativo_no_mesmo_dia(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.post(
+        "/api/entrevistas",
+        json={
+            "candidatura_id": candidatura.id,
+            "data_hora": _horario_retroativo_de_hoje(),
+            "entrevistador": "João Técnico",
+            "modalidade": "presencial",
+        },
+        headers=headers,
+    )
+
+    assert resposta.status_code == 201
 
 
 def test_agendar_entrevista_extra_fora_da_etapa_entrevista_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
@@ -291,6 +328,21 @@ def test_reagendar_entrevista_para_o_passado_e_bloqueado(client, criar_vaga, cri
 
     assert resposta.status_code == 400
     assert "passado" in resposta.json()["detail"]
+
+
+def test_reagendar_entrevista_aceita_horario_retroativo_no_mesmo_dia(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(
+        f"/api/entrevistas/{entrevista_id}",
+        json={"data_hora": _horario_retroativo_de_hoje()},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
 
 
 def test_reagendar_entrevista_ja_finalizada_e_bloqueado(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):

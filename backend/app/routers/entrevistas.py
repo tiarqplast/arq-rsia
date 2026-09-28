@@ -9,7 +9,7 @@ from ..auditoria import registrar_auditoria
 from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
 from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
 from ..security import exigir_permissao
-from .candidaturas import _validar_transicao_status, agora_horario_local, anexar_observacao_etapa, registrar_historico
+from .candidaturas import _validar_transicao_status, anexar_observacao_etapa, data_entrevista_em_dia_passado, registrar_historico
 
 router = APIRouter(prefix="/api/entrevistas", tags=["entrevistas"])
 
@@ -91,8 +91,8 @@ def criar_entrevista(
             status_code=400,
             detail="Modalidade inválida — valores aceitos: " + ", ".join(MODALIDADES_ENTREVISTA_VALIDAS),
         )
-    if payload.data_hora < agora_horario_local():
-        raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista no passado.")
+    if data_entrevista_em_dia_passado(payload.data_hora):
+        raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista em um dia passado.")
 
     entrevista = Entrevista(
         candidatura_id=candidatura.id,
@@ -135,8 +135,8 @@ def reagendar_entrevista(
             status_code=400,
             detail="Modalidade inválida — valores aceitos: " + ", ".join(MODALIDADES_ENTREVISTA_VALIDAS),
         )
-    if "data_hora" in dados and dados["data_hora"] < agora_horario_local():
-        raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista no passado.")
+    if "data_hora" in dados and data_entrevista_em_dia_passado(dados["data_hora"]):
+        raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista em um dia passado.")
     for campo, valor in dados.items():
         setattr(entrevista, campo, valor.strip() if isinstance(valor, str) else valor)
     entrevista.atualizado_em = datetime.utcnow()

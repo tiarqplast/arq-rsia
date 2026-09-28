@@ -208,8 +208,8 @@ de Talentos, importação assistida de currículo pela IAAP (incluindo revisão,
 duplicidade, permissões, sugestões de vagas e inclusão confirmada no Pipeline),
 expiração/invalidação de sessão, Headcount (hierarquia, ciclos, busca global e
 permissões), e a Agenda de Entrevistas
-(agendamento, reagendamento, avanço/reversão de etapa, bloqueio de agendar no
-passado).
+(agendamento, reagendamento, avanço/reversão de etapa, bloqueio de dias
+anteriores e registro retroativo no mesmo dia).
 
 Também cobre o gateway de LLM: seleção forçada do modelo local, fallback por
 indisponibilidade, fallback por quebra do formato esperado e bloqueio do modo
@@ -535,7 +535,9 @@ alteração, independentemente do que estiver visível no navegador.
   vazio (Semana) do calendário.
 - **Reagendar**: arrastando o card para outro dia/horário no calendário, ou
   editando a data/horário no diálogo de detalhe (clique no card).
-  Agendar/reagendar para uma data no passado é bloqueado (front e backend).
+  Agendar/reagendar em um dia anterior ao atual é bloqueado (front e backend),
+  mas um horário já ocorrido no dia de hoje é aceito para permitir lançamentos
+  e anotações retroativas do mesmo dia.
 - **Realizada**: abre um campo de anotações (opcional) e dois botões —
   **Aprovar** (verde, avança a candidatura para "Proposta") ou **Reprovar**
   (vermelho, exige motivo, move direto para "Reprovado", pulando

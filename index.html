@@ -4233,7 +4233,7 @@ Vale Transporte para Boituva</textarea>
     return hoje.getFullYear() + '-' + mes + '-' + dia;
   }
   function dataHoraNoPassado(data, hora) {
-    return new Date(data + 'T' + hora + ':00') < new Date();
+    return data < dataDeHojeISO();
   }
 
   function pedirAgendamentoEntrevista(aoConfirmar) {

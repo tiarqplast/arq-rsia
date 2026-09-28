@@ -64,6 +64,11 @@ def agora_horario_local() -> datetime:
     return datetime.utcnow() - timedelta(hours=3)
 
 
+def data_entrevista_em_dia_passado(data_hora: datetime) -> bool:
+    """Bloqueia dias anteriores, mas permite registrar horários já ocorridos hoje."""
+    return data_hora.date() < agora_horario_local().date()
+
+
 def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap_automatico: bool = False) -> None:
     """Garante que a mudança de etapa no Pipeline segue o funil na ordem —
     sem voltar para "inscritos" e sem sair de um estado terminal. A etapa
@@ -272,8 +277,8 @@ def atualizar_status_candidatura(
                 status_code=400,
                 detail="Informe data/horário, entrevistador e modalidade para agendar a entrevista.",
             )
-        if payload.entrevista_data_hora < agora_horario_local():
-            raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista no passado.")
+        if data_entrevista_em_dia_passado(payload.entrevista_data_hora):
+            raise HTTPException(status_code=400, detail="Não é possível agendar uma entrevista em um dia passado.")
         if modalidade not in MODALIDADES_ENTREVISTA_VALIDAS:
             raise HTTPException(
                 status_code=400,
