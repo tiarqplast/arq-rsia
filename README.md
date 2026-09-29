@@ -556,11 +556,12 @@ alteração, independentemente do que estiver visível no navegador.
   Agendar/reagendar em um dia anterior ao atual é bloqueado (front e backend),
   mas um horário já ocorrido no dia de hoje é aceito para permitir lançamentos
   e anotações retroativas do mesmo dia.
-- **Realizada**: abre um campo de anotações (opcional) e dois botões —
-  **Aprovar** (verde, avança a candidatura para "Proposta") ou **Reprovar**
-  (vermelho, exige motivo, move direto para "Reprovado", pulando
-  "Proposta"). As anotações ficam registradas no histórico do candidato,
-  junto da etapa "Entrevista" (não da etapa de destino).
+- **Realizada**: abre um campo de anotações (opcional) e três decisões —
+  **Manter em Entrevista** (conclui essa entrevista sem mudar a etapa e libera
+  um novo agendamento), **Enviar para Proposta** (verde, avança a candidatura)
+  ou **Reprovar** (vermelho, exige motivo e pula "Proposta"). Cada entrevista
+  realizada cria sua própria entrada no histórico com data, entrevistador e
+  anotações, preservando separadamente a 1ª, 2ª e demais entrevistas.
 - **Cancelada / Não compareceu**: devolve a candidatura para "Analisados" se
   ela ainda estiver em "Entrevista", registrando no histórico do candidato a
   data da entrevista perdida. Se uma nova entrevista for agendada depois para
