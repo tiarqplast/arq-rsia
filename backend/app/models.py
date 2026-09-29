@@ -247,6 +247,10 @@ class Candidatura(Base):
     # nesse momento (ver routers/candidaturas.py) para ficar disponível no
     # Banco de Talentos caso o mesmo candidato apareça numa futura vaga.
     motivo_reprovacao = Column(String, nullable=True)
+    # Classificação escolhida no catálogo global no momento da reprovação.
+    # O nome fica salvo como snapshot para preservar o histórico mesmo que o
+    # catálogo administrável seja alterado no futuro.
+    tipo_reprovacao = Column(String, nullable=True)
     # Observação opcional do recrutador ao mover o candidato para "Analisados"
     # (ver routers/candidaturas.py) — não é obrigatória, ao contrário do
     # motivo de reprovação.

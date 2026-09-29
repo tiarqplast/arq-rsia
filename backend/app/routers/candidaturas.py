@@ -29,6 +29,7 @@ from ..models import (
 )
 from ..schemas import CandidaturaHistoricoOut, CandidaturaObservacaoCreate, CandidaturaOut, CandidaturaUpdate
 from ..security import exigir_permissao
+from ..tipos_reprovacao import obter_tipo_reprovacao_valido
 from .vagas import STATUS_PUBLICO_PADRAO
 
 router = APIRouter(prefix="/api/candidaturas", tags=["candidaturas"])
@@ -188,6 +189,7 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         analise_aderencia_veredito=candidatura.analise_aderencia_veredito,
         analise_aderencia_pontuacao=candidatura.analise_aderencia_pontuacao,
         motivo_reprovacao=candidatura.motivo_reprovacao,
+        tipo_reprovacao=candidatura.tipo_reprovacao,
         observacao_analise=candidatura.observacao_analise,
     )
 
@@ -304,9 +306,13 @@ def atualizar_status_candidatura(
         )
 
     if status_mudou and payload.status == "reprovado":
+        tipo_reprovacao = obter_tipo_reprovacao_valido(db, payload.tipo_reprovacao)
+        if not tipo_reprovacao:
+            raise HTTPException(status_code=400, detail="Selecione um tipo de reprovação válido.")
         motivo = (payload.motivo_reprovacao or "").strip()
         if not motivo:
             raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
+        candidatura.tipo_reprovacao = tipo_reprovacao
         candidatura.motivo_reprovacao = motivo
 
     if status_mudou and payload.status == "analisados" and not regressao:
@@ -429,7 +435,8 @@ def atualizar_status_candidatura(
             + " para " + payload.status.replace("_", " ").title()
             + ". Justificativa: " + justificativa_regressao
             if regressao
-            else candidatura.motivo_reprovacao if payload.status == "reprovado"
+            else "Tipo de reprovação: " + candidatura.tipo_reprovacao + ".\nJustificativa: " + candidatura.motivo_reprovacao
+            if payload.status == "reprovado"
             else candidatura.observacao_analise if payload.status == "analisados"
             else observacao_banco_talentos if payload.status == "banco_talentos"
             # A data/hora da entrevista é um fato do processo seletivo, não
@@ -885,7 +892,7 @@ def indicadores_funil(
     motivos: dict[str, int] = {}
     for candidatura in candidaturas:
         if candidatura.status == "reprovado":
-            motivo = (candidatura.motivo_reprovacao or "Motivo não informado").strip()
+            motivo = (candidatura.tipo_reprovacao or candidatura.motivo_reprovacao or "Motivo não informado").strip()
             motivos[motivo] = motivos.get(motivo, 0) + 1
 
     return {

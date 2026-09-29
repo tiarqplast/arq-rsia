@@ -16,8 +16,13 @@ from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_li
 from ..config import DATABASE_URL
 from ..database import SessionLocal, engine, get_db
 from ..models import Recrutador
-from ..schemas import BackupOut, RestaurarBackupInput
-from ..security import get_admin_atual, get_admin_sessao_curta
+from ..schemas import BackupOut, RestaurarBackupInput, TipoReprovacaoCreate
+from ..security import get_admin_atual, get_admin_sessao_curta, get_recrutador_atual
+from ..tipos_reprovacao import (
+    listar_tipos_reprovacao,
+    normalizar_nome_tipo_reprovacao,
+    salvar_tipos_reprovacao,
+)
 
 router = APIRouter(prefix="/api/sistema", tags=["sistema"])
 
@@ -31,6 +36,42 @@ TAMANHO_MAXIMO_IMPORTACAO = 100 * 1024 * 1024
 # pg_restore — e o --clean da restauração misturaria as tabelas dele com as
 # nossas. Exigir estas tabelas garante que o arquivo é um backup deste sistema.
 TABELAS_OBRIGATORIAS_BACKUP = ("candidatos", "candidaturas", "vagas", "recrutadores")
+
+
+@router.get("/tipos-reprovacao", response_model=list[str])
+def listar_tipos_de_reprovacao(
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    """O catálogo é lido por qualquer recrutador autenticado que possa abrir
+    um modal de reprovação; somente o admin pode acrescentar opções."""
+    return listar_tipos_reprovacao(db)
+
+
+@router.post("/tipos-reprovacao", response_model=list[str], status_code=201)
+def cadastrar_tipo_de_reprovacao(
+    payload: TipoReprovacaoCreate,
+    db: Session = Depends(get_db),
+    admin: Recrutador = Depends(get_admin_atual),
+):
+    nome = normalizar_nome_tipo_reprovacao(payload.nome)
+    if not nome:
+        raise HTTPException(status_code=400, detail="Informe o nome do tipo de reprovação.")
+    tipos = listar_tipos_reprovacao(db)
+    if any(existente.casefold() == nome.casefold() for existente in tipos):
+        raise HTTPException(status_code=409, detail="Este tipo de reprovação já está cadastrado.")
+    tipos.append(nome)
+    salvar_tipos_reprovacao(db, tipos, admin.nome)
+    registrar_auditoria(
+        db,
+        "cadastrou tipo de reprovação",
+        "sistema",
+        None,
+        f'Cadastrou o tipo de reprovação "{nome}".',
+        admin.nome,
+    )
+    db.commit()
+    return tipos
 
 
 @router.get("/backups", response_model=list[BackupOut])

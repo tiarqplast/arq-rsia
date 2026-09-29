@@ -138,6 +138,13 @@ na base existente:
 ALTER TABLE candidatos ALTER COLUMN cpf DROP NOT NULL;
 ```
 
+Para guardar separadamente a classificação escolhida ao reprovar um candidato,
+aplique uma única vez:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_tipos_reprovacao.sql
+```
+
 Ao criar uma vaga vinculada a um perfil, ou salvar a cópia de uma vaga, o
 painel lista os candidatos ainda pendentes e exige seleção e confirmação
 explícitas. Somente então cria as novas candidaturas em `Inscritos`; a
@@ -373,9 +380,9 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
-| Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
-| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
-| Configurações (admin) | `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API) |
+| Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `tipo_reprovacao` e `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
+| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
+| Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
@@ -471,8 +478,11 @@ cria a entrevista na Agenda (ver seção própria abaixo). Avançar de
 "Realizada" e aprovando na Agenda de Entrevistas (ver seção própria abaixo)
 — um arraste manual do card no Kanban para "Proposta" é bloqueado, para
 garantir que o avanço sempre reflita o resultado real da entrevista. Reprovar
-um candidato exige informar o motivo, que fica salvo na candidatura e visível
-no Banco de Talentos caso o mesmo candidato apareça numa vaga futura. Um
+um candidato exige selecionar um tipo e informar uma justificativa. Ambos
+ficam salvos na candidatura e visíveis no histórico e no Banco de Talentos
+caso o mesmo candidato apareça numa vaga futura. Os tipos iniciais são
+**Reprovação pela Diretoria** e **Sem experiência na indústria de plástico**;
+administradores podem cadastrar novas opções na tela Configurações. Um
 candidato em "Integração" não pode ser movido para "Reprovado" nem para
 "Banco de Talentos" — já passou por toda a aprovação e está se integrando na
 empresa. Mover um candidato para "Analisados" aceita uma observação opcional

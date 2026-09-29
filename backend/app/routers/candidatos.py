@@ -283,6 +283,7 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
                     and candidatura.analise_aderencia_versao != vaga.avaliacao_iaap_versao
                 ),
                 motivo_reprovacao=candidatura.motivo_reprovacao,
+                tipo_reprovacao=candidatura.tipo_reprovacao,
                 observacao_analise=candidatura.observacao_analise,
             )
         )

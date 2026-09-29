@@ -304,6 +304,7 @@ class ProcessoSeletivoOut(BaseModel):
     # Estado persistido do trabalho IAAP ativo, quando existir.
     analise_iaap_status: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
+    tipo_reprovacao: Optional[str] = None
     observacao_analise: Optional[str] = None
 
 
@@ -349,6 +350,9 @@ class CandidaturaUpdate(BaseModel):
     justificativa_regressao: Optional[str] = None
     # Obrigatório quando status="reprovado" (ver routers/candidaturas.py).
     motivo_reprovacao: Optional[str] = None
+    # Obrigatório quando status="reprovado" e validado contra o catálogo
+    # global administrado na tela Configurações.
+    tipo_reprovacao: Optional[str] = None
     # Opcional quando status="analisados" (ver routers/candidaturas.py).
     observacao_analise: Optional[str] = None
     # Opcional quando status="banco_talentos"; fica registrada no histórico
@@ -394,6 +398,7 @@ class CandidaturaOut(BaseModel):
     # preenche este campo para que o indicador sobreviva a recargas da tela.
     analise_iaap_status: Optional[str] = None
     motivo_reprovacao: Optional[str] = None
+    tipo_reprovacao: Optional[str] = None
     observacao_analise: Optional[str] = None
 
     class Config:
@@ -425,6 +430,7 @@ class EntrevistaStatusUpdate(BaseModel):
     reprovar: bool = False
     # Obrigatório quando reprovar=True (ver routers/entrevistas.py).
     motivo_reprovacao: Optional[str] = None
+    tipo_reprovacao: Optional[str] = None
     # Observações do recrutador sobre a entrevista (opcional).
     anotacoes: Optional[str] = None
 
@@ -448,6 +454,9 @@ class EntrevistaOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+class TipoReprovacaoCreate(BaseModel):
+    nome: str = Field(min_length=1, max_length=120)
 
 
 class BackupOut(BaseModel):
