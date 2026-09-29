@@ -586,9 +586,11 @@
 
   /* ---- Pipeline de Contratações (Kanban) ---- */
   .pipeline-toolbar{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;flex:0 0 auto;}
+  .pipeline-toolbar__filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:0.75rem;}
   .pipeline-toolbar__field{display:flex;flex-direction:column;gap:0.3rem;}
   .pipeline-toolbar__field label{font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-500);}
   .pipeline-toolbar__field select{min-width:300px;}
+  .pipeline-toolbar__field input{min-width:240px;}
   .pipeline-toolbar__stats{display:flex;gap:0.75rem;}
   .pipeline-stat{
     background:rgba(255,255,255,0.82);border:1px solid rgba(255,255,255,0.65);
@@ -721,7 +723,7 @@
   .agenda-cal__tooltip__linha strong{color:var(--ink-500);font-weight:600;text-transform:uppercase;font-size:0.64rem;letter-spacing:0.03em;display:block;}
   .agenda-cal__tooltip__status{display:inline-flex;align-items:center;gap:0.35rem;font-weight:700;font-size:0.74rem;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--line-soft);width:100%;}
   .agenda-cal__tooltip__vaga{display:inline-block;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:700;border-radius:999px;padding:0.1rem 0.55rem;}
-  @media (max-width:700px){.pipeline-toolbar__field select{min-width:0;width:100%;}}
+  @media (max-width:700px){.pipeline-toolbar__filters,.pipeline-toolbar__field{width:100%;}.pipeline-toolbar__field select,.pipeline-toolbar__field input{min-width:0;width:100%;}}
 
   .access-profiles{margin-top:1.25rem;padding:1.25rem 1.4rem;}
   .access-profiles__head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;}
@@ -2141,11 +2143,17 @@ Vale Transporte para Boituva</textarea>
         </div>
 
         <div class="pipeline-toolbar">
-          <div class="pipeline-toolbar__field">
-            <label for="pipeline-vaga-select">Vaga</label>
-            <select class="filter-select" id="pipeline-vaga-select">
-              <option value="">Selecione uma vaga</option>
-            </select>
+          <div class="pipeline-toolbar__filters">
+            <div class="pipeline-toolbar__field">
+              <label for="pipeline-vaga-select">Vaga</label>
+              <select class="filter-select" id="pipeline-vaga-select">
+                <option value="">Selecione uma vaga</option>
+              </select>
+            </div>
+            <div class="pipeline-toolbar__field">
+              <label for="pipeline-candidato-busca">Buscar candidato</label>
+              <input class="filter-select" type="search" id="pipeline-candidato-busca" placeholder="Digite o nome do candidato" autocomplete="off" disabled>
+            </div>
           </div>
           <div class="pipeline-toolbar__stats" id="pipeline-stats" hidden>
             <div class="pipeline-stat">
@@ -4773,6 +4781,7 @@ Vale Transporte para Boituva</textarea>
   }
   var pipelineDragStatusOrigem = null;
   var pipelineVagaSelect = document.getElementById('pipeline-vaga-select');
+  var pipelineCandidatoBusca = document.getElementById('pipeline-candidato-busca');
   var pipelineEmpty = document.getElementById('pipeline-empty');
   var pipelineBoard = document.getElementById('pipeline-board');
   var pipelineStats = document.getElementById('pipeline-stats');
@@ -4884,6 +4893,7 @@ Vale Transporte para Boituva</textarea>
     pipelineEmpty.hidden = false;
     pipelineBoard.hidden = true;
     pipelineStats.hidden = true;
+    pipelineCandidatoBusca.disabled = !pipelineVagaAtual;
   }
 
   function tituloVagaSelecionadaNoPipeline() {
@@ -4895,9 +4905,29 @@ Vale Transporte para Boituva</textarea>
 
   pipelineVagaSelect.addEventListener('change', function () {
     definirPipelineVagaAtual(pipelineVagaSelect.value);
+    pipelineCandidatoBusca.disabled = !pipelineVagaAtual;
     if (pipelineVagaAtual) carregarPipeline(pipelineVagaAtual);
-    else mostrarPipelineVazio();
+    else {
+      pipelineCandidatoBusca.value = '';
+      mostrarPipelineVazio();
+    }
   });
+
+  pipelineCandidatoBusca.addEventListener('input', renderizarPipelineAtual);
+
+  function candidaturasPipelineFiltradas() {
+    var termo = normalizarTexto(pipelineCandidatoBusca.value.trim());
+    if (!termo) return pipelineCandidaturasCache;
+    return pipelineCandidaturasCache.filter(function (c) {
+      return normalizarTexto(c.candidato_nome).indexOf(termo) !== -1;
+    });
+  }
+
+  function renderizarPipelineAtual() {
+    var candidaturas = candidaturasPipelineFiltradas();
+    renderizarPipelineStats(candidaturas);
+    renderizarPipelineBoard(candidaturas);
+  }
 
   function carregarPipeline(vagaId) {
     var carregamentoId = ++pipelineCarregamentoAtual;
@@ -4918,8 +4948,8 @@ Vale Transporte para Boituva</textarea>
         if (carregamentoId !== pipelineCarregamentoAtual || String(vagaId) !== String(pipelineVagaAtual)) return;
         if (!Array.isArray(candidaturas)) throw new Error('A lista de candidatos recebeu um formato inválido.');
         pipelineCandidaturasCache = candidaturas;
-        renderizarPipelineStats(candidaturas);
-        renderizarPipelineBoard(candidaturas);
+        pipelineCandidatoBusca.disabled = false;
+        renderizarPipelineAtual();
         pipelineEmpty.hidden = true;
         pipelineBoard.hidden = false;
         pipelineStats.hidden = false;
@@ -5109,8 +5139,7 @@ Vale Transporte para Boituva</textarea>
     if (!candidatura || candidatura.status === novoStatus) return;
     var statusAnterior = candidatura.status;
     candidatura.status = novoStatus;
-    renderizarPipelineStats(pipelineCandidaturasCache);
-    renderizarPipelineBoard(pipelineCandidaturasCache);
+    renderizarPipelineAtual();
 
     var payload = Object.assign({ status: novoStatus }, camposExtras || {});
 
@@ -5130,8 +5159,7 @@ Vale Transporte para Boituva</textarea>
       })
       .catch(function (err) {
         candidatura.status = statusAnterior;
-        renderizarPipelineStats(pipelineCandidaturasCache);
-        renderizarPipelineBoard(pipelineCandidaturasCache);
+        renderizarPipelineAtual();
         mostrarVagaToast(err.message, 'error');
       });
   }
@@ -7636,7 +7664,7 @@ Vale Transporte para Boituva</textarea>
     analiseAderenciaHistoricoWrap.open = false;
     if (!analiseAderenciaDialog.open) analiseAderenciaDialog.showModal();
     analisesAderenciaEmAndamento[chaveAnalise] = true;
-    if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
+    if (pipelineVagaAtual) renderizarPipelineAtual();
 
     function listaHtml(itens) {
       return (itens || []).map(function (item) { return '<li>' + escapeHtml(item) + '</li>'; }).join('');
@@ -7712,13 +7740,13 @@ Vale Transporte para Boituva</textarea>
         .catch(function (err) {
         analiseAderenciaConteudo.textContent = err.message;
         delete analisesAderenciaEmAndamento[chaveAnalise];
-        if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache);
+        if (pipelineVagaAtual) renderizarPipelineAtual();
         });
     }
     apiFetch('/candidaturas/' + candidaturaId + '/analisar-aderencia' + (forcar ? '?forcar=true' : ''), { method: 'POST' })
       .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível iniciar a análise.'); }); return res.json(); })
       .then(function (dados) { if (dados.status === 'concluida') { exibirResultadoAnalise(dados); finalizarAnalise(); } else consultarStatus(); })
-      .catch(function (err) { analiseAderenciaConteudo.textContent = err.message; delete analisesAderenciaEmAndamento[chaveAnalise]; if (pipelineVagaAtual) renderizarPipelineBoard(pipelineCandidaturasCache); });
+      .catch(function (err) { analiseAderenciaConteudo.textContent = err.message; delete analisesAderenciaEmAndamento[chaveAnalise]; if (pipelineVagaAtual) renderizarPipelineAtual(); });
   }
 
   document.getElementById('btn-fechar-analise-aderencia').addEventListener('click', function () { analiseAderenciaDialog.close(); });

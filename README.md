@@ -483,6 +483,9 @@ em Analisados, seguindo a mesma exigência de justificativa.
 Os cards exibem a data de inscrição e a data/hora da última atualização da
 candidatura, calculada pela movimentação ou observação mais recente do
 histórico.
+Ao lado do seletor de vaga, o Pipeline possui uma busca instantânea por nome
+do candidato. O filtro ignora acentos e diferenças entre letras maiúsculas e
+minúsculas e atualiza as colunas e os indicadores sem alterar os dados.
 
 "Analisados IAAP" é preenchida automaticamente ao rodar a análise de
 aderência de currículo com IA a partir de "Inscritos" (ver abaixo) — também
