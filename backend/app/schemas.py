@@ -378,6 +378,8 @@ class CandidaturaOut(BaseModel):
     candidato_nome: Optional[str] = None
     candidato_email: Optional[str] = None
     candidato_telefone: Optional[str] = None
+    tem_curriculo: bool = False
+    curriculo_nome_original: Optional[str] = None
     # "sim" quando o candidato já trabalhou na Arqplast (ver passagem_empresa.py).
     candidato_passagem_empresa: Optional[str] = None
     candidato_passagem_empresa_trecho: Optional[str] = None

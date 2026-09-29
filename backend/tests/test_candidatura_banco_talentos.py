@@ -100,6 +100,28 @@ def test_download_curriculo_sem_permissao_retorna_403(client, criar_candidato, c
     assert resposta.status_code == 403
 
 
+def test_compartilhar_curriculo_exige_edicao_do_pipeline(
+    client, criar_candidato, criar_recrutador, criar_perfil_acesso, token_recrutador, tmp_path
+):
+    (tmp_path / "curriculos" / "arquivo.pdf").write_bytes(b"%PDF-1.4 curriculo")
+    candidato = criar_candidato(curriculo_arquivo="arquivo.pdf", curriculo_nome_original="Curriculo Candidato.pdf")
+    criar_perfil_acesso("pipeline_so_visualiza", banco_talentos="nenhum", pipeline="visualizar")
+    visualizador = criar_recrutador(perfil="pipeline_so_visualiza")
+
+    bloqueada = client.get(
+        f"/api/candidatos/{candidato.id}/curriculo-compartilhar",
+        headers=token_recrutador(visualizador),
+    )
+    permitida = client.get(
+        f"/api/candidatos/{candidato.id}/curriculo-compartilhar",
+        headers=token_recrutador(criar_recrutador(email="editor.pipeline@teste.com")),
+    )
+
+    assert bloqueada.status_code == 403
+    assert permitida.status_code == 200
+    assert permitida.content == b"%PDF-1.4 curriculo"
+
+
 def test_contagem_por_area_conta_candidatos_distintos(client, criar_vaga, criar_recrutador, token_recrutador):
     vaga_ti = criar_vaga(area="Tecnologia da Informação", status="publicada")
     vaga_rh = criar_vaga(area="Recursos Humanos", status="publicada")

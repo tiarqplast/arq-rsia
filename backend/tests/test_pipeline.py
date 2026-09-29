@@ -40,6 +40,23 @@ def test_card_do_pipeline_recebe_data_da_ultima_atualizacao(
     assert datetime.fromisoformat(resposta.json()[0]["ultima_atualizacao_em"]) == ultima
 
 
+def test_card_do_pipeline_informa_curriculo_anexado(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato(
+        curriculo_arquivo="curriculo-salvo.pdf",
+        curriculo_nome_original="Curriculo Maria.pdf",
+    )
+    candidatura = criar_candidatura(candidato, criar_vaga())
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.get(f"/api/candidaturas?vaga_id={candidatura.vaga_id}", headers=headers)
+
+    assert resposta.status_code == 200
+    assert resposta.json()[0]["tem_curriculo"] is True
+    assert resposta.json()[0]["curriculo_nome_original"] == "Curriculo Maria.pdf"
+
+
 def test_regressao_para_etapa_anterior_exige_justificativa_e_registra_historico(
     client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
 ):
