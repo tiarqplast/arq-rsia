@@ -303,7 +303,11 @@ def test_reprovado_alcancavel_de_qualquer_etapa_ativa(client, criar_vaga, criar_
 
     resposta = client.put(
         f"/api/candidaturas/{candidatura.id}",
-        json={"status": "reprovado", "motivo_reprovacao": "Não atende aos requisitos técnicos."},
+        json={
+            "status": "reprovado",
+            "tipo_reprovacao": "Reprovação pela Diretoria",
+            "motivo_reprovacao": "Não atende aos requisitos técnicos.",
+        },
         headers=headers,
     )
 
@@ -407,7 +411,7 @@ def test_integracao_nao_pode_ser_reprovada(client, criar_vaga, criar_candidato, 
 
     resposta = client.put(
         f"/api/candidaturas/{candidatura.id}",
-        json={"status": "reprovado", "motivo_reprovacao": "Motivo qualquer."},
+        json={"status": "reprovado", "tipo_reprovacao": "Reprovação pela Diretoria", "motivo_reprovacao": "Motivo qualquer."},
         headers=headers,
     )
 
@@ -431,7 +435,9 @@ def test_reprovar_sem_motivo_e_bloqueado(client, criar_vaga, criar_candidato, cr
     assert resposta.status_code == 400
 
     resposta_espacos = client.put(
-        f"/api/candidaturas/{candidatura.id}", json={"status": "reprovado", "motivo_reprovacao": "   "}, headers=headers
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "reprovado", "tipo_reprovacao": "Reprovação pela Diretoria", "motivo_reprovacao": "   "},
+        headers=headers,
     )
     assert resposta_espacos.status_code == 400
 
@@ -445,16 +451,21 @@ def test_motivo_reprovacao_fica_disponivel_no_banco_de_talentos(
 
     client.put(
         f"/api/candidaturas/{candidatura.id}",
-        json={"status": "reprovado", "motivo_reprovacao": "Pretensão salarial incompatível."},
+        json={
+            "status": "reprovado",
+            "tipo_reprovacao": "Reprovação pela Diretoria",
+            "motivo_reprovacao": "Pretensão salarial incompatível.",
+        },
         headers=headers,
     )
 
     banco = client.get("/api/candidatos", headers=headers).json()
     processo = banco[0]["processos"][0]
     assert processo["status_atual"] == "reprovado"
+    assert processo["tipo_reprovacao"] == "Reprovação pela Diretoria"
     assert processo["motivo_reprovacao"] == "Pretensão salarial incompatível."
     entrada_reprovado = next(h for h in processo["historico"] if h["status"] == "reprovado")
-    assert entrada_reprovado["observacao"] == "Pretensão salarial incompatível."
+    assert entrada_reprovado["observacao"] == "Tipo de reprovação: Reprovação pela Diretoria.\nJustificativa: Pretensão salarial incompatível."
 
 
 def test_observacao_da_analise_aparece_no_historico(

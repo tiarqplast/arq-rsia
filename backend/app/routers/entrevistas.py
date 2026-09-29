@@ -9,6 +9,7 @@ from ..auditoria import registrar_auditoria
 from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
 from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
 from ..security import exigir_permissao
+from ..tipos_reprovacao import obter_tipo_reprovacao_valido
 from .candidaturas import _validar_transicao_status, data_entrevista_em_dia_passado, registrar_historico
 
 router = APIRouter(prefix="/api/entrevistas", tags=["entrevistas"])
@@ -188,7 +189,11 @@ def atualizar_status_entrevista(
         raise HTTPException(status_code=400, detail="Esta entrevista já foi finalizada (não está mais 'agendada').")
 
     motivo_reprovacao = None
+    tipo_reprovacao = None
     if payload.status == "realizada" and payload.reprovar:
+        tipo_reprovacao = obter_tipo_reprovacao_valido(db, payload.tipo_reprovacao)
+        if not tipo_reprovacao:
+            raise HTTPException(status_code=400, detail="Selecione um tipo de reprovação válido.")
         motivo_reprovacao = (payload.motivo_reprovacao or "").strip()
         if not motivo_reprovacao:
             raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
@@ -204,6 +209,7 @@ def atualizar_status_entrevista(
             # Resultado negativo da entrevista — reprova direto, sem passar
             # pela etapa "Proposta" (mesmo motivo obrigatório do Pipeline).
             _validar_transicao_status(candidatura.status, "reprovado")
+            candidatura.tipo_reprovacao = tipo_reprovacao
             candidatura.motivo_reprovacao = motivo_reprovacao
             candidatura.status = "reprovado"
             status_destino = "reprovado"
@@ -237,7 +243,10 @@ def atualizar_status_entrevista(
                 candidatura.id,
                 status_destino,
                 alterado_por=recrutador.nome,
-                observacao=motivo_reprovacao if status_destino == "reprovado" else None,
+                observacao=(
+                    f"Tipo de reprovação: {tipo_reprovacao}.\nJustificativa: {motivo_reprovacao}"
+                    if status_destino == "reprovado" else None
+                ),
             )
     elif payload.status in {"cancelada", "nao_compareceu"} and candidatura.status == "entrevista":
         # Devolve para "Analisados" só quando o candidato ainda está na etapa

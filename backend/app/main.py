@@ -7,6 +7,7 @@ from .config import CORS_ALLOWED_ORIGINS, SEED_DADOS_INICIAIS, TESTING
 from .database import Base, SessionLocal, engine
 from .routers import auditoria, auth, candidaturas, candidatos, entrevistas, headcount, ia, perfis_vaga, recrutadores, sistema, vagas
 from .seed import garantir_permissoes_recrutador, seed_admin_ldap, seed_perfil_admin_if_empty, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
+from .tipos_reprovacao import garantir_tipos_reprovacao_padrao
 
 Base.metadata.create_all(bind=engine)
 
@@ -53,6 +54,7 @@ def on_startup():
         if SEED_DADOS_INICIAIS:
             seed_vagas_if_empty(db)
             seed_perfis_vaga_if_empty(db)
+        garantir_tipos_reprovacao_padrao(db)
         seed_recrutador_if_empty(db)
         seed_admin_ldap(db)
     finally:

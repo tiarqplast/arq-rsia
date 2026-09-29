@@ -266,6 +266,13 @@
   .indicador-vazio{font-size:.82rem!important;color:var(--ink-500);font-style:italic;}
   @media(max-width:760px){.indicadores-grid{grid-template-columns:1fr;}.funil-linha{grid-template-columns:82px 1fr 62px;}}
 
+  #view-configuracoes{overflow-y:auto;padding-bottom:1rem;}
+  .config-tipos-card{flex:0 0 auto;margin-bottom:1rem;}
+  .config-tipos-form{display:flex;gap:.6rem;align-items:flex-end;padding:1rem 1.4rem;border-bottom:1px solid var(--line-soft);}
+  .config-tipos-form .field{flex:1;margin:0;}
+  .config-tipos-form .btn{flex:0 0 auto;}
+  @media(max-width:620px){.config-tipos-form{align-items:stretch;flex-direction:column;}}
+
   /* Dashboard compacto para notebooks: mantém métricas, filtros e os quatro
      grupos de indicadores dentro da altura útil da janela, sem rolagem da
      página. A largura mínima preserva o comportamento empilhado dos celulares. */
@@ -1249,7 +1256,22 @@
       </div>
 
       <div id="view-configuracoes" hidden>
-        <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Backup e restauração do banco de dados.</p></div>
+        <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Parâmetros administrativos, backup e restauração do sistema.</p></div>
+        <section class="card list-card config-tipos-card">
+          <div class="list-head">
+            <h2>Tipos de reprovação</h2>
+          </div>
+          <p class="import-intro">Opções exibidas no modal de reprovação. Somente administradores podem cadastrar novos tipos; as classificações já usadas permanecem preservadas no histórico dos candidatos.</p>
+          <form class="config-tipos-form" id="tipo-reprovacao-form">
+            <div class="field">
+              <label for="tipo-reprovacao-nome">Novo tipo</label>
+              <input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required>
+            </div>
+            <button type="submit" class="btn btn--primary btn--small" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
+          </form>
+          <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
+          <div id="tipos-reprovacao-lista"></div>
+        </section>
         <section class="card list-card">
           <div class="list-head">
             <h2>Backup do banco de dados</h2>
@@ -2010,12 +2032,18 @@ Vale Transporte para Boituva</textarea>
       <dialog class="vf-dialog vf-compact-modal" id="motivo-reprovacao-dialog" aria-labelledby="motivoReprovacaoTitle">
         <div class="vf-compact-content">
           <h2 id="motivoReprovacaoTitle">Motivo da reprovação</h2>
-          <p>Esse motivo fica salvo no histórico do candidato e fica visível caso ele se candidate a outra vaga no futuro.</p>
+          <p>O tipo e a justificativa ficam salvos no histórico do candidato e permanecem visíveis em processos futuros.</p>
           <div class="field">
-            <label for="motivo-reprovacao-texto">Motivo *</label>
+            <label for="motivo-reprovacao-tipo">Tipo de reprovação *</label>
+            <select id="motivo-reprovacao-tipo" required>
+              <option value="">Carregando tipos…</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="motivo-reprovacao-texto">Justificativa *</label>
             <textarea id="motivo-reprovacao-texto" placeholder="Ex.: Não atende à experiência mínima exigida para a vaga." rows="4"></textarea>
           </div>
-          <p class="vf-field-error" id="motivo-reprovacao-erro" hidden>Informe o motivo da reprovação.</p>
+          <p class="vf-field-error" id="motivo-reprovacao-erro" hidden>Selecione o tipo e informe a justificativa da reprovação.</p>
         </div>
         <div class="vf-modal-footer">
           <button class="btn btn--ghost" type="button" id="btn-cancelar-motivo-reprovacao">Cancelar</button>
@@ -2922,6 +2950,61 @@ Vale Transporte para Boituva</textarea>
     return new Date(isoString.endsWith('Z') ? isoString : isoString + 'Z').toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   }
 
+  function renderizarTiposReprovacaoConfiguracao() {
+    var lista = document.getElementById('tipos-reprovacao-lista');
+    lista.innerHTML = tiposReprovacaoCache.map(function (tipo) {
+      return '<div class="vaga-row"><div class="vaga-row__body"><h3>' + escapeHtml(tipo) + '</h3></div></div>';
+    }).join('') || '<div class="empty-state">Nenhum tipo cadastrado.</div>';
+  }
+
+  function carregarTiposReprovacaoConfiguracao() {
+    var lista = document.getElementById('tipos-reprovacao-lista');
+    var erro = document.getElementById('tipos-reprovacao-erro');
+    erro.hidden = true;
+    lista.innerHTML = '<div class="empty-state"><span class="btn-spinner" aria-hidden="true"></span>Carregando tipos…</div>';
+    buscarTiposReprovacao(true)
+      .then(renderizarTiposReprovacaoConfiguracao)
+      .catch(function (err) {
+        lista.innerHTML = '';
+        erro.textContent = err.message;
+        erro.hidden = false;
+      });
+  }
+
+  var tipoReprovacaoForm = document.getElementById('tipo-reprovacao-form');
+  var tipoReprovacaoNome = document.getElementById('tipo-reprovacao-nome');
+  var btnCadastrarTipoReprovacao = document.getElementById('btn-cadastrar-tipo-reprovacao');
+  tipoReprovacaoForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var nome = tipoReprovacaoNome.value.trim();
+    if (!nome) return;
+    var erro = document.getElementById('tipos-reprovacao-erro');
+    erro.hidden = true;
+    btnCadastrarTipoReprovacao.disabled = true;
+    btnCadastrarTipoReprovacao.textContent = 'Cadastrando…';
+    apiFetch('/sistema/tipos-reprovacao', { method: 'POST', body: JSON.stringify({ nome: nome }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (dados) {
+          throw new Error(dados.detail || 'Não foi possível cadastrar o tipo de reprovação.');
+        });
+        return res.json();
+      })
+      .then(function (tipos) {
+        tiposReprovacaoCache = tipos;
+        tipoReprovacaoNome.value = '';
+        renderizarTiposReprovacaoConfiguracao();
+        mostrarVagaToast('Tipo de reprovação cadastrado com sucesso.');
+      })
+      .catch(function (err) {
+        erro.textContent = err.message;
+        erro.hidden = false;
+      })
+      .finally(function () {
+        btnCadastrarTipoReprovacao.disabled = false;
+        btnCadastrarTipoReprovacao.textContent = 'Cadastrar tipo';
+      });
+  });
+
   var backupsCache = [];
 
   function carregarBackups() {
@@ -3119,6 +3202,7 @@ Vale Transporte para Boituva</textarea>
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
+    if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfiguracaoIA();
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
@@ -4219,28 +4303,68 @@ Vale Transporte para Boituva</textarea>
 
   // ---- Motivo da reprovação (obrigatório ao mover um candidato pro Pipeline "Reprovado") ----
   var motivoReprovacaoDialog = document.getElementById('motivo-reprovacao-dialog');
+  var motivoReprovacaoTipo = document.getElementById('motivo-reprovacao-tipo');
   var motivoReprovacaoTexto = document.getElementById('motivo-reprovacao-texto');
   var motivoReprovacaoErro = document.getElementById('motivo-reprovacao-erro');
   var motivoReprovacaoCallback = null;
+  var tiposReprovacaoCache = [];
+  var tiposReprovacaoCarregamento = null;
 
-  function pedirMotivoReprovacao(aoConfirmar) {
-    motivoReprovacaoTexto.value = '';
+  function buscarTiposReprovacao(forcar) {
+    if (!forcar && tiposReprovacaoCache.length) return Promise.resolve(tiposReprovacaoCache);
+    if (!forcar && tiposReprovacaoCarregamento) return tiposReprovacaoCarregamento;
+    tiposReprovacaoCarregamento = apiFetch('/sistema/tipos-reprovacao')
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (dados) {
+          throw new Error(dados.detail || 'Não foi possível carregar os tipos de reprovação.');
+        });
+        return res.json();
+      })
+      .then(function (tipos) {
+        tiposReprovacaoCache = tipos;
+        return tipos;
+      })
+      .finally(function () { tiposReprovacaoCarregamento = null; });
+    return tiposReprovacaoCarregamento;
+  }
+
+  function preencherSelectTiposReprovacao(tipos) {
+    motivoReprovacaoTipo.innerHTML = '<option value="">Selecione o tipo</option>' + tipos.map(function (tipo) {
+      return '<option value="' + escapeHtml(tipo) + '">' + escapeHtml(tipo) + '</option>';
+    }).join('');
+    motivoReprovacaoTipo.disabled = false;
+  }
+
+  function pedirMotivoReprovacao(aoConfirmar, justificativaInicial) {
+    motivoReprovacaoTipo.innerHTML = '<option value="">Carregando tipos…</option>';
+    motivoReprovacaoTipo.disabled = true;
+    motivoReprovacaoTexto.value = justificativaInicial || '';
     motivoReprovacaoErro.hidden = true;
     motivoReprovacaoCallback = aoConfirmar;
     motivoReprovacaoDialog.showModal();
-    motivoReprovacaoTexto.focus();
+    buscarTiposReprovacao(false)
+      .then(function (tipos) {
+        preencherSelectTiposReprovacao(tipos);
+        motivoReprovacaoTipo.focus();
+      })
+      .catch(function (err) {
+        motivoReprovacaoErro.textContent = err.message;
+        motivoReprovacaoErro.hidden = false;
+      });
   }
   document.getElementById('btn-confirmar-motivo-reprovacao').addEventListener('click', function () {
+    var tipo = motivoReprovacaoTipo.value;
     var motivo = motivoReprovacaoTexto.value.trim();
-    if (!motivo) {
+    if (!tipo || !motivo) {
+      motivoReprovacaoErro.textContent = 'Selecione o tipo e informe a justificativa da reprovação.';
       motivoReprovacaoErro.hidden = false;
-      motivoReprovacaoTexto.focus();
+      (tipo ? motivoReprovacaoTexto : motivoReprovacaoTipo).focus();
       return;
     }
     var callback = motivoReprovacaoCallback;
     motivoReprovacaoDialog.close();
     motivoReprovacaoCallback = null;
-    if (callback) callback(motivo);
+    if (callback) callback({ tipo_reprovacao: tipo, motivo_reprovacao: motivo });
   });
   document.getElementById('btn-cancelar-motivo-reprovacao').addEventListener('click', function () {
     motivoReprovacaoDialog.close();
@@ -4355,16 +4479,11 @@ Vale Transporte para Boituva</textarea>
   });
   document.getElementById('btn-reprovar-observacao-proposta').addEventListener('click', function () {
     var motivo = observacaoPropostaTexto.value.trim();
-    if (!motivo) {
-      observacaoPropostaErro.hidden = false;
-      observacaoPropostaTexto.focus();
-      return;
-    }
     var callback = observacaoPropostaReprovarCallback;
     observacaoPropostaDialog.close();
     observacaoPropostaAprovarCallback = null;
     observacaoPropostaReprovarCallback = null;
-    if (callback) callback(motivo);
+    if (callback) pedirMotivoReprovacao(callback, motivo);
   });
   document.getElementById('btn-cancelar-observacao-proposta').addEventListener('click', function () {
     observacaoPropostaDialog.close();
@@ -5112,8 +5231,8 @@ Vale Transporte para Boituva</textarea>
           return;
         }
         if (novoStatus === 'reprovado') {
-          pedirMotivoReprovacao(function (motivo) {
-            moverCandidaturaPipeline(candidaturaId, novoStatus, { motivo_reprovacao: motivo });
+          pedirMotivoReprovacao(function (dadosReprovacao) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, dadosReprovacao);
           });
           return;
         }
@@ -5141,8 +5260,8 @@ Vale Transporte para Boituva</textarea>
         if (pipelineDragStatusOrigem === 'proposta' && novoStatus === 'aprovado') {
           pedirObservacaoProposta(function (observacao) {
             moverCandidaturaPipeline(candidaturaId, novoStatus, { observacao_proposta: observacao });
-          }, function (motivo) {
-            moverCandidaturaPipeline(candidaturaId, 'reprovado', { motivo_reprovacao: motivo });
+          }, function (dadosReprovacao) {
+            moverCandidaturaPipeline(candidaturaId, 'reprovado', dadosReprovacao);
           });
           return;
         }
@@ -6087,6 +6206,7 @@ Vale Transporte para Boituva</textarea>
     opcoes = opcoes || {};
     var payload = { status: status, avancar_pipeline: !!opcoes.avancarPipeline };
     if (opcoes.reprovar) payload.reprovar = true;
+    if (opcoes.tipoReprovacao) payload.tipo_reprovacao = opcoes.tipoReprovacao;
     if (opcoes.motivoReprovacao) payload.motivo_reprovacao = opcoes.motivoReprovacao;
     if (opcoes.anotacoes) payload.anotacoes = opcoes.anotacoes;
     apiFetch('/entrevistas/' + entrevistaId + '/status', {
@@ -6197,9 +6317,14 @@ Vale Transporte para Boituva</textarea>
       });
       document.getElementById('btn-detalhe-reprovar').addEventListener('click', function () {
         var anotacoes = campoAnotacoes.value.trim();
-        pedirMotivoReprovacao(function (motivo) {
+        pedirMotivoReprovacao(function (dadosReprovacao) {
           entrevistaDetalheDialog.close();
-          atualizarStatusEntrevista(e.id, 'realizada', { reprovar: true, motivoReprovacao: motivo, anotacoes: anotacoes });
+          atualizarStatusEntrevista(e.id, 'realizada', {
+            reprovar: true,
+            tipoReprovacao: dadosReprovacao.tipo_reprovacao,
+            motivoReprovacao: dadosReprovacao.motivo_reprovacao,
+            anotacoes: anotacoes
+          });
         });
       });
     });
@@ -7117,7 +7242,7 @@ Vale Transporte para Boituva</textarea>
         ? '<div class="talent-table__processos">' + (function () {
             var statusLabel = PIPELINE_ETAPAS_LABEL[maisRecente.status_atual] || maisRecente.status_atual;
             var tituloBadge = (maisRecente.status_atual === 'reprovado' && maisRecente.motivo_reprovacao)
-              ? 'Motivo da reprovação: ' + maisRecente.motivo_reprovacao
+              ? (maisRecente.tipo_reprovacao ? 'Tipo: ' + maisRecente.tipo_reprovacao + '. ' : '') + 'Justificativa: ' + maisRecente.motivo_reprovacao
               : maisRecente.vaga_titulo + ' · ' + statusLabel;
             var badge = '<span class="badge' + classeBadgeStatusProcesso(maisRecente.status_atual) + '" title="' + escapeHtml(tituloBadge) + '">' + escapeHtml(maisRecente.vaga_titulo) + ' · ' + escapeHtml(statusLabel) + '</span>';
             var mais = extras > 0
@@ -7401,8 +7526,8 @@ Vale Transporte para Boituva</textarea>
     if (!candidaturaId) return;
     // Motivo obrigatório num modal do próprio sistema — o mesmo usado ao
     // arrastar um card para a coluna "Reprovado" no Pipeline.
-    pedirMotivoReprovacao(function (motivo) {
-      moverCandidaturaPipeline(candidaturaId, 'reprovado', { motivo_reprovacao: motivo });
+    pedirMotivoReprovacao(function (dadosReprovacao) {
+      moverCandidaturaPipeline(candidaturaId, 'reprovado', dadosReprovacao);
     });
   });
 
@@ -7558,7 +7683,9 @@ Vale Transporte para Boituva</textarea>
             ? ' <button type="button" class="btn btn--ghost btn--small" data-analisar-aderencia="' + p.candidatura_id + '" data-vaga-titulo="' + escapeHtml(p.vaga_titulo) + '">' + textoBotao + '</button>'
             : '';
           var motivoHtml = (p.status_atual === 'reprovado' && p.motivo_reprovacao)
-            ? '<p style="margin:0 0 8px;font-size:0.82rem;color:var(--ink-600);"><strong>Motivo da reprovação:</strong> ' + escapeHtml(p.motivo_reprovacao) + '</p>'
+            ? '<p style="margin:0 0 8px;font-size:0.82rem;color:var(--ink-600);">' +
+              (p.tipo_reprovacao ? '<strong>Tipo de reprovação:</strong> ' + escapeHtml(p.tipo_reprovacao) + '<br>' : '') +
+              '<strong>Justificativa:</strong> ' + escapeHtml(p.motivo_reprovacao) + '</p>'
             : '';
           return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;">' + badge + badgeAderencia + botaoAnalise + '</div>' + motivoHtml;
         }).join('')

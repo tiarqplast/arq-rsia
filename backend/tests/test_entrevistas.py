@@ -238,6 +238,35 @@ def test_marcar_realizada_com_avancar_move_para_proposta(client, criar_vaga, cri
     assert candidatura_atualizada[0]["tem_entrevista_realizada"] is True
 
 
+def test_reprovar_pela_entrevista_exige_e_registra_tipo(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.put(
+        f"/api/entrevistas/{entrevista_id}/status",
+        json={
+            "status": "realizada",
+            "reprovar": True,
+            "tipo_reprovacao": "Sem experiência na indústria de plástico",
+            "motivo_reprovacao": "Experiência profissional somente no varejo.",
+        },
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    processo = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]
+    assert processo["status_atual"] == "reprovado"
+    assert processo["tipo_reprovacao"] == "Sem experiência na indústria de plástico"
+    assert processo["motivo_reprovacao"] == "Experiência profissional somente no varejo."
+    entrada = next(h for h in processo["historico"] if h["status"] == "reprovado")
+    assert "Tipo de reprovação: Sem experiência na indústria de plástico." in entrada["observacao"]
+
+
 def test_anotacoes_da_entrevista_aparecem_no_historico_do_candidato(
     client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
 ):
