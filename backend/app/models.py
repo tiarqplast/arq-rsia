@@ -197,7 +197,7 @@ class Candidato(Base):
 
 
 # Modalidade e status de uma entrevista agendada — ver classe Entrevista.
-MODALIDADES_ENTREVISTA_VALIDAS = ["presencial", "online"]
+MODALIDADES_ENTREVISTA_VALIDAS = ["presencial", "online", "telefone"]
 STATUS_ENTREVISTA_VALIDOS = ["agendada", "realizada", "cancelada", "nao_compareceu"]
 
 # Etapas do pipeline de contratação (tela "Pipeline de Contratações", Kanban

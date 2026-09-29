@@ -46,6 +46,11 @@ _SEQUENCIA_PRINCIPAL = [s for s in STATUS_CANDIDATURA_VALIDOS if s not in _ESTAD
 # se o candidato for reprovado depois de já ter sido aprovado.
 _ESTADOS_QUE_OCUPAM_POSICAO = {"aprovado", "em_admissao", "integracao"}
 
+# O recrutador pode corrigir ou reabrir o processo retornando a qualquer
+# etapa a partir de "Analisados". "Inscritos" e "Analisados IAAP" não são
+# destinos de regressão porque representam entrada e processamento inicial.
+_INDICE_MINIMO_REGRESSAO = _SEQUENCIA_PRINCIPAL.index("analisados")
+
 # Etapas em que o candidato ainda depende de uma ação do recrutador no
 # Pipeline — usado para manter uma vaga já encerrada (todas as posições
 # preenchidas) visível no seletor enquanto ainda houver alguém nessas etapas
@@ -69,6 +74,17 @@ def data_entrevista_em_dia_passado(data_hora: datetime) -> bool:
     return data_hora.date() < agora_horario_local().date()
 
 
+def _eh_regressao_status(status_atual: str, status_novo: str) -> bool:
+    if status_atual in _ESTADOS_TERMINAIS:
+        return status_novo == "analisados"
+    try:
+        idx_atual = _SEQUENCIA_PRINCIPAL.index(status_atual)
+        idx_novo = _SEQUENCIA_PRINCIPAL.index(status_novo)
+    except ValueError:
+        return False
+    return idx_novo < idx_atual and idx_novo >= _INDICE_MINIMO_REGRESSAO
+
+
 def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap_automatico: bool = False) -> None:
     """Garante que a mudança de etapa no Pipeline segue o funil na ordem —
     sem voltar para "inscritos" e sem sair de um estado terminal. A etapa
@@ -78,10 +94,13 @@ def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap
     partir de qualquer etapa ativa a qualquer momento do processo."""
     if status_novo == status_atual:
         return
-    if status_atual == "reprovado":
-        raise HTTPException(status_code=400, detail="Candidato reprovado não pode ser movido para outra etapa.")
-    if status_atual == "banco_talentos":
-        raise HTTPException(status_code=400, detail="Candidato no banco de talentos não pode ser movido para outra etapa.")
+    if status_atual in _ESTADOS_TERMINAIS:
+        if status_novo == "analisados":
+            return
+        raise HTTPException(
+            status_code=400,
+            detail="Candidatos em Reprovado ou Banco de Talentos só podem retornar para Analisados.",
+        )
     if status_atual == "integracao" and status_novo in _ESTADOS_TERMINAIS:
         # Quem já está em Integração passou por toda a aprovação e já está
         # se integrando na empresa — não faz sentido reprovar ou mandar para
@@ -103,6 +122,13 @@ def _validar_transicao_status(status_atual: str, status_novo: str, permitir_iaap
         idx_novo = _SEQUENCIA_PRINCIPAL.index(status_novo)
     except ValueError:
         raise HTTPException(status_code=400, detail="Status inválido.")
+    if idx_novo < idx_atual:
+        if idx_novo >= _INDICE_MINIMO_REGRESSAO:
+            return
+        raise HTTPException(
+            status_code=400,
+            detail="A regressão de etapa só é permitida até Analisados.",
+        )
     if idx_novo != idx_atual + 1:
         raise HTTPException(
             status_code=400,
@@ -175,6 +201,19 @@ def listar_todas(
         query = query.filter(Candidatura.vaga_id == vaga_id)
     rows = query.order_by(Candidatura.id.desc()).all()
     ids = [candidatura.id for candidatura, _candidato in rows]
+    ultimas_atualizacoes = dict(
+        db.query(CandidaturaHistorico.candidatura_id, func.max(CandidaturaHistorico.alterado_em))
+        .filter(CandidaturaHistorico.candidatura_id.in_(ids))
+        .group_by(CandidaturaHistorico.candidatura_id)
+        .all()
+    ) if ids else {}
+    candidaturas_com_entrevista_realizada = {
+        candidatura_id
+        for candidatura_id, in db.query(Entrevista.candidatura_id)
+        .filter(Entrevista.candidatura_id.in_(ids), Entrevista.status == "realizada")
+        .distinct()
+        .all()
+    } if ids else set()
     ativos = {
         candidatura_id: status for candidatura_id, status in db.query(AnaliseIAAPJob.candidatura_id, AnaliseIAAPJob.status)
         .filter(AnaliseIAAPJob.candidatura_id.in_(ids), AnaliseIAAPJob.status.in_(["pendente", "processando"]))
@@ -202,6 +241,8 @@ def listar_todas(
     saida = []
     for candidatura, candidato in rows:
         item = _com_candidato(candidatura, candidato)
+        item.ultima_atualizacao_em = ultimas_atualizacoes.get(candidatura.id, candidatura.criado_em)
+        item.tem_entrevista_realizada = candidatura.id in candidaturas_com_entrevista_realizada
         vaga = db.get(Vaga, candidatura.vaga_id)
         item.analise_aderencia_desatualizada = bool(
             vaga and candidatura.analise_aderencia_texto
@@ -243,6 +284,10 @@ def atualizar_status_candidatura(
     status_anterior = candidatura.status
     _validar_transicao_status(status_anterior, payload.status)
     status_mudou = status_anterior != payload.status
+    regressao = status_mudou and _eh_regressao_status(status_anterior, payload.status)
+    justificativa_regressao = (payload.justificativa_regressao or "").strip()
+    if regressao and not justificativa_regressao:
+        raise HTTPException(status_code=400, detail="Informe a justificativa para regredir a etapa.")
 
     if status_mudou and payload.status == "proposta" and status_anterior == "entrevista":
         # Essa transição só pode acontecer marcando a entrevista como
@@ -262,7 +307,7 @@ def atualizar_status_candidatura(
             raise HTTPException(status_code=400, detail="Informe o motivo da reprovação.")
         candidatura.motivo_reprovacao = motivo
 
-    if status_mudou and payload.status == "analisados":
+    if status_mudou and payload.status == "analisados" and not regressao:
         candidatura.observacao_analise = (payload.observacao_analise or "").strip() or None
 
     observacao_banco_talentos = None
@@ -281,7 +326,7 @@ def atualizar_status_candidatura(
     if status_mudou and status_anterior == "proposta" and payload.status == "aprovado":
         observacao_proposta = (payload.observacao_proposta or "").strip() or None
 
-    if status_mudou and payload.status == "entrevista":
+    if status_mudou and payload.status == "entrevista" and not regressao:
         entrevistador = (payload.entrevista_entrevistador or "").strip()
         modalidade = (payload.entrevista_modalidade or "").strip()
         local_ou_link = (payload.entrevista_local_ou_link or "").strip() or None
@@ -317,7 +362,7 @@ def atualizar_status_candidatura(
         ).delete(synchronize_session=False)
 
     candidaturas_para_banco_talentos: list = []
-    if status_mudou and payload.status == "aprovado":
+    if status_mudou and payload.status == "aprovado" and not regressao:
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
         if not vaga:
             raise HTTPException(status_code=404, detail="Vaga não encontrada")
@@ -351,7 +396,11 @@ def atualizar_status_candidatura(
             for pendente in candidaturas_para_banco_talentos:
                 pendente.status = "banco_talentos"
 
-    elif status_mudou and payload.status in {"reprovado", "banco_talentos"} and status_anterior in _ESTADOS_QUE_OCUPAM_POSICAO:
+    elif (
+        status_mudou
+        and status_anterior in _ESTADOS_QUE_OCUPAM_POSICAO
+        and payload.status not in _ESTADOS_QUE_OCUPAM_POSICAO
+    ):
         # O candidato já ocupava uma posição (aprovado/em admissão/integração)
         # e saiu do processo por reprovação ou para o Banco de Talentos — a
         # posição volta a ficar disponível. Se a vaga estava encerrada só por
@@ -374,7 +423,11 @@ def atualizar_status_candidatura(
         if observacao_proposta:
             anexar_observacao_etapa(db, candidatura.id, "proposta", observacao_proposta)
         observacao_historico = (
-            candidatura.motivo_reprovacao if payload.status == "reprovado"
+            "Regressão de " + status_anterior.replace("_", " ").title()
+            + " para " + payload.status.replace("_", " ").title()
+            + ". Justificativa: " + justificativa_regressao
+            if regressao
+            else candidatura.motivo_reprovacao if payload.status == "reprovado"
             else candidatura.observacao_analise if payload.status == "analisados"
             else observacao_banco_talentos if payload.status == "banco_talentos"
             # A data/hora da entrevista é um fato do processo seletivo, não
@@ -391,7 +444,10 @@ def atualizar_status_candidatura(
             observacao="Movido automaticamente: a vaga esgotou as posições disponíveis.",
         )
     if status_mudou:
-        registrar_auditoria(db, "moveu candidato", "candidatura", candidatura.id, f"Alterou a candidatura de {status_anterior.replace('_', ' ')} para {candidatura.status.replace('_', ' ')}.", recrutador.nome)
+        detalhe_auditoria = f"Alterou a candidatura de {status_anterior.replace('_', ' ')} para {candidatura.status.replace('_', ' ')}."
+        if regressao:
+            detalhe_auditoria += f" Justificativa: {justificativa_regressao}"
+        registrar_auditoria(db, "regrediu etapa" if regressao else "moveu candidato", "candidatura", candidatura.id, detalhe_auditoria, recrutador.nome)
         db.commit()
     candidato = db.get(Candidato, candidatura.candidato_id)
     return _com_candidato(candidatura, candidato)

@@ -462,7 +462,7 @@ quantidade total para um valor abaixo do já preenchido é bloqueado.
 
 Fluxo de etapas do Pipeline (`Candidatura.status`) — sequencial, sem pular
 etapas (validado tanto no backend quanto no front-end), exceto "Reprovado" e
-"Banco de Talentos", que são terminais e alcançáveis a partir de qualquer
+"Banco de Talentos", que são destinos especiais alcançáveis a partir de qualquer
 etapa ativa (por arraste manual no Kanban ou, no caso de "Banco de
 Talentos", também automaticamente — ver abaixo):
 
@@ -470,6 +470,19 @@ Talentos", também automaticamente — ver abaixo):
 Inscritos → Analisados IAAP → Analisados → Entrevista → Proposta → Aprovado → Em admissão → Integração
                                                                                               (Reprovado ou Banco de Talentos, a qualquer momento)
 ```
+
+O recrutador pode **regredir** uma candidatura de qualquer etapa posterior
+para uma etapa anterior até o limite de **Analisados**, arrastando o card no
+Kanban. A regressão exige uma justificativa, gravada como uma nova movimentação
+no histórico e no log de auditoria. Ao sair de Aprovado, Em admissão ou
+Integração para uma etapa que não ocupa posição, a vaga é liberada e reaberta
+automaticamente quando aplicável. Retornar para Entrevista não cria um novo
+agendamento; entrevistas adicionais são marcadas pela Agenda.
+Candidatos em Reprovado ou Banco de Talentos podem ser reintegrados somente
+em Analisados, seguindo a mesma exigência de justificativa.
+Os cards exibem a data de inscrição e a data/hora da última atualização da
+candidatura, calculada pela movimentação ou observação mais recente do
+histórico.
 
 "Analisados IAAP" é preenchida automaticamente ao rodar a análise de
 aderência de currículo com IA a partir de "Inscritos" (ver abaixo) — também
@@ -550,7 +563,9 @@ alteração, independentemente do que estiver visível no navegador.
   card para "Entrevista" no Pipeline (diálogo obrigatório); entrevistas
   adicionais para quem já está nessa etapa são criadas pelo botão
   "+ Nova entrevista" da própria Agenda, ou clicando num dia (Mês) ou horário
-  vazio (Semana) do calendário.
+  vazio (Semana) do calendário. As modalidades aceitas são **Presencial**,
+  **Online** e **Telefone**; o campo complementar guarda endereço, link ou
+  número de telefone, conforme a modalidade escolhida.
 - **Reagendar**: arrastando o card para outro dia/horário no calendário, ou
   editando a data/horário no diálogo de detalhe (clique no card).
   Agendar/reagendar em um dia anterior ao atual é bloqueado (front e backend),
@@ -562,6 +577,9 @@ alteração, independentemente do que estiver visível no navegador.
   ou **Reprovar** (vermelho, exige motivo e pula "Proposta"). Cada entrevista
   realizada cria sua própria entrada no histórico com data, entrevistador e
   anotações, preservando separadamente a 1ª, 2ª e demais entrevistas.
+  Quando o candidato é mantido em Entrevista, o menu de botão direito do card
+  no Pipeline oferece **Agendar nova entrevista** e abre o mesmo diálogo da
+  Agenda com o candidato já selecionado.
 - **Cancelada / Não compareceu**: devolve a candidatura para "Analisados" se
   ela ainda estiver em "Entrevista", registrando no histórico do candidato a
   data da entrevista perdida. Se uma nova entrevista for agendada depois para

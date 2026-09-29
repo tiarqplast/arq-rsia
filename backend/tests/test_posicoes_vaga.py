@@ -82,6 +82,47 @@ def test_reprovar_aprovado_libera_posicao_e_reabre_vaga_encerrada(client, criar_
     assert vaga_atualizada["status"] == "publicada"
 
 
+def test_regredir_aprovado_para_proposta_libera_posicao_e_reabre_vaga(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    vaga = criar_vaga(quantidade=1, status="publicada")
+    candidatura = criar_candidatura(criar_candidato(), vaga)
+    headers = token_recrutador(criar_recrutador())
+    _mover_ate(client, headers, candidatura.id, SEQUENCIA_ATE_APROVADO, data_futura_iso)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "proposta", "justificativa_regressao": "Renegociar a proposta salarial."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    vaga_atualizada = client.get(f"/api/vagas/{vaga.id}", headers=headers).json()
+    assert vaga_atualizada["quantidade_preenchida"] == 0
+    assert vaga_atualizada["quantidade_disponivel"] == 1
+    assert vaga_atualizada["status"] == "publicada"
+
+
+def test_regressao_entre_etapas_que_ocupam_vaga_mantem_posicao(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    vaga = criar_vaga(quantidade=2, status="publicada")
+    candidatura = criar_candidatura(criar_candidato(), vaga)
+    headers = token_recrutador(criar_recrutador())
+    _mover_ate(client, headers, candidatura.id, SEQUENCIA_ATE_APROVADO + ["em_admissao"], data_futura_iso)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "aprovado", "justificativa_regressao": "Revisar documentação admissional."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    vaga_atualizada = client.get(f"/api/vagas/{vaga.id}", headers=headers).json()
+    assert vaga_atualizada["quantidade_preenchida"] == 1
+    assert vaga_atualizada["quantidade_disponivel"] == 1
+
+
 def test_reprovar_em_admissao_tambem_libera_posicao(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
     vaga = criar_vaga(quantidade=2, status="publicada")
     candidatura = criar_candidatura(criar_candidato(), vaga)

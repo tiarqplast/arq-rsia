@@ -102,6 +102,26 @@ def test_modalidade_invalida_e_rejeitada(client, criar_vaga, criar_candidato, cr
     assert resposta.status_code == 400
 
 
+def test_modalidade_telefone_e_aceita(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json=_payload_entrevista(
+            data_futura_iso(),
+            entrevista_modalidade="telefone",
+            entrevista_local_ou_link="(15) 99999-1234",
+        ),
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    entrevista = client.get("/api/entrevistas", headers=headers).json()[0]
+    assert entrevista["modalidade"] == "telefone"
+    assert entrevista["local_ou_link"] == "(15) 99999-1234"
+
+
 def test_agendar_entrevista_extra_para_candidatura_em_entrevista(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="entrevista")
     headers = _headers_admin(criar_recrutador, token_recrutador)
@@ -194,6 +214,7 @@ def test_marcar_realizada_sem_avancar_nao_muda_etapa(client, criar_vaga, criar_c
     assert resposta.json()["status"] == "realizada"
     candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
     assert candidatura_atualizada[0]["status"] == "entrevista"
+    assert candidatura_atualizada[0]["tem_entrevista_realizada"] is True
     processo = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]
     realizada = [h for h in processo["historico"] if h["status"] == "entrevista"][-1]
     assert "Boa conversa, precisa de uma segunda avaliação técnica." in realizada["observacao"]
@@ -214,6 +235,7 @@ def test_marcar_realizada_com_avancar_move_para_proposta(client, criar_vaga, cri
     assert resposta.status_code == 200
     candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
     assert candidatura_atualizada[0]["status"] == "proposta"
+    assert candidatura_atualizada[0]["tem_entrevista_realizada"] is True
 
 
 def test_anotacoes_da_entrevista_aparecem_no_historico_do_candidato(

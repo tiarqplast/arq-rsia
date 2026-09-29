@@ -629,7 +629,8 @@
   .kanban-card.is-dragging{opacity:0.35;}
   .kanban-card__nome{font-size:0.83rem;font-weight:600;color:var(--ink-800);margin-bottom:0.15rem;}
   .kanban-card__meta{font-size:0.71rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .kanban-card__data{font-size:0.68rem;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
+  .kanban-card__data{font-size:0.68rem;line-height:1.05;color:var(--ink-500);opacity:0.8;margin-top:0.25rem;}
+  .kanban-card__data + .kanban-card__data{margin-top:0;}
   .kanban-card__alerta{display:flex;align-items:center;gap:0.25rem;width:max-content;max-width:100%;margin:0.15rem 0 0.2rem;padding:0.12rem 0.45rem;border-radius:999px;background:rgba(245,158,11,0.16);color:#92400e;font-size:0.64rem;font-weight:700;cursor:help;}
   .kanban-card__alerta--desistente{background:#1f2937;color:#fff;}
   .kanban-card__iaap{display:flex;align-items:center;gap:0.2rem;width:max-content;margin-top:0.45rem;padding:0.18rem 0.42rem;border-radius:999px;background:#e8f2fb;color:var(--brand-700);font-size:0.67rem;font-weight:700;}
@@ -1878,6 +1879,10 @@ Vale Transporte para Boituva</textarea>
           <svg width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg>
           Adicionar observação
         </button>
+        <button type="button" class="context-menu__item" id="context-menu-item-nova-entrevista" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-clock"/></svg>
+          Agendar nova entrevista
+        </button>
         <button type="button" class="context-menu__item" id="context-menu-item-curriculo">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg>
           Visualizar currículo
@@ -2014,6 +2019,22 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
+      <dialog class="vf-dialog vf-compact-modal" id="justificativa-regressao-dialog" aria-labelledby="justificativaRegressaoTitle">
+        <div class="vf-compact-content">
+          <h2 id="justificativaRegressaoTitle">Regredir etapa</h2>
+          <p id="justificativa-regressao-mensagem">Informe por que o candidato deve retornar para a etapa anterior. A justificativa ficará registrada no histórico.</p>
+          <div class="field">
+            <label for="justificativa-regressao-texto">Justificativa *</label>
+            <textarea id="justificativa-regressao-texto" placeholder="Ex.: Será necessária uma nova avaliação antes de prosseguir." rows="4"></textarea>
+          </div>
+          <p class="vf-field-error" id="justificativa-regressao-erro" hidden>Informe a justificativa da regressão.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-justificativa-regressao">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-justificativa-regressao">Regredir etapa</button>
+        </div>
+      </dialog>
+
       <dialog class="vf-dialog vf-compact-modal" id="observacao-banco-talentos-dialog" aria-labelledby="observacaoBancoTalentosTitle">
         <div class="vf-compact-content">
           <h2 id="observacaoBancoTalentosTitle">Enviar para Banco de Talentos</h2>
@@ -2074,11 +2095,12 @@ Vale Transporte para Boituva</textarea>
               <select id="agendar-entrevista-modalidade">
                 <option value="presencial">Presencial</option>
                 <option value="online">Online</option>
+                <option value="telefone">Telefone</option>
               </select>
             </div>
             <div class="field">
-              <label for="agendar-entrevista-local">Local / link</label>
-              <input type="text" id="agendar-entrevista-local" placeholder="Endereço ou link da chamada">
+              <label for="agendar-entrevista-local">Local / link / telefone</label>
+              <input type="text" id="agendar-entrevista-local" placeholder="Endereço, link ou número de telefone">
             </div>
           </div>
           <p class="vf-field-error" id="agendar-entrevista-erro" hidden>Preencha data, horário e entrevistador.</p>
@@ -2382,11 +2404,12 @@ Vale Transporte para Boituva</textarea>
               <select id="nova-entrevista-modalidade">
                 <option value="presencial">Presencial</option>
                 <option value="online">Online</option>
+                <option value="telefone">Telefone</option>
               </select>
             </div>
             <div class="field">
-              <label for="nova-entrevista-local">Local / link</label>
-              <input type="text" id="nova-entrevista-local" placeholder="Endereço ou link da chamada">
+              <label for="nova-entrevista-local">Local / link / telefone</label>
+              <input type="text" id="nova-entrevista-local" placeholder="Endereço, link ou número de telefone">
             </div>
           </div>
           <p class="vf-field-error" id="nova-entrevista-extra-erro" hidden>Preencha candidato, data, horário e entrevistador.</p>
@@ -4222,6 +4245,40 @@ Vale Transporte para Boituva</textarea>
     observacaoAnaliseCallback = null;
   });
 
+  // ---- Justificativa obrigatória ao retornar no funil ----
+  var justificativaRegressaoDialog = document.getElementById('justificativa-regressao-dialog');
+  var justificativaRegressaoTexto = document.getElementById('justificativa-regressao-texto');
+  var justificativaRegressaoErro = document.getElementById('justificativa-regressao-erro');
+  var justificativaRegressaoCallback = null;
+
+  function pedirJustificativaRegressao(statusAtual, statusNovo, aoConfirmar) {
+    var origem = PIPELINE_ETAPAS_LABEL[statusAtual] || statusAtual;
+    var destino = PIPELINE_ETAPAS_LABEL[statusNovo] || statusNovo;
+    document.getElementById('justificativa-regressao-mensagem').textContent =
+      'O candidato retornará de “' + origem + '” para “' + destino + '”. Informe a justificativa; ela ficará registrada no histórico.';
+    justificativaRegressaoTexto.value = '';
+    justificativaRegressaoErro.hidden = true;
+    justificativaRegressaoCallback = aoConfirmar;
+    justificativaRegressaoDialog.showModal();
+    justificativaRegressaoTexto.focus();
+  }
+  document.getElementById('btn-confirmar-justificativa-regressao').addEventListener('click', function () {
+    var justificativa = justificativaRegressaoTexto.value.trim();
+    if (!justificativa) {
+      justificativaRegressaoErro.hidden = false;
+      justificativaRegressaoTexto.focus();
+      return;
+    }
+    var callback = justificativaRegressaoCallback;
+    justificativaRegressaoDialog.close();
+    justificativaRegressaoCallback = null;
+    if (callback) callback(justificativa);
+  });
+  document.getElementById('btn-cancelar-justificativa-regressao').addEventListener('click', function () {
+    justificativaRegressaoDialog.close();
+    justificativaRegressaoCallback = null;
+  });
+
   // ---- Observação opcional ao mover manualmente para o Banco de Talentos ----
   var observacaoBancoTalentosDialog = document.getElementById('observacao-banco-talentos-dialog');
   var observacaoBancoTalentosTexto = document.getElementById('observacao-banco-talentos-texto');
@@ -4684,9 +4741,16 @@ Vale Transporte para Boituva</textarea>
   // validação feita no backend.
   var PIPELINE_ESTADOS_TERMINAIS = ['reprovado', 'banco_talentos'];
   var PIPELINE_SEQUENCIA_PRINCIPAL = PIPELINE_ETAPAS.map(function (e) { return e.status; }).filter(function (s) { return PIPELINE_ESTADOS_TERMINAIS.indexOf(s) === -1; });
+  function movimentoPipelineEhRegressao(statusAtual, statusNovo) {
+    if (PIPELINE_ESTADOS_TERMINAIS.indexOf(statusAtual) !== -1) return statusNovo === 'analisados';
+    var idxAtual = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusAtual);
+    var idxNovo = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusNovo);
+    var idxAnalisados = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf('analisados');
+    return idxAtual !== -1 && idxNovo >= idxAnalisados && idxNovo < idxAtual;
+  }
   function transicaoPipelinePermitida(statusAtual, statusNovo) {
     if (statusNovo === statusAtual) return true;
-    if (PIPELINE_ESTADOS_TERMINAIS.indexOf(statusAtual) !== -1) return false;
+    if (PIPELINE_ESTADOS_TERMINAIS.indexOf(statusAtual) !== -1) return statusNovo === 'analisados';
     // Quem já está em Integração passou por toda a aprovação e já está se
     // integrando na empresa — não pode ser reprovado nem mandado para o
     // banco de talentos a partir daqui (espelha o bloqueio no backend).
@@ -4704,6 +4768,7 @@ Vale Transporte para Boituva</textarea>
     var idxAtual = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusAtual);
     var idxNovo = PIPELINE_SEQUENCIA_PRINCIPAL.indexOf(statusNovo);
     if (idxAtual === -1 || idxNovo === -1) return false;
+    if (idxNovo < idxAtual) return idxNovo >= PIPELINE_SEQUENCIA_PRINCIPAL.indexOf('analisados');
     return idxNovo === idxAtual + 1;
   }
   var pipelineDragStatusOrigem = null;
@@ -4925,6 +4990,7 @@ Vale Transporte para Boituva</textarea>
               alertaDesistente +
               '  <div class="kanban-card__meta">' + escapeHtml(c.candidato_email || '') + '</div>' +
               '  <div class="kanban-card__data">Inscrito em ' + formatarDataBR(c.criado_em) + '</div>' +
+              '  <div class="kanban-card__data">Atualizado em ' + formatarDataHoraBR(c.ultima_atualizacao_em || c.criado_em) + '</div>' +
               badgeAderencia +
               avisoRegua +
               indicadorIAAP +
@@ -4992,6 +5058,12 @@ Vale Transporte para Boituva</textarea>
           return;
         }
         if (pipelineDragStatusOrigem && !transicaoPipelinePermitida(pipelineDragStatusOrigem, novoStatus)) return;
+        if (movimentoPipelineEhRegressao(pipelineDragStatusOrigem, novoStatus)) {
+          pedirJustificativaRegressao(pipelineDragStatusOrigem, novoStatus, function (justificativa) {
+            moverCandidaturaPipeline(candidaturaId, novoStatus, { justificativa_regressao: justificativa });
+          });
+          return;
+        }
         if (novoStatus === 'reprovado') {
           pedirMotivoReprovacao(function (motivo) {
             moverCandidaturaPipeline(candidaturaId, novoStatus, { motivo_reprovacao: motivo });
@@ -5619,6 +5691,11 @@ Vale Transporte para Boituva</textarea>
 
   // ---- Agenda de Entrevistas (calendário) ----
   var ENTREVISTA_STATUS_LABEL = { agendada: 'Agendada', realizada: 'Realizada', cancelada: 'Cancelada', nao_compareceu: 'Não compareceu' };
+  var ENTREVISTA_MODALIDADE_LABEL = { presencial: 'Presencial', online: 'Online', telefone: 'Telefone' };
+
+  function modalidadeEntrevistaLabel(modalidade) {
+    return ENTREVISTA_MODALIDADE_LABEL[modalidade] || modalidade || '—';
+  }
   var DIAS_SEMANA_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   var MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   var AGENDA_HORA_INICIO = 7, AGENDA_HORA_FIM = 20; // grade da semana: 07:00–20:00
@@ -5673,7 +5750,7 @@ Vale Transporte para Boituva</textarea>
       '<p class="agenda-cal__tooltip__linha"><strong>Vaga</strong><span class="agenda-cal__tooltip__vaga">' + escapeHtml(entrevista.vaga_titulo || '') + '</span></p>' +
       '<p class="agenda-cal__tooltip__linha"><strong>Quando</strong>' + formatarDataHoraEntrevista(entrevista.data_hora) + '</p>' +
       '<p class="agenda-cal__tooltip__linha"><strong>Entrevistador(a)</strong>' + escapeHtml(entrevista.entrevistador) + '</p>' +
-      '<p class="agenda-cal__tooltip__linha"><strong>' + (entrevista.modalidade === 'online' ? 'Online' : 'Presencial') + '</strong>' + escapeHtml(entrevista.local_ou_link || '—') + '</p>' +
+      '<p class="agenda-cal__tooltip__linha"><strong>' + escapeHtml(modalidadeEntrevistaLabel(entrevista.modalidade)) + '</strong>' + escapeHtml(entrevista.local_ou_link || '—') + '</p>' +
       '<p class="agenda-cal__tooltip__status"><i class="agenda-cal__dot agenda-cal__dot--' + entrevista.status + '"></i>' + escapeHtml(statusLabel) + '</p>';
     agendaTooltipEl.hidden = false;
     agendaPosicionarTooltip(evt);
@@ -5996,7 +6073,7 @@ Vale Transporte para Boituva</textarea>
       '<p class="agenda-cal__detalhe-linha"><strong>Vaga:</strong> ' + escapeHtml(e.vaga_titulo || '') + '</p>' +
       '<p class="agenda-cal__detalhe-linha"><strong>Quando:</strong> ' + formatarDataHoraEntrevista(e.data_hora) + '</p>' +
       '<p class="agenda-cal__detalhe-linha"><strong>Entrevistador(a):</strong> ' + escapeHtml(e.entrevistador) + '</p>' +
-      '<p class="agenda-cal__detalhe-linha"><strong>Modalidade:</strong> ' + (e.modalidade === 'online' ? 'Online' : 'Presencial') +
+      '<p class="agenda-cal__detalhe-linha"><strong>Modalidade:</strong> ' + escapeHtml(modalidadeEntrevistaLabel(e.modalidade)) +
         (e.local_ou_link ? ' — ' + escapeHtml(e.local_ou_link) : '') + '</p>' +
       '<p class="agenda-cal__detalhe-linha"><strong>Status:</strong> ' + escapeHtml(statusLabel) + '</p>' +
       (e.anotacoes ? '<p class="agenda-cal__detalhe-linha"><strong>Anotações:</strong> ' + escapeHtml(e.anotacoes) + '</p>' : '');
@@ -6113,7 +6190,7 @@ Vale Transporte para Boituva</textarea>
   var novaEntrevistaCandidaturaSelect = document.getElementById('nova-entrevista-candidatura');
   var novaEntrevistaExtraErro = document.getElementById('nova-entrevista-extra-erro');
 
-  function abrirNovaEntrevistaExtra(dataPreenchida, horaPreenchida) {
+  function abrirNovaEntrevistaExtra(dataPreenchida, horaPreenchida, candidaturaPreSelecionada) {
     if (!podeEditarTela('agenda_entrevistas')) return;
     document.getElementById('nova-entrevista-data').value = dataPreenchida || '';
     document.getElementById('nova-entrevista-data').min = dataDeHojeISO();
@@ -6134,6 +6211,9 @@ Vale Transporte para Boituva</textarea>
               return '<option value="' + c.id + '">' + escapeHtml(c.candidato_nome || ('Candidato #' + c.candidato_id)) + '</option>';
             }).join('')
           : '<option value="">Nenhum candidato na etapa Entrevista</option>';
+        if (candidaturaPreSelecionada && emEntrevista.some(function (c) { return String(c.id) === String(candidaturaPreSelecionada); })) {
+          novaEntrevistaCandidaturaSelect.value = String(candidaturaPreSelecionada);
+        }
       })
       .catch(function () {
         novaEntrevistaCandidaturaSelect.innerHTML = '<option value="">Erro ao carregar candidatos</option>';
@@ -7033,6 +7113,7 @@ Vale Transporte para Boituva</textarea>
   // ---- Menu de contexto (botão direito) — opção "Histórico" ----
   var contextMenu = document.getElementById('banco-talentos-context-menu');
   var contextMenuItemObservacao = document.getElementById('context-menu-item-observacao');
+  var contextMenuItemNovaEntrevista = document.getElementById('context-menu-item-nova-entrevista');
   var contextMenuItemReanalisarAderencia = document.getElementById('context-menu-item-reanalisar-aderencia');
   var contextMenuItemReprovar = document.getElementById('context-menu-item-reprovar');
   var contextMenuCandidatoId = null;
@@ -7050,6 +7131,7 @@ Vale Transporte para Boituva</textarea>
     contextMenuCandidaturaId = null;
     var candidatoMenu = bancoTalentosCache.find(function (c) { return String(c.id) === String(contextMenuCandidatoId); });
     contextMenuItemObservacao.hidden = !podeEditarTela('pipeline') || !candidatoMenu || !(candidatoMenu.processos || []).length;
+    contextMenuItemNovaEntrevista.hidden = true;
     contextMenuItemReanalisarAderencia.hidden = true;
     contextMenuItemReprovar.hidden = true;
     abrirContextMenu(evt.clientX, evt.clientY);
@@ -7065,6 +7147,10 @@ Vale Transporte para Boituva</textarea>
     contextMenuItemObservacao.hidden = !podeEditar;
     contextMenuItemReanalisarAderencia.hidden = !podeEditar;
     var candidaturaMenu = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(contextMenuCandidaturaId); });
+    contextMenuItemNovaEntrevista.hidden = !candidaturaMenu
+      || candidaturaMenu.status !== 'entrevista'
+      || !candidaturaMenu.tem_entrevista_realizada
+      || !podeEditarTela('agenda_entrevistas');
     // Reprovado e Banco de talentos já são etapas terminais — reprovar de
     // novo seria um clique sem efeito (moverCandidaturaPipeline ignora
     // quando o status já é o mesmo).
@@ -7127,6 +7213,12 @@ Vale Transporte para Boituva</textarea>
       return;
     }
     abrirObservacaoHistorico(candidatoId, processos);
+  });
+
+  contextMenuItemNovaEntrevista.addEventListener('click', function () {
+    var candidaturaId = contextMenuCandidaturaId;
+    fecharContextMenu();
+    if (candidaturaId) abrirNovaEntrevistaExtra('', '', candidaturaId);
   });
 
   document.getElementById('context-menu-item-curriculo').addEventListener('click', function () {

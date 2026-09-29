@@ -1,6 +1,8 @@
 """Transições do Pipeline e etapa "Analisados IAAP" (item 2 do tópico de
 testes da PENDENCIAS_TECNICAS.md)."""
 
+from datetime import datetime, timedelta
+
 
 def _headers_admin(criar_recrutador, token_recrutador):
     admin = criar_recrutador()
@@ -12,6 +14,137 @@ def test_transicao_sequencial_valida(client, criar_vaga, criar_candidato, criar_
     headers = _headers_admin(criar_recrutador, token_recrutador)
 
     resposta = client.put(f"/api/candidaturas/{candidatura.id}", json={"status": "analisados"}, headers=headers)
+
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "analisados"
+
+
+def test_card_do_pipeline_recebe_data_da_ultima_atualizacao(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    from app.models import CandidaturaHistorico
+
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga())
+    primeira = datetime(2026, 9, 20, 10, 0)
+    ultima = primeira + timedelta(hours=5, minutes=30)
+    db_session.add_all([
+        CandidaturaHistorico(candidatura_id=candidatura.id, status="inscritos", alterado_em=primeira),
+        CandidaturaHistorico(candidatura_id=candidatura.id, status="inscritos", alterado_em=ultima, observacao="Contato atualizado."),
+    ])
+    db_session.commit()
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.get(f"/api/candidaturas?vaga_id={candidatura.vaga_id}", headers=headers)
+
+    assert resposta.status_code == 200
+    assert datetime.fromisoformat(resposta.json()[0]["ultima_atualizacao_em"]) == ultima
+
+
+def test_regressao_para_etapa_anterior_exige_justificativa_e_registra_historico(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="proposta")
+    recrutador = criar_recrutador(nome="Maria RH")
+    headers = token_recrutador(recrutador)
+
+    sem_justificativa = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados"},
+        headers=headers,
+    )
+    assert sem_justificativa.status_code == 400
+    assert "justificativa" in sem_justificativa.json()["detail"].lower()
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados", "justificativa_regressao": "Reavaliar os requisitos técnicos."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "analisados"
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    entrada = candidato_detalhado["processos"][0]["historico"][-1]
+    assert entrada["status"] == "analisados"
+    assert entrada["alterado_por"] == "Maria RH"
+    assert entrada["observacao"] == (
+        "Regressão de Proposta para Analisados. Justificativa: Reavaliar os requisitos técnicos."
+    )
+
+
+def test_regressao_para_entrevista_nao_exige_novo_agendamento(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="proposta")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "entrevista", "justificativa_regressao": "Agendar uma segunda conversa."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "entrevista"
+    assert client.get("/api/entrevistas", headers=headers).json() == []
+
+
+def test_regressao_nao_pode_ultrapassar_analisados(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="proposta")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados_iaap", "justificativa_regressao": "Tentativa inválida."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 400
+    assert "até Analisados" in resposta.json()["detail"]
+
+
+def test_reprovado_pode_retornar_somente_para_analisados_com_justificativa(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="reprovado")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    destino_invalido = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "entrevista", "justificativa_regressao": "Retomar o processo."},
+        headers=headers,
+    )
+    assert destino_invalido.status_code == 400
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados", "justificativa_regressao": "Reconsiderado após nova avaliação."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "analisados"
+    historico = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]["historico"]
+    assert historico[-1]["observacao"] == (
+        "Regressão de Reprovado para Analisados. Justificativa: Reconsiderado após nova avaliação."
+    )
+
+
+def test_banco_talentos_pode_retornar_para_analisados(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="banco_talentos")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados", "justificativa_regressao": "Candidato reconsiderado para a vaga."},
+        headers=headers,
+    )
 
     assert resposta.status_code == 200
     assert resposta.json()["status"] == "analisados"

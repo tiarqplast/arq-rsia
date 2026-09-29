@@ -344,6 +344,9 @@ class CandidatoAuthResponse(BaseModel):
 
 class CandidaturaUpdate(BaseModel):
     status: str
+    # Obrigatória quando a movimentação retorna a candidatura para uma etapa
+    # anterior do funil (o limite de retorno é "Analisados").
+    justificativa_regressao: Optional[str] = None
     # Obrigatório quando status="reprovado" (ver routers/candidaturas.py).
     motivo_reprovacao: Optional[str] = None
     # Opcional quando status="analisados" (ver routers/candidaturas.py).
@@ -370,6 +373,7 @@ class CandidaturaOut(BaseModel):
     vaga_id: int
     status: str
     criado_em: datetime
+    ultima_atualizacao_em: Optional[datetime] = None
     candidato_id: Optional[int] = None
     candidato_nome: Optional[str] = None
     candidato_email: Optional[str] = None
@@ -378,6 +382,9 @@ class CandidaturaOut(BaseModel):
     candidato_passagem_empresa: Optional[str] = None
     candidato_passagem_empresa_trecho: Optional[str] = None
     candidato_black_flag_desistente: bool = False
+    # Usado pelo Pipeline para oferecer uma nova entrevista somente depois
+    # que ao menos uma entrevista anterior foi concluída sem avanço de etapa.
+    tem_entrevista_realizada: bool = False
     analise_aderencia_veredito: Optional[str] = None
     analise_aderencia_pontuacao: Optional[int] = None
     analise_aderencia_desatualizada: bool = False
