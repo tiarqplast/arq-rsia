@@ -178,17 +178,25 @@ def test_agendar_entrevista_extra_fora_da_etapa_entrevista_e_bloqueado(client, c
 
 
 def test_marcar_realizada_sem_avancar_nao_muda_etapa(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
-    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
     headers = _headers_admin(criar_recrutador, token_recrutador)
     client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
     entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
 
-    resposta = client.put(f"/api/entrevistas/{entrevista_id}/status", json={"status": "realizada"}, headers=headers)
+    resposta = client.put(
+        f"/api/entrevistas/{entrevista_id}/status",
+        json={"status": "realizada", "anotacoes": "Boa conversa, precisa de uma segunda avaliação técnica."},
+        headers=headers,
+    )
 
     assert resposta.status_code == 200
     assert resposta.json()["status"] == "realizada"
     candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
     assert candidatura_atualizada[0]["status"] == "entrevista"
+    processo = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]
+    realizada = [h for h in processo["historico"] if h["status"] == "entrevista"][-1]
+    assert "Boa conversa, precisa de uma segunda avaliação técnica." in realizada["observacao"]
 
 
 def test_marcar_realizada_com_avancar_move_para_proposta(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
@@ -227,10 +235,52 @@ def test_anotacoes_da_entrevista_aparecem_no_historico_do_candidato(
     historico = candidato_detalhado["processos"][0]["historico"]
     # A anotação é sobre a entrevista, então fica junto da etapa "Entrevista"
     # no histórico — não da etapa "Proposta" para onde o candidato avançou.
-    entrada_entrevista = next(h for h in historico if h["status"] == "entrevista")
-    assert entrada_entrevista["observacao"] == "Boa comunicação, segue para proposta."
+    entrada_entrevista = [h for h in historico if h["status"] == "entrevista"][-1]
+    assert "Boa comunicação, segue para proposta." in entrada_entrevista["observacao"]
     entrada_proposta = next(h for h in historico if h["status"] == "proposta")
     assert entrada_proposta["observacao"] is None
+
+
+def test_duas_entrevistas_preservam_anotacoes_separadas_e_so_avancam_na_decisao_final(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    primeira_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    primeira = client.put(
+        f"/api/entrevistas/{primeira_id}/status",
+        json={"status": "realizada", "anotacoes": "Primeira entrevista com o RH."},
+        headers=headers,
+    )
+    assert primeira.status_code == 200
+    assert client.get(f"/api/candidaturas?vaga_id={candidatura.vaga_id}", headers=headers).json()[0]["status"] == "entrevista"
+
+    segunda = client.post(
+        "/api/entrevistas",
+        json={
+            "candidatura_id": candidatura.id,
+            "data_hora": data_futura_iso(dias=5),
+            "entrevistador": "Gestor Técnico",
+            "modalidade": "online",
+        },
+        headers=headers,
+    )
+    assert segunda.status_code == 201
+    conclusao = client.put(
+        f"/api/entrevistas/{segunda.json()['id']}/status",
+        json={"status": "realizada", "avancar_pipeline": True, "anotacoes": "Segunda entrevista com o gestor."},
+        headers=headers,
+    )
+    assert conclusao.status_code == 200
+    assert client.get(f"/api/candidaturas?vaga_id={candidatura.vaga_id}", headers=headers).json()[0]["status"] == "proposta"
+
+    historico = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]["historico"]
+    observacoes_entrevista = [h["observacao"] for h in historico if h["status"] == "entrevista" and h["observacao"]]
+    assert any("Primeira entrevista com o RH." in observacao for observacao in observacoes_entrevista)
+    assert any("Segunda entrevista com o gestor." in observacao for observacao in observacoes_entrevista)
 
 
 def test_cancelar_entrevista_reverte_para_analisados(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):

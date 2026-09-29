@@ -9,7 +9,7 @@ from ..auditoria import registrar_auditoria
 from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
 from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
 from ..security import exigir_permissao
-from .candidaturas import _validar_transicao_status, anexar_observacao_etapa, data_entrevista_em_dia_passado, registrar_historico
+from .candidaturas import _validar_transicao_status, data_entrevista_em_dia_passado, registrar_historico
 
 router = APIRouter(prefix="/api/entrevistas", tags=["entrevistas"])
 
@@ -73,7 +73,7 @@ def listar_entrevistas(
 def criar_entrevista(
     payload: EntrevistaCreate,
     db: Session = Depends(get_db),
-    _recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
+    recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
 ):
     """Entrevista adicional para uma candidatura que já está na etapa
     "entrevista" (ex.: 2ª fase técnica) — a primeira entrevista é criada
@@ -102,9 +102,16 @@ def criar_entrevista(
         local_ou_link=(payload.local_ou_link or "").strip() or None,
     )
     db.add(entrevista)
-    registrar_auditoria(db, "agendou entrevista", "entrevista", None, f"Agendou entrevista para a candidatura #{candidatura.id} em {payload.data_hora.strftime('%d/%m/%Y às %H:%M')}.", _recrutador.nome)
+    registrar_auditoria(db, "agendou entrevista", "entrevista", None, f"Agendou entrevista para a candidatura #{candidatura.id} em {payload.data_hora.strftime('%d/%m/%Y às %H:%M')}.", recrutador.nome)
     db.commit()
     db.refresh(entrevista)
+    registrar_historico(
+        db,
+        candidatura.id,
+        "entrevista",
+        alterado_por=recrutador.nome,
+        observacao="Entrevista adicional agendada para " + payload.data_hora.strftime("%d/%m/%Y às %H:%M") + ".",
+    )
 
     candidato = db.get(Candidato, candidatura.candidato_id)
     vaga = db.get(Vaga, candidatura.vaga_id)
@@ -191,24 +198,47 @@ def atualizar_status_entrevista(
     if payload.anotacoes is not None:
         entrevista.anotacoes = payload.anotacoes.strip()
 
-    if payload.status == "realizada" and payload.reprovar and candidatura.status == "entrevista":
-        # Resultado negativo da entrevista — reprova direto, sem passar pela
-        # etapa "Proposta" (mesmo motivo obrigatório usado no Pipeline).
-        _validar_transicao_status(candidatura.status, "reprovado")
-        candidatura.motivo_reprovacao = motivo_reprovacao
-        candidatura.status = "reprovado"
+    if payload.status == "realizada":
+        status_destino = None
+        if payload.reprovar and candidatura.status == "entrevista":
+            # Resultado negativo da entrevista — reprova direto, sem passar
+            # pela etapa "Proposta" (mesmo motivo obrigatório do Pipeline).
+            _validar_transicao_status(candidatura.status, "reprovado")
+            candidatura.motivo_reprovacao = motivo_reprovacao
+            candidatura.status = "reprovado"
+            status_destino = "reprovado"
+        elif payload.avancar_pipeline and candidatura.status == "entrevista":
+            # Avanço explícito; quando False, a candidatura permanece em
+            # Entrevista e aceita um novo agendamento para a próxima fase.
+            _validar_transicao_status(candidatura.status, "proposta")
+            candidatura.status = "proposta"
+            status_destino = "proposta"
+
         db.commit()
-        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome, observacao=motivo_reprovacao)
-    elif payload.status == "realizada" and payload.avancar_pipeline and candidatura.status == "entrevista":
-        # Mesma validação de sequência usada no Pipeline (entrevista→proposta
-        # já é o próximo passo válido) — mantém as duas telas consistentes.
-        _validar_transicao_status(candidatura.status, "proposta")
-        candidatura.status = "proposta"
-        db.commit()
-        registrar_historico(db, candidatura.id, candidatura.status, alterado_por=recrutador.nome)
-        # As anotações são sobre a entrevista, não sobre a proposta — ficam
-        # junto da etapa "Entrevista" no histórico, não da nova etapa.
-        anexar_observacao_etapa(db, candidatura.id, "entrevista", entrevista.anotacoes)
+        descricao_realizada = (
+            "Entrevista realizada em "
+            + entrevista.data_hora.strftime("%d/%m/%Y às %H:%M")
+            + " com "
+            + entrevista.entrevistador
+            + "."
+        )
+        if entrevista.anotacoes:
+            descricao_realizada += "\n" + entrevista.anotacoes
+        registrar_historico(
+            db,
+            candidatura.id,
+            "entrevista",
+            alterado_por=recrutador.nome,
+            observacao=descricao_realizada,
+        )
+        if status_destino:
+            registrar_historico(
+                db,
+                candidatura.id,
+                status_destino,
+                alterado_por=recrutador.nome,
+                observacao=motivo_reprovacao if status_destino == "reprovado" else None,
+            )
     elif payload.status in {"cancelada", "nao_compareceu"} and candidatura.status == "entrevista":
         # Devolve para "Analisados" só quando o candidato ainda está na etapa
         # Entrevista — se ele já foi movido por outro caminho, não mexe.

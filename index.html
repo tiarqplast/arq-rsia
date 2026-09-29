@@ -5301,9 +5301,13 @@ Vale Transporte para Boituva</textarea>
     })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao atualizar a entrevista'); });
+        return res.json();
+      })
+      .then(function () {
         carregarAgendaEntrevistas();
         carregarPipelineVagas().catch(function () {});
         carregarBancoTalentos();
+        if (opcoes.mensagemSucesso) mostrarVagaToast(opcoes.mensagemSucesso);
       })
       .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
   }
@@ -5375,13 +5379,27 @@ Vale Transporte para Boituva</textarea>
       resultadoWrap.hidden = false;
       campoAnotacoes.focus();
       acoesEl.innerHTML =
-        '<button type="button" class="btn btn--success" id="btn-detalhe-aprovar">Aprovar</button>' +
+        '<button type="button" class="btn btn--ghost" id="btn-detalhe-manter-entrevista">Manter em Entrevista</button>' +
+        '<button type="button" class="btn btn--success" id="btn-detalhe-aprovar">Enviar para Proposta</button>' +
         '<button type="button" class="btn btn--danger" id="btn-detalhe-reprovar">Reprovar</button>';
 
+      document.getElementById('btn-detalhe-manter-entrevista').addEventListener('click', function () {
+        var anotacoes = campoAnotacoes.value.trim();
+        entrevistaDetalheDialog.close();
+        atualizarStatusEntrevista(e.id, 'realizada', {
+          avancarPipeline: false,
+          anotacoes: anotacoes,
+          mensagemSucesso: 'Entrevista registrada. O candidato permanece em Entrevista e pode receber um novo agendamento.'
+        });
+      });
       document.getElementById('btn-detalhe-aprovar').addEventListener('click', function () {
         var anotacoes = campoAnotacoes.value.trim();
         entrevistaDetalheDialog.close();
-        atualizarStatusEntrevista(e.id, 'realizada', { avancarPipeline: true, anotacoes: anotacoes });
+        atualizarStatusEntrevista(e.id, 'realizada', {
+          avancarPipeline: true,
+          anotacoes: anotacoes,
+          mensagemSucesso: 'Entrevista registrada e candidato enviado para Proposta.'
+        });
       });
       document.getElementById('btn-detalhe-reprovar').addEventListener('click', function () {
         var anotacoes = campoAnotacoes.value.trim();
