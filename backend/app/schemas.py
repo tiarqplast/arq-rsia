@@ -287,6 +287,10 @@ class CandidaturaHistoricoOut(BaseModel):
         from_attributes = True
 
 
+class CandidaturaObservacaoCreate(BaseModel):
+    observacao: str = Field(min_length=1, max_length=2000)
+
+
 class ProcessoSeletivoOut(BaseModel):
     candidatura_id: int
     vaga_id: int

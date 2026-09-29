@@ -408,7 +408,7 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Auth recrutador | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/trocar-senha` |
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
-| Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
+| Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
 | Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
 | Configurações (admin) | `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
@@ -508,6 +508,12 @@ tela "Histórico", por candidatura) junto com quem alterou e, quando houver,
 a observação feita naquele momento (motivo da reprovação, anotações da
 entrevista, observação da análise, ou o motivo de um não comparecimento) —
 lido como uma linha do tempo completa do processo seletivo.
+Em qualquer etapa, inclusive Reprovado e Banco de Talentos, um perfil com
+permissão para editar o Pipeline pode usar **Adicionar observação** no menu do
+botão direito, junto de Histórico e Visualizar currículo. Quando o candidato
+tem mais de um processo, o diálogo permite escolher a vaga. Cada anotação cria
+uma entrada cronológica igual a uma mudança de status, com data, hora, etapa e
+responsável, sem movimentar o candidato e sem substituir observações anteriores.
 
 Ao mover um candidato para "Aprovado", o sistema consome uma posição
 disponível da vaga (`quantidade_preenchida += 1`). Ao zerar a disponibilidade,
@@ -576,7 +582,8 @@ participaram de mais de um processo seletivo. A tabela tem rolagem lateral
 (colunas priorizadas com as informações mais relevantes primeiro); o
 currículo não tem mais coluna própria — é visualizado e impresso, sempre com
 autenticação, pelo menu de contexto (botão direito sobre o candidato) ou
-pelo modal de detalhe.
+pelo modal de detalhe. A primeira opção desse menu é **Detalhes**, que abre o
+mesmo cadastro completo exibido pelo duplo clique no card ou na linha.
 
 Cada coluna da tabela tem um filtro no modelo do AutoFiltro do Excel (botão
 ▾ no cabeçalho): classificar (texto de A a Z, números do menor para o maior,

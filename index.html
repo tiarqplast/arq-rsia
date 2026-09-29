@@ -1804,13 +1804,33 @@ Vale Transporte para Boituva</textarea>
 
       <dialog class="vf-dialog" id="candidato-historico-dialog" aria-labelledby="candidatoHistoricoTitle">
         <div class="vf-modal-header">
-          <div><h2 class="vf-modal-label" id="candidatoHistoricoTitle">Histórico</h2><p class="vf-modal-subtitle">Mudanças de etapa registradas para este candidato.</p></div>
+          <div><h2 class="vf-modal-label" id="candidatoHistoricoTitle">Histórico</h2><p class="vf-modal-subtitle">Mudanças de etapa e observações registradas para este candidato.</p></div>
           <button class="vf-icon-button" type="button" id="btn-fechar-candidato-historico" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div class="vf-preview-content">
           <div id="candidato-historico-lista"></div>
         </div>
         <div class="vf-modal-footer"><button class="btn btn--ghost" type="button" id="btn-fechar-candidato-historico-2">Fechar</button></div>
+      </dialog>
+
+      <dialog class="vf-dialog vf-compact-modal" id="observacao-historico-dialog" aria-labelledby="observacaoHistoricoTitle">
+        <div class="vf-compact-content">
+          <h2 id="observacaoHistoricoTitle">Adicionar observação</h2>
+          <p id="observacao-historico-contexto"></p>
+          <div class="field" id="observacao-historico-processo-field" hidden>
+            <label for="observacao-historico-processo">Processo seletivo *</label>
+            <select id="observacao-historico-processo"></select>
+          </div>
+          <div class="field">
+            <label for="observacao-historico-texto">Observação *</label>
+            <textarea id="observacao-historico-texto" maxlength="2000" rows="4" placeholder="Registre uma informação relevante sobre o candidato nesta etapa."></textarea>
+          </div>
+          <p class="vf-field-error" id="observacao-historico-erro" hidden>Informe a observação.</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-observacao-historico">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-salvar-observacao-historico">Salvar observação</button>
+        </div>
       </dialog>
 
       <dialog class="vf-dialog vf-compact-modal" id="confirmar-sugestoes-dialog" aria-labelledby="confirmarSugestoesTitle">
@@ -1846,9 +1866,17 @@ Vale Transporte para Boituva</textarea>
       <div class="excel-filtro" id="excel-filtro" role="dialog" aria-label="Filtro da coluna"></div>
 
       <div class="context-menu" id="banco-talentos-context-menu">
+        <button type="button" class="context-menu__item" id="context-menu-item-detalhes">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-info"/></svg>
+          Detalhes
+        </button>
         <button type="button" class="context-menu__item" id="context-menu-item-historico">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-clock"/></svg>
           Histórico
+        </button>
+        <button type="button" class="context-menu__item" id="context-menu-item-observacao" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg>
+          Adicionar observação
         </button>
         <button type="button" class="context-menu__item" id="context-menu-item-curriculo">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg>
@@ -6986,6 +7014,7 @@ Vale Transporte para Boituva</textarea>
 
   // ---- Menu de contexto (botão direito) — opção "Histórico" ----
   var contextMenu = document.getElementById('banco-talentos-context-menu');
+  var contextMenuItemObservacao = document.getElementById('context-menu-item-observacao');
   var contextMenuItemReanalisarAderencia = document.getElementById('context-menu-item-reanalisar-aderencia');
   var contextMenuItemReprovar = document.getElementById('context-menu-item-reprovar');
   var contextMenuCandidatoId = null;
@@ -7001,6 +7030,8 @@ Vale Transporte para Boituva</textarea>
     evt.preventDefault();
     contextMenuCandidatoId = tr.getAttribute('data-candidato-id');
     contextMenuCandidaturaId = null;
+    var candidatoMenu = bancoTalentosCache.find(function (c) { return String(c.id) === String(contextMenuCandidatoId); });
+    contextMenuItemObservacao.hidden = !podeEditarTela('pipeline') || !candidatoMenu || !(candidatoMenu.processos || []).length;
     contextMenuItemReanalisarAderencia.hidden = true;
     contextMenuItemReprovar.hidden = true;
     abrirContextMenu(evt.clientX, evt.clientY);
@@ -7013,6 +7044,7 @@ Vale Transporte para Boituva</textarea>
     contextMenuCandidatoId = card.getAttribute('data-candidato-id');
     contextMenuCandidaturaId = card.getAttribute('data-candidatura-id');
     var podeEditar = podeEditarTela('pipeline');
+    contextMenuItemObservacao.hidden = !podeEditar;
     contextMenuItemReanalisarAderencia.hidden = !podeEditar;
     var candidaturaMenu = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(contextMenuCandidaturaId); });
     // Reprovado e Banco de talentos já são etapas terminais — reprovar de
@@ -7042,10 +7074,41 @@ Vale Transporte para Boituva</textarea>
   window.addEventListener('scroll', fecharContextMenu, true);
   window.addEventListener('resize', fecharContextMenu);
 
+  document.getElementById('context-menu-item-detalhes').addEventListener('click', function () {
+    var id = contextMenuCandidatoId;
+    fecharContextMenu();
+    if (id) abrirCandidatoDetalhePorId(id);
+  });
+
   document.getElementById('context-menu-item-historico').addEventListener('click', function () {
     var id = contextMenuCandidatoId;
     fecharContextMenu();
     if (id) abrirHistoricoCandidatoPorId(id);
+  });
+
+  contextMenuItemObservacao.addEventListener('click', function () {
+    var candidatoId = contextMenuCandidatoId;
+    var candidaturaId = contextMenuCandidaturaId;
+    var candidato = bancoTalentosCache.find(function (c) { return String(c.id) === String(candidatoId); });
+    var processos = candidato ? (candidato.processos || []) : [];
+    fecharContextMenu();
+    if (!candidatoId) return;
+
+    if (candidaturaId) {
+      var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
+      if (!candidatura) return;
+      abrirObservacaoHistorico(candidatoId, [{
+        candidatura_id: candidatura.id,
+        vaga_titulo: tituloVagaSelecionadaNoPipeline(),
+        status_atual: candidatura.status
+      }]);
+      return;
+    }
+    if (!processos.length) {
+      mostrarVagaToast('Este candidato ainda não possui processo seletivo para receber uma observação.', 'error');
+      return;
+    }
+    abrirObservacaoHistorico(candidatoId, processos);
   });
 
   document.getElementById('context-menu-item-curriculo').addEventListener('click', function () {
@@ -7133,11 +7196,80 @@ Vale Transporte para Boituva</textarea>
             '</div>';
         }).join('')
       : '<p style="color:var(--ink-500);">Nenhuma candidatura registrada.</p>';
-    document.getElementById('candidato-historico-dialog').showModal();
+    var historicoDialog = document.getElementById('candidato-historico-dialog');
+    if (!historicoDialog.open) historicoDialog.showModal();
   }
 
   document.getElementById('btn-fechar-candidato-historico').addEventListener('click', function () { document.getElementById('candidato-historico-dialog').close(); });
   document.getElementById('btn-fechar-candidato-historico-2').addEventListener('click', function () { document.getElementById('candidato-historico-dialog').close(); });
+
+  var observacaoHistoricoDialog = document.getElementById('observacao-historico-dialog');
+  var observacaoHistoricoTexto = document.getElementById('observacao-historico-texto');
+  var observacaoHistoricoErro = document.getElementById('observacao-historico-erro');
+  var observacaoHistoricoProcessoField = document.getElementById('observacao-historico-processo-field');
+  var observacaoHistoricoProcesso = document.getElementById('observacao-historico-processo');
+  var observacaoHistoricoContexto = null;
+
+  function atualizarContextoObservacaoHistorico() {
+    if (!observacaoHistoricoContexto) return;
+    var candidaturaId = observacaoHistoricoProcesso.value;
+    var processo = observacaoHistoricoContexto.processos.find(function (p) { return String(p.candidatura_id) === String(candidaturaId); });
+    if (!processo) return;
+    observacaoHistoricoContexto.candidaturaId = processo.candidatura_id;
+    var etapaLabel = PIPELINE_ETAPAS_LABEL[processo.status_atual] || processo.status_atual;
+    document.getElementById('observacao-historico-contexto').textContent = 'Etapa atual: ' + etapaLabel + '. A anotação será acrescentada ao histórico sem mover o candidato.';
+  }
+
+  function abrirObservacaoHistorico(candidatoId, processos) {
+    observacaoHistoricoContexto = { candidatoId: candidatoId, candidaturaId: null, processos: processos };
+    observacaoHistoricoTexto.value = '';
+    observacaoHistoricoErro.hidden = true;
+    observacaoHistoricoProcesso.innerHTML = processos.map(function (p) {
+      var etapaLabel = PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual;
+      return '<option value="' + p.candidatura_id + '">' + escapeHtml((p.vaga_titulo || 'Processo seletivo') + ' · ' + etapaLabel) + '</option>';
+    }).join('');
+    observacaoHistoricoProcesso.value = String(processos[processos.length - 1].candidatura_id);
+    observacaoHistoricoProcessoField.hidden = processos.length < 2;
+    atualizarContextoObservacaoHistorico();
+    observacaoHistoricoDialog.showModal();
+    observacaoHistoricoTexto.focus();
+  }
+
+  observacaoHistoricoProcesso.addEventListener('change', atualizarContextoObservacaoHistorico);
+
+  document.getElementById('btn-cancelar-observacao-historico').addEventListener('click', function () {
+    observacaoHistoricoDialog.close();
+    observacaoHistoricoContexto = null;
+  });
+
+  document.getElementById('btn-salvar-observacao-historico').addEventListener('click', function () {
+    var observacao = observacaoHistoricoTexto.value.trim();
+    if (!observacao) {
+      observacaoHistoricoErro.hidden = false;
+      observacaoHistoricoTexto.focus();
+      return;
+    }
+    var contexto = observacaoHistoricoContexto;
+    if (!contexto) return;
+    var botao = this;
+    botao.disabled = true;
+    apiFetch('/candidaturas/' + contexto.candidaturaId + '/observacoes', {
+      method: 'POST',
+      body: JSON.stringify({ observacao: observacao })
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível salvar a observação.'); });
+        observacaoHistoricoDialog.close();
+        observacaoHistoricoContexto = null;
+        mostrarVagaToast('Observação adicionada ao histórico.');
+        abrirHistoricoCandidatoPorId(contexto.candidatoId);
+      })
+      .catch(function (err) {
+        observacaoHistoricoErro.textContent = err.message;
+        observacaoHistoricoErro.hidden = false;
+      })
+      .finally(function () { botao.disabled = false; });
+  });
 
   function abrirCandidatoDetalhePorId(candidatoId) {
     if (!candidatoId) return;
