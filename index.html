@@ -1778,6 +1778,10 @@ Vale Transporte para Boituva</textarea>
           <svg width="15" height="15" aria-hidden="true"><use href="#i-eye"/></svg>
           Visualizar currículo
         </button>
+        <button type="button" class="context-menu__item" id="context-menu-item-whatsapp-curriculo" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-whatsapp"/></svg>
+          Enviar currículo pelo WhatsApp
+        </button>
         <button type="button" class="context-menu__item" id="context-menu-item-reanalisar-aderencia" hidden>
           <svg width="15" height="15" aria-hidden="true"><use href="#i-refresh"/></svg>
           Reanalisar aderência (IAAP)
@@ -1787,6 +1791,19 @@ Vale Transporte para Boituva</textarea>
           Reprovar candidato
         </button>
       </div>
+
+      <dialog class="vf-dialog vf-compact-modal" id="whatsapp-curriculo-dialog" aria-labelledby="whatsappCurriculoTitle">
+        <div class="vf-compact-content">
+          <h2 id="whatsappCurriculoTitle">Enviar currículo pelo WhatsApp</h2>
+          <p>O contato será escolhido no WhatsApp. A mensagem abaixo acompanhará o currículo.</p>
+          <div class="processo-card__historico-obs" id="whatsapp-curriculo-mensagem"></div>
+          <p class="vf-field-hint" id="whatsapp-curriculo-status">Preparando o arquivo protegido…</p>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-whatsapp-curriculo">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-whatsapp-curriculo" disabled>Preparando…</button>
+        </div>
+      </dialog>
 
       <div class="context-menu" id="divulgar-menu">
         <button type="button" class="context-menu__item" id="divulgar-menu-whatsapp">
@@ -6470,6 +6487,7 @@ Vale Transporte para Boituva</textarea>
   var contextMenu = document.getElementById('banco-talentos-context-menu');
   var contextMenuItemObservacao = document.getElementById('context-menu-item-observacao');
   var contextMenuItemNovaEntrevista = document.getElementById('context-menu-item-nova-entrevista');
+  var contextMenuItemWhatsappCurriculo = document.getElementById('context-menu-item-whatsapp-curriculo');
   var contextMenuItemReanalisarAderencia = document.getElementById('context-menu-item-reanalisar-aderencia');
   var contextMenuItemReprovar = document.getElementById('context-menu-item-reprovar');
   var contextMenuCandidatoId = null;
@@ -6488,6 +6506,7 @@ Vale Transporte para Boituva</textarea>
     var candidatoMenu = bancoTalentosCache.find(function (c) { return String(c.id) === String(contextMenuCandidatoId); });
     contextMenuItemObservacao.hidden = !podeEditarTela('pipeline') || !candidatoMenu || !(candidatoMenu.processos || []).length;
     contextMenuItemNovaEntrevista.hidden = true;
+    contextMenuItemWhatsappCurriculo.hidden = true;
     contextMenuItemReanalisarAderencia.hidden = true;
     contextMenuItemReprovar.hidden = true;
     abrirContextMenu(evt.clientX, evt.clientY);
@@ -6503,6 +6522,7 @@ Vale Transporte para Boituva</textarea>
     contextMenuItemObservacao.hidden = !podeEditar;
     contextMenuItemReanalisarAderencia.hidden = !podeEditar;
     var candidaturaMenu = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(contextMenuCandidaturaId); });
+    contextMenuItemWhatsappCurriculo.hidden = !podeEditar || !candidaturaMenu || !candidaturaMenu.tem_curriculo;
     contextMenuItemNovaEntrevista.hidden = !candidaturaMenu
       || candidaturaMenu.status !== 'entrevista'
       || !candidaturaMenu.tem_entrevista_realizada
@@ -6575,6 +6595,107 @@ Vale Transporte para Boituva</textarea>
     var candidaturaId = contextMenuCandidaturaId;
     fecharContextMenu();
     if (candidaturaId) abrirNovaEntrevistaExtra('', '', candidaturaId);
+  });
+
+  var whatsappCurriculoDialog = document.getElementById('whatsapp-curriculo-dialog');
+  var whatsappCurriculoStatus = document.getElementById('whatsapp-curriculo-status');
+  var btnConfirmarWhatsappCurriculo = document.getElementById('btn-confirmar-whatsapp-curriculo');
+  var whatsappCurriculoAtual = null;
+  var whatsappCurriculoCarregamento = 0;
+
+  function tipoArquivoCurriculo(nomeArquivo, tipoOriginal) {
+    var extensao = (nomeArquivo || '').split('.').pop().toLowerCase();
+    if (extensao === 'pdf') return 'application/pdf';
+    if (extensao === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (extensao === 'doc') return 'application/msword';
+    return tipoOriginal || 'application/octet-stream';
+  }
+
+  function abrirWhatsappCurriculo(candidatura) {
+    var carregamento = ++whatsappCurriculoCarregamento;
+    var nome = candidatura.candidato_nome || ('Candidato #' + candidatura.candidato_id);
+    var vaga = tituloVagaSelecionadaNoPipeline();
+    var mensagem = 'Segue o currículo de ' + nome + ', inscrito(a) para o cargo de *' + vaga + '*.';
+    whatsappCurriculoAtual = null;
+    document.getElementById('whatsapp-curriculo-mensagem').textContent = mensagem;
+    whatsappCurriculoStatus.textContent = 'Preparando o arquivo protegido…';
+    btnConfirmarWhatsappCurriculo.disabled = true;
+    btnConfirmarWhatsappCurriculo.textContent = 'Preparando…';
+    whatsappCurriculoDialog.showModal();
+
+    apiFetch('/candidatos/' + candidatura.candidato_id + '/curriculo-compartilhar')
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (dados) {
+          throw new Error(dados.detail || 'Não foi possível carregar o currículo.');
+        });
+        return res.blob();
+      })
+      .then(function (blob) {
+        if (carregamento !== whatsappCurriculoCarregamento) return;
+        var nomeArquivo = candidatura.curriculo_nome_original || ('Curriculo - ' + nome + '.pdf');
+        whatsappCurriculoAtual = {
+          blob: new Blob([blob], { type: tipoArquivoCurriculo(nomeArquivo, blob.type) }),
+          nomeArquivo: nomeArquivo,
+          mensagem: mensagem,
+          nomeCandidato: nome
+        };
+        whatsappCurriculoStatus.textContent = 'Arquivo pronto. No celular, selecione o WhatsApp; no computador, o arquivo será baixado para ser anexado no WhatsApp Web.';
+        btnConfirmarWhatsappCurriculo.disabled = false;
+        btnConfirmarWhatsappCurriculo.textContent = 'Enviar pelo WhatsApp';
+      })
+      .catch(function (err) {
+        if (carregamento !== whatsappCurriculoCarregamento) return;
+        whatsappCurriculoStatus.textContent = err.message;
+        mostrarVagaToast(err.message, 'error');
+      });
+  }
+
+  contextMenuItemWhatsappCurriculo.addEventListener('click', function () {
+    var candidaturaId = contextMenuCandidaturaId;
+    var candidatura = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(candidaturaId); });
+    fecharContextMenu();
+    if (candidatura) abrirWhatsappCurriculo(candidatura);
+  });
+
+  document.getElementById('btn-cancelar-whatsapp-curriculo').addEventListener('click', function () {
+    whatsappCurriculoCarregamento += 1;
+    whatsappCurriculoAtual = null;
+    whatsappCurriculoDialog.close();
+  });
+
+  btnConfirmarWhatsappCurriculo.addEventListener('click', function () {
+    if (!whatsappCurriculoAtual) return;
+    var dados = whatsappCurriculoAtual;
+    var arquivo = typeof File === 'function'
+      ? new File([dados.blob], dados.nomeArquivo, { type: dados.blob.type })
+      : null;
+    if (arquivo && navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      whatsappCurriculoDialog.close();
+      navigator.share({
+        title: 'Currículo de ' + dados.nomeCandidato,
+        text: dados.mensagem,
+        files: [arquivo]
+      }).then(function () {
+        mostrarVagaToast('Currículo encaminhado para compartilhamento.');
+      }).catch(function (err) {
+        if (err && err.name !== 'AbortError') mostrarVagaToast('Não foi possível compartilhar o currículo.', 'error');
+      });
+      return;
+    }
+
+    var abaWhatsapp = window.open('https://wa.me/?text=' + encodeURIComponent(dados.mensagem), '_blank');
+    var url = URL.createObjectURL(dados.blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = dados.nomeArquivo;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60 * 1000);
+    whatsappCurriculoDialog.close();
+    mostrarVagaToast(abaWhatsapp
+      ? 'WhatsApp aberto e currículo baixado. Anexe o arquivo à conversa.'
+      : 'Currículo baixado. Permita pop-ups para abrir o WhatsApp Web.', abaWhatsapp ? 'success' : 'error');
   });
 
   document.getElementById('context-menu-item-curriculo').addEventListener('click', function () {

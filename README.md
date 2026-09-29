@@ -451,6 +451,15 @@ histórico.
 Ao lado do seletor de vaga, o Pipeline possui uma busca instantânea por nome
 do candidato. O filtro ignora acentos e diferenças entre letras maiúsculas e
 minúsculas e atualiza as colunas e os indicadores sem alterar os dados.
+No menu de botão direito de um card com currículo, usuários com permissão de
+edição no Pipeline podem escolher **Enviar currículo pelo WhatsApp**. O modal
+prepara o arquivo protegido e uma mensagem com nome do candidato e cargo da
+vaga destacado em negrito no WhatsApp. Dispositivos compatíveis usam o compartilhamento nativo com o arquivo;
+no desktop, o sistema baixa o currículo e abre o WhatsApp Web com o texto
+pronto, pois links `wa.me` não permitem anexar arquivos automaticamente.
+A automação do anexo pelo número corporativo via API oficial do WhatsApp
+Business está registrada como melhoria futura em `PENDENCIAS_TECNICAS.md` e
+não faz parte da implementação atual.
 
 "Analisados IAAP" é preenchida automaticamente ao rodar a análise de
 aderência de currículo com IA a partir de "Inscritos" (ver abaixo) — também

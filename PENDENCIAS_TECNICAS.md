@@ -43,6 +43,28 @@ implantação da primeira camada de permissões por perfil.
 > documentados, mas não serão desenvolvidos nesta etapa. Retomar somente com
 > nova priorização explícita.
 
+### Integração futura com WhatsApp Business — registrada em 29/09/2026
+
+**Pendente por decisão de produto:** integrar o envio de currículos à API
+oficial do WhatsApp Business já disponível na empresa, permitindo que o PDF
+seja enviado automaticamente pelo número corporativo junto da mensagem com o
+nome do candidato e o cargo da vaga.
+
+Até essa integração ser priorizada, permanece o fluxo atual: em dispositivos
+compatíveis, o compartilhamento nativo entrega o arquivo ao WhatsApp; no
+desktop, o sistema baixa o currículo e abre o WhatsApp Web com o texto pronto,
+cabendo ao recrutador anexar o arquivo manualmente.
+
+Ao retomar esta pendência, definir e implementar:
+
+1. credenciais e número corporativo por ambiente, mantidos fora do código;
+2. campo para selecionar ou informar o destinatário;
+3. upload protegido do documento e envio pela API oficial;
+4. autorização por perfil e registro do envio na Auditoria;
+5. tratamento de consentimento, privacidade/LGPD, falhas e reenvio;
+6. testes completos em desenvolvimento antes de solicitar autorização para
+   produção.
+
 ### Problemas identificados na revisão de 2026-09-20
 
 #### ~~0. Pipeline não carrega candidatos — crítica~~ (concluído)

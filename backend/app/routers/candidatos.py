@@ -1003,3 +1003,29 @@ def baixar_curriculo(
         filename=candidato.curriculo_nome_original or "curriculo",
         media_type="application/octet-stream",
     )
+
+
+@router.get("/{candidato_id}/curriculo-compartilhar")
+def baixar_curriculo_para_compartilhar(
+    candidato_id: int,
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
+):
+    """Entrega o arquivo somente a quem pode editar o Pipeline.
+
+    A rota separada evita ampliar a permissão do download usado pelo Banco de
+    Talentos e atende ao compartilhamento externo iniciado no card.
+    """
+    candidato = db.get(Candidato, candidato_id)
+    if not candidato or not candidato.curriculo_arquivo:
+        raise HTTPException(status_code=404, detail="Este candidato não anexou currículo")
+
+    caminho = os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo)
+    if not os.path.exists(caminho):
+        raise HTTPException(status_code=404, detail="Arquivo do currículo não encontrado")
+
+    return FileResponse(
+        caminho,
+        filename=candidato.curriculo_nome_original or "curriculo",
+        media_type="application/octet-stream",
+    )

@@ -180,6 +180,8 @@ def _com_candidato(candidatura: Candidatura, candidato: Candidato) -> Candidatur
         candidato_nome=candidato.nome,
         candidato_email=candidato.email,
         candidato_telefone=candidato.telefone,
+        tem_curriculo=bool(candidato.curriculo_arquivo),
+        curriculo_nome_original=candidato.curriculo_nome_original,
         candidato_passagem_empresa=candidato.passagem_empresa,
         candidato_passagem_empresa_trecho=candidato.passagem_empresa_trecho,
         candidato_black_flag_desistente=bool(candidato.black_flag_desistente),
