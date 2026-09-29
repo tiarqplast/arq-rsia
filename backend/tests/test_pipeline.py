@@ -17,6 +17,60 @@ def test_transicao_sequencial_valida(client, criar_vaga, criar_candidato, criar_
     assert resposta.json()["status"] == "analisados"
 
 
+def test_observacoes_avulsas_multiplas_na_etapa_atual(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="banco_talentos")
+    recrutador = criar_recrutador(nome="Maria RH")
+    headers = token_recrutador(recrutador)
+
+    primeira = client.post(
+        f"/api/candidaturas/{candidatura.id}/observacoes",
+        json={"observacao": "Entrar em contato novamente em janeiro."},
+        headers=headers,
+    )
+    segunda = client.post(
+        f"/api/candidaturas/{candidatura.id}/observacoes",
+        json={"observacao": "Confirmou disponibilidade para o turno da tarde."},
+        headers=headers,
+    )
+
+    assert primeira.status_code == 201
+    assert segunda.status_code == 201
+    assert primeira.json()["status"] == "banco_talentos"
+    assert primeira.json()["alterado_por"] == "Maria RH"
+    candidato_detalhado = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    historico = candidato_detalhado["processos"][0]["historico"]
+    assert [h["observacao"] for h in historico] == [
+        "Entrar em contato novamente em janeiro.",
+        "Confirmou disponibilidade para o turno da tarde.",
+    ]
+    assert all(h["status"] == "banco_talentos" for h in historico)
+
+
+def test_observacao_avulsa_exige_texto_e_permissao_de_edicao(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, criar_perfil_acesso, token_recrutador
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    admin_headers = _headers_admin(criar_recrutador, token_recrutador)
+    vazia = client.post(
+        f"/api/candidaturas/{candidatura.id}/observacoes",
+        json={"observacao": "   "},
+        headers=admin_headers,
+    )
+    assert vazia.status_code == 400
+
+    criar_perfil_acesso("pipeline_so_ver", pipeline="visualizar")
+    somente_leitura = criar_recrutador(email="pipeline.ver@teste.com", perfil="pipeline_so_ver")
+    bloqueada = client.post(
+        f"/api/candidaturas/{candidatura.id}/observacoes",
+        json={"observacao": "Não deve ser salva."},
+        headers=token_recrutador(somente_leitura),
+    )
+    assert bloqueada.status_code == 403
+
+
 def test_entrevista_para_proposta_bloqueado_fora_da_agenda(
     client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador
 ):

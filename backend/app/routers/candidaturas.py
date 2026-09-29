@@ -27,7 +27,7 @@ from ..models import (
     SugestaoVagaIAAP,
     Vaga,
 )
-from ..schemas import CandidaturaOut, CandidaturaUpdate
+from ..schemas import CandidaturaHistoricoOut, CandidaturaObservacaoCreate, CandidaturaOut, CandidaturaUpdate
 from ..security import exigir_permissao
 from .vagas import STATUS_PUBLICO_PADRAO
 
@@ -395,6 +395,45 @@ def atualizar_status_candidatura(
         db.commit()
     candidato = db.get(Candidato, candidatura.candidato_id)
     return _com_candidato(candidatura, candidato)
+
+
+@router.post("/{candidatura_id}/observacoes", response_model=CandidaturaHistoricoOut, status_code=201)
+def adicionar_observacao_historico(
+    candidatura_id: int,
+    payload: CandidaturaObservacaoCreate,
+    db: Session = Depends(get_db),
+    recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
+):
+    """Inclui uma anotação avulsa na etapa atual sem movimentar o candidato.
+
+    Cada chamada cria uma entrada própria, preservando data/hora e responsável;
+    assim a mesma candidatura pode receber quantas observações forem necessárias.
+    """
+    candidatura = db.get(Candidatura, candidatura_id)
+    if not candidatura:
+        raise HTTPException(status_code=404, detail="Candidatura não encontrada")
+    observacao = payload.observacao.strip()
+    if not observacao:
+        raise HTTPException(status_code=400, detail="Informe a observação.")
+
+    entrada = CandidaturaHistorico(
+        candidatura_id=candidatura.id,
+        status=candidatura.status,
+        alterado_por=recrutador.nome,
+        observacao=observacao,
+    )
+    db.add(entrada)
+    registrar_auditoria(
+        db,
+        "adicionou observação",
+        "candidatura",
+        candidatura.id,
+        f"Adicionou uma observação ao histórico na etapa {candidatura.status.replace('_', ' ')}.",
+        recrutador.nome,
+    )
+    db.commit()
+    db.refresh(entrada)
+    return CandidaturaHistoricoOut.model_validate(entrada)
 
 
 def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
