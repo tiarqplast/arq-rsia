@@ -272,6 +272,9 @@ def data_futura_iso():
     agendar no passado em routers/candidaturas.py e routers/entrevistas.py)."""
 
     def _gerar(dias: int = 7) -> str:
-        return (datetime.utcnow() + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%S")
+        # As datas vindas do navegador representam o horário local de
+        # Boituva (UTC-3), não UTC. Usar UTC aqui tornava o teste de "ontem"
+        # instável entre 21h e meia-noite no servidor.
+        return (datetime.utcnow() - timedelta(hours=3) + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%S")
 
     return _gerar

@@ -169,6 +169,9 @@ class Candidato(Base):
     estado_civil = Column(String, nullable=True)
     formacao = Column(String, nullable=True)
     ultimo_cargo = Column(String, nullable=True)
+    # Sugestões profissionais extraídas do currículo. JSON textual mantém a
+    # solução compatível com o schema atual e permite até cinco badges.
+    cargos_aderentes = Column(Text, nullable=True)
     # Campos opcionais preenchidos pelo formulário público ou pela revisão da
     # importação de currículo (nunca obrigatórios).
     pcd = Column(String, nullable=True)

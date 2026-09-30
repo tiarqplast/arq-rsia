@@ -752,7 +752,7 @@
      quebra linha (overflow vira "…", com o valor completo no title e no
      detalhe ao clicar na linha). */
   .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
-  .talent-table{width:100%;min-width:1960px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
+  .talent-table{width:100%;min-width:2100px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
   .talent-table th,.talent-table td{border:1px solid var(--line-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.5rem 0.6rem;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);z-index:1;}
   .talent-table tbody td{padding:0.5rem 0.6rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
@@ -770,6 +770,10 @@
   .badge--status-aprovado,.badge--status-em_admissao{background:rgba(59,130,246,0.12);color:#1d4ed8;}
   .badge--status-integracao{background:rgba(16,185,129,0.14);color:var(--success-strong);}
   .badge--status-analisados,.badge--status-analisados_iaap,.badge--status-entrevista,.badge--status-proposta{background:rgba(245,158,11,0.16);color:#92400e;}
+  .cargo-badges{display:flex;flex-wrap:wrap;gap:0.42rem;align-items:center;}
+  .badge--cargo{background:rgba(59,130,246,0.12);color:var(--brand-700);border:1px solid rgba(59,130,246,0.16);font-weight:600;}
+  .talent-table__cargo-badges{display:flex;flex-wrap:wrap;gap:0.25rem;overflow:visible;white-space:normal;}
+  .talent-table__cargo-badges .badge{font-size:0.58rem;padding:0.1rem 0.38rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
   /* Auditoria em formato de log: console escuro, uma linha por evento. */
   .log-card{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;}
   .log-toolbar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;padding:0.8rem 1rem;border-bottom:1px solid var(--line-soft);}
@@ -1593,7 +1597,7 @@ Vale Transporte para Boituva</textarea>
 
       <dialog class="vf-dialog vf-compact-modal" id="reaproveitar-candidatos-dialog" aria-labelledby="reaproveitarCandidatosTitle">
         <div class="vf-modal-header">
-          <div><h2 class="vf-modal-label" id="reaproveitarCandidatosTitle">Candidatos elegíveis encontrados</h2><p class="vf-modal-subtitle" id="reaproveitar-candidatos-subtitulo">Selecione quem deve entrar como inscrito nesta vaga.</p></div>
+          <div><h2 class="vf-modal-label" id="reaproveitarCandidatosTitle">Talentos sugeridos para a vaga</h2><p class="vf-modal-subtitle" id="reaproveitar-candidatos-subtitulo">Selecione quem deve entrar como inscrito nesta vaga.</p></div>
           <button class="vf-icon-button" type="button" id="btn-fechar-reaproveitamento" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div class="reaproveitamento-acoes"><label><input type="checkbox" id="reaproveitar-marcar-todos"> Selecionar todos</label><span id="reaproveitar-contador">0 selecionados</span></div>
@@ -1642,6 +1646,10 @@ Vale Transporte para Boituva</textarea>
               <div>Última empresa: <span id="candidato-detalhe-ultima-empresa">—</span></div>
               <div>Pretensão salarial: <span id="candidato-detalhe-pretensao-salarial">—</span></div>
               <div>Último salário: <span id="candidato-detalhe-ultimo-salario">—</span></div>
+            </div>
+            <div style="margin-top:12px;">
+              <strong style="display:block;margin-bottom:7px;">Cargos aderentes ao currículo</strong>
+              <div class="cargo-badges" id="candidato-detalhe-cargos-aderentes"><span class="talent-table__vazio">Ainda não analisado</span></div>
             </div>
           </section>
           <section class="vf-preview-section">
@@ -2121,8 +2129,12 @@ Vale Transporte para Boituva</textarea>
           </div>
           <div class="talent-filters">
             <div class="talent-filters__field talent-filters__field--busca">
-              <label for="banco-talentos-busca">Buscar por nome</label>
-              <input type="text" id="banco-talentos-busca" placeholder="Digite o nome do candidato...">
+              <label for="banco-talentos-busca">Buscar por nome ou cargo aderente</label>
+              <input type="text" id="banco-talentos-busca" placeholder="Digite um nome ou cargo...">
+            </div>
+            <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-cargo-aderente">Cargo aderente</label>
+              <select id="banco-talentos-filtro-cargo-aderente"><option value="">Todos</option></select>
             </div>
             <div class="talent-filters__field">
               <label for="banco-talentos-filtro-processo">Processo seletivo</label>
@@ -2156,11 +2168,11 @@ Vale Transporte para Boituva</textarea>
             <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
               <colgroup>
-                <col style="width:4%;"><col style="width:9%;"><col style="width:11%;">
-                <col style="width:7%;"><col style="width:8%;"><col style="width:8%;">
-                <col style="width:7%;"><col style="width:6%;"><col style="width:10%;">
-                <col style="width:5%;"><col style="width:4.5%;"><col style="width:5%;">
-                <col style="width:7.5%;"><col style="width:8%;">
+                <col style="width:3.5%;"><col style="width:8%;"><col style="width:10%;">
+                <col style="width:6.5%;"><col style="width:7%;"><col style="width:16%;">
+                <col style="width:7%;"><col style="width:6.5%;"><col style="width:5.5%;">
+                <col style="width:9%;"><col style="width:4.5%;"><col style="width:4%;">
+                <col style="width:4.5%;"><col style="width:7%;"><col style="width:7%;">
               </colgroup>
               <thead>
                 <tr>
@@ -2169,6 +2181,7 @@ Vale Transporte para Boituva</textarea>
                   <th data-coluna="processo">Processo seletivo</th>
                   <th data-coluna="movimentacao">Última movimentação</th>
                   <th data-coluna="ultimo_cargo">Último cargo</th>
+                  <th data-coluna="cargos_aderentes">Cargos aderentes</th>
                   <th data-coluna="ultima_empresa">Última empresa</th>
                   <th data-coluna="formacao">Formação</th>
                   <th data-coluna="telefone">Telefone</th>
@@ -2212,6 +2225,7 @@ Vale Transporte para Boituva</textarea>
                 <span class="badge">Pré-preenchido pela IAAP</span>
               </div>
               <form id="importar-curriculo-form">
+                <input type="hidden" id="importar-cargos-aderentes" name="cargos_aderentes" value="[]">
                 <div class="import-review-grid">
                   <div class="field field--full"><label for="importar-nome">Nome completo *</label><input id="importar-nome" name="nome" required autocomplete="name"></div>
                   <div class="field"><label for="importar-email">E-mail *</label><input id="importar-email" name="email" type="email" required autocomplete="email"></div>
@@ -2231,6 +2245,10 @@ Vale Transporte para Boituva</textarea>
                   <div class="field"><label for="importar-possui-filhos">Possui filhos?</label><select id="importar-possui-filhos" name="possui_filhos"><option value="">Selecione</option><option>Não</option><option>1</option><option>Mais de 1</option><option>Mais de 5</option></select></div>
                   <div class="field"><label for="importar-pretensao-salarial">Pretensão salarial</label><input id="importar-pretensao-salarial" name="pretensao_salarial" inputmode="numeric" placeholder="R$ 0,00"></div>
                   <div class="field"><label for="importar-ultimo-salario">Último salário</label><input id="importar-ultimo-salario" name="ultimo_salario" inputmode="numeric" placeholder="R$ 0,00"></div>
+                </div>
+                <div class="field" style="margin-top:1rem;">
+                  <label>Cargos aderentes identificados no currículo</label>
+                  <div class="cargo-badges" id="importar-cargos-aderentes-badges"><span class="talent-table__vazio">Nenhum cargo sugerido</span></div>
                 </div>
                 <label class="import-origin-check"><input type="checkbox" id="importar-origem-autorizada" required> Confirmo que este currículo foi recebido por um canal autorizado e pode ser tratado para fins de recrutamento.</label>
                 <div class="form-actions">
@@ -3646,7 +3664,7 @@ Vale Transporte para Boituva</textarea>
         limparFormulario();
         carregarVagas();
         mostrarVagaToast((criada ? 'Vaga "' + vaga.titulo + '" criada com sucesso às ' + agora + '.' : 'Vaga "' + vaga.titulo + '" atualizada às ' + agora + '.'));
-        if (criada) abrirReaproveitamentoAssistido(vaga);
+        if (criada || (vaga.candidatos_sugeridos || []).length) abrirReaproveitamentoAssistido(vaga);
         return vaga;
       })
       .catch(function (err) {
@@ -3687,16 +3705,21 @@ Vale Transporte para Boituva</textarea>
   }
 
   function abrirReaproveitamentoAssistido(vaga) {
-    var candidatos = vaga.candidatos_reaproveitaveis || [];
+    var candidatos = (vaga.candidatos_sugeridos || []).length
+      ? vaga.candidatos_sugeridos
+      : (vaga.candidatos_reaproveitaveis || []);
     if (!candidatos.length) return;
     reaproveitamentoVagaAtual = vaga;
     document.getElementById('reaproveitar-candidatos-subtitulo').textContent =
-      'A vaga "' + vaga.titulo + '" foi criada. Escolha quem deve retornar para Inscritos.';
+      'A vaga "' + vaga.titulo + '" encontrou ' + candidatos.length + (candidatos.length === 1 ? ' profissional no Banco de Talentos. ' : ' profissionais no Banco de Talentos. ') + 'Confirme quem deve entrar em Inscritos.';
     reaproveitamentoLista.innerHTML = candidatos.map(function (c) {
-      var origem = (c.vaga_origem_codigo ? c.vaga_origem_codigo + ' · ' : '') + c.vaga_origem_titulo;
+      var porCargo = c.origem === 'cargo_aderente';
+      var origem = porCargo
+        ? 'Cargo aderente: ' + c.cargo_aderente + ' · correspondência com o título: ' + c.pontuacao_titulo + '%'
+        : ((c.vaga_origem_codigo ? c.vaga_origem_codigo + ' · ' : '') + c.vaga_origem_titulo + ' · etapa: ' + (c.status_origem || '').replace(/_/g, ' '));
       return '<label class="reaproveitamento-item">' +
-        '<input type="checkbox" value="' + c.candidatura_origem_id + '">' +
-        '<span><strong>' + escapeHtml(c.nome) + '</strong><span>' + escapeHtml(c.email) + ' · ' + escapeHtml(origem) + ' · etapa: ' + escapeHtml((c.status_origem || '').replace(/_/g, ' ')) + '</span></span>' +
+        '<input type="checkbox" data-sugestao-tipo="' + (porCargo ? 'cargo' : 'historico') + '" data-candidato-id="' + c.candidato_id + '"' + (porCargo ? '' : ' data-candidatura-origem-id="' + c.candidatura_origem_id + '"') + '>' +
+        '<span><strong>' + escapeHtml(c.nome) + '</strong><span>' + escapeHtml(c.email) + ' · ' + escapeHtml(origem) + '</span></span>' +
       '</label>';
     }).join('');
     reaproveitamentoMarcarTodos.checked = false;
@@ -3714,17 +3737,19 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-pular-reaproveitamento').addEventListener('click', fecharReaproveitamentoAssistido);
   reaproveitamentoConfirmar.addEventListener('click', function () {
     if (!reaproveitamentoVagaAtual) return;
-    var ids = Array.prototype.slice.call(reaproveitamentoLista.querySelectorAll('input[type="checkbox"]:checked')).map(function (check) { return Number(check.value); });
+    var selecionados = Array.prototype.slice.call(reaproveitamentoLista.querySelectorAll('input[type="checkbox"]:checked'));
+    var ids = selecionados.filter(function (check) { return check.getAttribute('data-sugestao-tipo') === 'historico'; }).map(function (check) { return Number(check.getAttribute('data-candidatura-origem-id')); });
+    var candidatoIds = selecionados.filter(function (check) { return check.getAttribute('data-sugestao-tipo') === 'cargo'; }).map(function (check) { return Number(check.getAttribute('data-candidato-id')); });
     reaproveitamentoConfirmar.disabled = true;
     apiFetch('/vagas/' + reaproveitamentoVagaAtual.id + '/reaproveitar-candidatos', {
-      method: 'POST', body: JSON.stringify({ candidaturas_origem_ids: ids })
+      method: 'POST', body: JSON.stringify({ candidaturas_origem_ids: ids, candidato_ids: candidatoIds })
     }).then(function (res) {
       if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível reaproveitar os candidatos'); });
       return res.json();
     }).then(function (resultado) {
       fecharReaproveitamentoAssistido();
       carregarVagas();
-      mostrarVagaToast(resultado.candidatos_reaproveitados + (resultado.candidatos_reaproveitados === 1 ? ' candidato adicionado à vaga.' : ' candidatos adicionados à vaga.'));
+      mostrarVagaToast(resultado.candidatos_reaproveitados + (resultado.candidatos_reaproveitados === 1 ? ' talento adicionado à vaga.' : ' talentos adicionados à vaga.'));
     }).catch(function (err) {
       mostrarVagaToast(err.message, 'error');
       atualizarSelecaoReaproveitamento();
@@ -5770,8 +5795,34 @@ Vale Transporte para Boituva</textarea>
     importarCurriculoErro.hidden = !mensagem;
   }
 
+  function listaCargosAderentes(valor) {
+    if (!Array.isArray(valor)) return [];
+    var vistos = {};
+    return valor.map(function (cargo) { return String(cargo || '').trim(); }).filter(function (cargo) {
+      var chave = normalizarTexto(cargo);
+      if (!cargo || vistos[chave]) return false;
+      vistos[chave] = true;
+      return true;
+    }).slice(0, 5);
+  }
+
+  function htmlCargosAderentes(cargos, vazio) {
+    cargos = listaCargosAderentes(cargos);
+    if (!cargos.length) return '<span class="talent-table__vazio">' + escapeHtml(vazio || 'Ainda não analisado') + '</span>';
+    return cargos.map(function (cargo) {
+      return '<span class="badge badge--cargo">' + escapeHtml(cargo) + '</span>';
+    }).join('');
+  }
+
+  function atualizarCargosImportacao(cargos) {
+    cargos = listaCargosAderentes(cargos);
+    document.getElementById('importar-cargos-aderentes').value = JSON.stringify(cargos);
+    document.getElementById('importar-cargos-aderentes-badges').innerHTML = htmlCargosAderentes(cargos, 'Nenhum cargo sugerido');
+  }
+
   function limparImportacao() {
     importarCurriculoForm.reset();
+    atualizarCargosImportacao([]);
     importarCurriculoArquivo.value = '';
     importarCurriculoNome.textContent = 'Nenhum arquivo selecionado';
     importarCurriculoRevisao.hidden = true;
@@ -5953,6 +6004,7 @@ Vale Transporte para Boituva</textarea>
     importarCurriculoNome.textContent = arquivo ? arquivo.name : 'Nenhum arquivo selecionado';
     importarCurriculoRevisao.hidden = true;
     importarCurriculoForm.reset();
+    atualizarCargosImportacao([]);
     mostrarErroImportacao('');
   });
 
@@ -5983,6 +6035,7 @@ Vale Transporte para Boituva</textarea>
         ['nome','email','cpf','genero','pais','nascimento','telefone','cep','estado','cidade','estado_civil','formacao','ultimo_cargo','ultima_empresa','pcd','possui_filhos','pretensao_salarial','ultimo_salario'].forEach(function (campo) {
           preencherCampoImportacao(campo, dados[campo]);
         });
+        atualizarCargosImportacao(dados.cargos_aderentes);
         importarCurriculoRevisao.hidden = false;
         var primeiroVazio = importarCurriculoForm.querySelector('input[required]:invalid');
         if (primeiroVazio) primeiroVazio.focus();
@@ -6099,6 +6152,7 @@ Vale Transporte para Boituva</textarea>
   var bancoTalentosBusca = document.getElementById('banco-talentos-busca');
   var bancoTalentosFiltroProcesso = document.getElementById('banco-talentos-filtro-processo');
   var bancoTalentosFiltroArea = document.getElementById('banco-talentos-filtro-area');
+  var bancoTalentosFiltroCargoAderente = document.getElementById('banco-talentos-filtro-cargo-aderente');
   var bancoTalentosFiltroGenero = document.getElementById('banco-talentos-filtro-genero');
   var bancoTalentosFiltroEstadoCivil = document.getElementById('banco-talentos-filtro-estado-civil');
   var bancoTalentosFiltroCidade = document.getElementById('banco-talentos-filtro-cidade');
@@ -6144,7 +6198,8 @@ Vale Transporte para Boituva</textarea>
       var lista = [];
       valores.forEach(function (v) {
         v = (v || '').trim();
-        if (v && !vistos[v]) { vistos[v] = true; lista.push(v); }
+        var chave = normalizarTexto(v);
+        if (v && !vistos[chave]) { vistos[chave] = true; lista.push(v); }
       });
       lista.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
       return lista;
@@ -6167,9 +6222,34 @@ Vale Transporte para Boituva</textarea>
     });
     preencherSelect(bancoTalentosFiltroProcesso, opcoesDistintas(processos), 'Todos');
     preencherSelect(bancoTalentosFiltroArea, opcoesDistintas(areas), 'Todas');
+    preencherSelectCargosAderentes(candidatos);
     preencherSelect(bancoTalentosFiltroGenero, opcoesDistintas(candidatos.map(function (c) { return c.genero; })), 'Todos');
     preencherSelect(bancoTalentosFiltroEstadoCivil, opcoesDistintas(candidatos.map(function (c) { return c.estado_civil; })), 'Todos');
     preencherSelect(bancoTalentosFiltroCidade, opcoesDistintas(candidatos.map(function (c) { return c.cidade; })), 'Todas');
+  }
+
+  function preencherSelectCargosAderentes(candidatos) {
+    var selecionado = normalizarTexto(bancoTalentosFiltroCargoAderente.value);
+    var porChave = {};
+    candidatos.forEach(function (candidato) {
+      listaCargosAderentes(candidato.cargos_aderentes).forEach(function (cargo) {
+        var chave = normalizarTexto(cargo);
+        if (!porChave[chave]) porChave[chave] = { cargo: cargo, candidatos: {} };
+        porChave[chave].candidatos[candidato.id] = true;
+      });
+    });
+    var resumo = Object.keys(porChave).map(function (chave) {
+      return { cargo: porChave[chave].cargo, total: Object.keys(porChave[chave].candidatos).length };
+    }).sort(function (a, b) {
+      return a.cargo.localeCompare(b.cargo, 'pt-BR');
+    });
+    bancoTalentosFiltroCargoAderente.innerHTML = '<option value="">Todos os cargos</option>' + resumo.map(function (item) {
+      return '<option value="' + escapeHtml(item.cargo) + '">' + escapeHtml(item.cargo) + ' [' + item.total + ']</option>';
+    }).join('');
+    var opcaoAnterior = Array.prototype.find.call(bancoTalentosFiltroCargoAderente.options, function (opcao) {
+      return normalizarTexto(opcao.value) === selecionado;
+    });
+    if (opcaoAnterior) bancoTalentosFiltroCargoAderente.value = opcaoAnterior.value;
   }
 
   function aplicarFiltrosBancoTalentos() {
@@ -6188,9 +6268,10 @@ Vale Transporte para Boituva</textarea>
   // estado civil, cidade, faixa de idade). Os filtros de coluna, no modelo do
   // AutoFiltro do Excel, se aplicam sobre este resultado.
   function candidatosFiltroTopo() {
-    var busca = bancoTalentosBusca.value.trim().toLowerCase();
+    var busca = normalizarTexto(bancoTalentosBusca.value.trim());
     var processo = bancoTalentosFiltroProcesso.value;
     var area = bancoTalentosFiltroArea.value;
+    var cargoAderente = bancoTalentosFiltroCargoAderente.value;
     var genero = bancoTalentosFiltroGenero.value;
     var estadoCivil = bancoTalentosFiltroEstadoCivil.value;
     var cidade = bancoTalentosFiltroCidade.value;
@@ -6198,9 +6279,11 @@ Vale Transporte para Boituva</textarea>
     var idadeMax = bancoTalentosFiltroIdadeMax.value !== '' ? parseInt(bancoTalentosFiltroIdadeMax.value, 10) : null;
 
     return bancoTalentosCache.filter(function (c) {
-      if (busca && c.nome.toLowerCase().indexOf(busca) === -1) return false;
+      var cargos = listaCargosAderentes(c.cargos_aderentes);
+      if (busca && normalizarTexto(c.nome).indexOf(busca) === -1 && !cargos.some(function (cargo) { return normalizarTexto(cargo).indexOf(busca) !== -1; })) return false;
       if (processo && !(c.processos || []).some(function (p) { return p.vaga_titulo === processo; })) return false;
       if (area && !(c.processos || []).some(function (p) { return p.vaga_area === area; })) return false;
+      if (cargoAderente && !cargos.some(function (cargo) { return normalizarTexto(cargo) === normalizarTexto(cargoAderente); })) return false;
       if (genero && c.genero !== genero) return false;
       if (estadoCivil && c.estado_civil !== estadoCivil) return false;
       if (cidade && c.cidade !== cidade) return false;
@@ -6217,7 +6300,7 @@ Vale Transporte para Boituva</textarea>
   [bancoTalentosBusca, bancoTalentosFiltroIdadeMin, bancoTalentosFiltroIdadeMax].forEach(function (el) {
     el.addEventListener('input', aplicarFiltrosBancoTalentos);
   });
-  [bancoTalentosFiltroProcesso, bancoTalentosFiltroArea, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade].forEach(function (el) {
+  [bancoTalentosFiltroProcesso, bancoTalentosFiltroArea, bancoTalentosFiltroCargoAderente, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade].forEach(function (el) {
     el.addEventListener('change', aplicarFiltrosBancoTalentos);
   });
 
@@ -6243,6 +6326,7 @@ Vale Transporte para Boituva</textarea>
     } },
     movimentacao: { titulo: 'Última movimentação', tipo: 'data', valor: function (c) { return formatarDataBR(ultimaMovimentacaoCandidato(c)); } },
     ultimo_cargo: { titulo: 'Último cargo', tipo: 'texto', valor: campoTexto('ultimo_cargo') },
+    cargos_aderentes: { titulo: 'Cargos aderentes', tipo: 'texto', valor: function (c) { return listaCargosAderentes(c.cargos_aderentes).join(', '); } },
     ultima_empresa: { titulo: 'Última empresa', tipo: 'texto', valor: campoTexto('ultima_empresa') },
     formacao: { titulo: 'Formação', tipo: 'texto', valor: campoTexto('formacao') },
     telefone: { titulo: 'Telefone', tipo: 'texto', valor: campoTexto('telefone') },
@@ -6552,11 +6636,11 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarBancoTalentosTabela(candidatos) {
     if (!bancoTalentosCache.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="14"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="15"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
       return;
     }
     if (!candidatos.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="14"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="15"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
       return;
     }
     bancoTalentosTbody.innerHTML = candidatos.map(function (c) {
@@ -6581,6 +6665,10 @@ Vale Transporte para Boituva</textarea>
         : '<span class="talent-table__vazio">—</span>';
       var idade = calcularIdade(c.nascimento);
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
+      var cargos = listaCargosAderentes(c.cargos_aderentes);
+      var cargosResumo = cargos.length
+        ? '<div class="talent-table__cargo-badges" title="' + escapeHtml(cargos.join(', ')) + '">' + htmlCargosAderentes(cargos) + '</div>'
+        : '<span class="talent-table__vazio">—</span>';
       return '' +
         '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos · botão direito para mais opções">' +
         '  <td style="text-align:center;">' + c.id + '</td>' +
@@ -6588,6 +6676,7 @@ Vale Transporte para Boituva</textarea>
         '  <td>' + processosHtml + '</td>' +
         '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
         '  <td title="' + escapeHtml(c.ultimo_cargo || '') + '">' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
+        '  <td>' + cargosResumo + '</td>' +
         '  <td title="' + escapeHtml(c.ultima_empresa || '') + '">' + escapeHtml(c.ultima_empresa || '—') + '</td>' +
         '  <td title="' + escapeHtml(c.formacao || '') + '">' + escapeHtml(c.formacao || '—') + '</td>' +
         '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
@@ -7041,6 +7130,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('candidato-detalhe-ultima-empresa').textContent = c.ultima_empresa || '—';
     document.getElementById('candidato-detalhe-pretensao-salarial').textContent = c.pretensao_salarial || '—';
     document.getElementById('candidato-detalhe-ultimo-salario').textContent = c.ultimo_salario || '—';
+    document.getElementById('candidato-detalhe-cargos-aderentes').innerHTML = htmlCargosAderentes(c.cargos_aderentes);
     document.getElementById('candidato-detalhe-pcd').textContent = c.pcd || '—';
     document.getElementById('candidato-detalhe-possui-filhos').textContent = c.possui_filhos || '—';
     document.getElementById('candidato-detalhe-criado-em').textContent = formatarDataBR(c.criado_em);

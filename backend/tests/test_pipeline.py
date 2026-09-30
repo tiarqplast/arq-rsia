@@ -551,6 +551,29 @@ def test_analisar_aderencia_move_para_analisados_iaap_e_salva_veredito(
     assert candidatura_atualizada[0]["analise_aderencia_veredito"] == "aderente"
 
 
+def test_analisar_aderencia_atualiza_cargos_aderentes_do_candidato(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador,
+    token_recrutador, mock_ollama
+):
+    import json
+    from app.routers.candidaturas import processar_proxima_analise_iaap
+
+    resposta_modelo = json.loads(mock_ollama["valor"])
+    resposta_modelo["cargos_aderentes"] = [
+        "Operador de Produção", "Auxiliar Industrial", "operador de producao"
+    ]
+    mock_ollama["valor"] = json.dumps(resposta_modelo, ensure_ascii=False)
+    candidato = criar_candidato(curriculo_arquivo="curriculo-fake.pdf")
+    candidatura = criar_candidatura(candidato, criar_vaga())
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+
+    client.post(f"/api/candidaturas/{candidatura.id}/analisar-aderencia", headers=headers)
+    assert processar_proxima_analise_iaap() is True
+
+    detalhe = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()
+    assert detalhe["cargos_aderentes"] == ["Operador de Produção", "Auxiliar Industrial"]
+
+
 def test_analisar_aderencia_sem_curriculo_retorna_400(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, mock_ollama):
     candidatura = criar_candidatura(criar_candidato(), criar_vaga())
     headers = _headers_admin(criar_recrutador, token_recrutador)
