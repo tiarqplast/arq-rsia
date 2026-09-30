@@ -90,6 +90,24 @@ Para habilitar o **Headcount** em uma base já existente, aplique uma única vez
 psql "$DATABASE_URL" -f scripts/migrar_headcount.sql
 ```
 
+Para armazenar as sugestões de cargos aderentes extraídas do currículo, aplique:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_cargos_aderentes.sql
+```
+
+As sugestões são exibidas como badges na revisão da importação e nos detalhes
+do candidato. No Banco de Talentos, a busca considera nome e cargo aderente e
+há também um filtro específico por cargo. Uma nova análise de compatibilidade
+atualiza os cargos sugeridos com base no currículo completo.
+
+No filtro de cargos aderentes, cada opção mostra a quantidade de candidatos
+distintos daquela função e abre a respectiva lista filtrada. Ao publicar uma
+vaga, o título é comparado com esses cargos e os talentos disponíveis são
+apresentados para confirmação do recrutador. Ninguém é incluído automaticamente
+no Pipeline; perfis já inscritos ou marcados com black flag não entram nas
+sugestões.
+
 A tela fica logo abaixo do Dashboard e permite manter vários organogramas, como
 o SESMT. As unidades ARQ1 e ARQ2 podem ficar no nível principal ou vinculadas
 a um Departamento ou Cargo; cargos também podem ser vinculados diretamente a

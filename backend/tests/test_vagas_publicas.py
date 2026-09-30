@@ -1,7 +1,7 @@
 """Visibilidade pública versus administrativa de vagas (item 1 da
 PENDENCIAS_TECNICAS.md — GET /api/vagas e /api/vagas/{id})."""
 
-from app.models import AuditoriaEvento, CandidaturaHistorico, PerfilVaga, Vaga
+from app.models import AuditoriaEvento, Candidatura, CandidaturaHistorico, PerfilVaga, Vaga
 
 
 def test_listagem_sem_auth_so_mostra_publicada(client, criar_vaga):
@@ -195,6 +195,75 @@ def test_clonar_vaga_aberta_reaproveita_candidatos_de_encerradas_do_mesmo_perfil
     assert nova["vaga_origem_id"] is None
     assert [item["candidato_id"] for item in nova["candidatos_reaproveitaveis"]] == [candidato.id]
     assert db_session.query(AuditoriaEvento).filter_by(acao="clonou", entidade_id=nova["id"]).count() == 1
+
+
+def test_publicar_vaga_sugere_e_inclui_talentos_por_cargo_aderente(
+    client, db_session, criar_candidato, criar_recrutador, token_recrutador
+):
+    aderente = criar_candidato(
+        nome="Ana Operadora",
+        email="ana.operadora@teste.com",
+        cargos_aderentes='["Operador de Produção", "Auxiliar Industrial"]',
+    )
+    criar_candidato(
+        nome="Bruno Administrativo",
+        email="bruno.adm@teste.com",
+        cpf="222",
+        cargos_aderentes='["Auxiliar Administrativo"]',
+    )
+    criar_candidato(
+        nome="Carla Desistente",
+        email="carla.desistente@teste.com",
+        cpf="333",
+        cargos_aderentes='["Operador de Produção"]',
+        black_flag_desistente=True,
+    )
+    recrutador = criar_recrutador(nome="Maria RH")
+    headers = token_recrutador(recrutador)
+
+    resposta = client.post("/api/vagas", json={
+        "titulo": "Operador de Produção II", "area": "Produção", "quantidade": 1,
+        "descricao": "Nova abertura.", "requisitos_indispensaveis": "Disponibilidade.", "status": "publicada",
+    }, headers=headers)
+
+    assert resposta.status_code == 201
+    vaga = resposta.json()
+    assert [item["candidato_id"] for item in vaga["candidatos_sugeridos"]] == [aderente.id]
+    sugestao = vaga["candidatos_sugeridos"][0]
+    assert sugestao["origem"] == "cargo_aderente"
+    assert sugestao["cargo_aderente"] == "Operador de Produção"
+
+    confirmacao = client.post(
+        f"/api/vagas/{vaga['id']}/reaproveitar-candidatos",
+        json={"candidato_ids": [aderente.id]},
+        headers=headers,
+    )
+
+    assert confirmacao.status_code == 200
+    assert confirmacao.json()["candidatos_reaproveitados"] == 1
+    candidatura = db_session.query(Candidatura).filter_by(vaga_id=vaga["id"], candidato_id=aderente.id).one()
+    historico = db_session.query(CandidaturaHistorico).filter_by(candidatura_id=candidatura.id).one()
+    assert "aderência ao cargo" in historico.observacao
+    assert "Operador de Produção" in historico.observacao
+
+
+def test_sugestoes_por_cargo_aparecem_ao_publicar_um_rascunho(
+    client, criar_candidato, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato(cargos_aderentes='["Analista de Qualidade"]')
+    headers = token_recrutador(criar_recrutador())
+    criada = client.post("/api/vagas", json={
+        "titulo": "Analista de Qualidade", "area": "Qualidade", "quantidade": 1,
+        "descricao": "Nova abertura.", "requisitos_indispensaveis": "Experiência.", "status": "rascunho",
+    }, headers=headers).json()
+    assert criada["candidatos_sugeridos"] == []
+
+    publicada = client.put(
+        f"/api/vagas/{criada['id']}", json={"status": "publicada"}, headers=headers
+    )
+
+    assert publicada.status_code == 200
+    assert [item["candidato_id"] for item in publicada.json()["candidatos_sugeridos"]] == [candidato.id]
 
 
 def test_stats_exige_permissao_de_dashboard(client, criar_vaga, criar_recrutador, criar_perfil_acesso, token_recrutador):

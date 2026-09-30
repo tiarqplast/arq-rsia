@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, validar_configuracao_avaliacao
+from ..cargos_aderentes import normalizar_cargos_aderentes, pontuar_aderencia_cargo
 from ..models import Candidato, CandidaturaHistorico, PerfilVaga, STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
 from ..schemas import ReaproveitamentoResultadoOut, ReaproveitarCandidaturasInput, VagaBase, VagaCloneOut, VagaCreate, VagaOut, VagaUpdate
 from ..security import exigir_permissao, get_recrutador_atual, get_recrutador_opcional, permissoes_recrutador
@@ -135,6 +136,60 @@ def _serializar_reaproveitaveis(db: Session, vaga: Vaga) -> list[dict]:
     ]
 
 
+_NOTA_MINIMA_SUGESTAO_CARGO = 60
+
+
+def _candidatos_aderentes_vaga(db: Session, vaga: Vaga) -> list[dict]:
+    """Recupera talentos pelo cargo sugerido, sem executar uma nova IA.
+
+    Esta é uma pré-seleção pelo título profissional. A análise completa dos
+    requisitos só acontece depois, no Pipeline, caso o recrutador confirme.
+    """
+    candidatos_ja_inscritos = {
+        candidato_id for (candidato_id,) in db.query(Candidatura.candidato_id).filter(
+            Candidatura.vaga_id == vaga.id
+        ).all()
+    }
+    sugestoes = []
+    for candidato in db.query(Candidato).filter(Candidato.black_flag_desistente.is_(False)).all():
+        if candidato.id in candidatos_ja_inscritos:
+            continue
+        melhor_cargo = None
+        melhor_nota = 0
+        cargos = normalizar_cargos_aderentes(candidato.cargos_aderentes)
+        for cargo in cargos:
+            nota = pontuar_aderencia_cargo(vaga.titulo, cargo)
+            if nota > melhor_nota:
+                melhor_cargo, melhor_nota = cargo, nota
+        if melhor_nota < _NOTA_MINIMA_SUGESTAO_CARGO:
+            continue
+        sugestoes.append({
+            "origem": "cargo_aderente",
+            "candidatura_origem_id": None,
+            "candidato_id": candidato.id,
+            "nome": candidato.nome,
+            "email": candidato.email,
+            "cargo_aderente": melhor_cargo,
+            "cargos_aderentes": cargos,
+            "pontuacao_titulo": melhor_nota,
+        })
+    return sorted(sugestoes, key=lambda item: (-item["pontuacao_titulo"], item["nome"].casefold()))[:50]
+
+
+def _serializar_sugestoes_publicacao(db: Session, vaga: Vaga) -> list[dict]:
+    historicos = _serializar_reaproveitaveis(db, vaga)
+    vistos = set()
+    sugestoes = []
+    for item in historicos:
+        item = {**item, "origem": "historico"}
+        vistos.add(item["candidato_id"])
+        sugestoes.append(item)
+    for item in _candidatos_aderentes_vaga(db, vaga):
+        if item["candidato_id"] not in vistos:
+            sugestoes.append(item)
+    return sugestoes
+
+
 def _pode_ver_todas_vagas(db: Session, recrutador: Optional[Recrutador]) -> bool:
     if recrutador is None:
         return False
@@ -237,6 +292,10 @@ def criar_vaga(
     db.refresh(vaga)
     vaga.candidatos_reaproveitados = 0
     vaga.candidatos_reaproveitaveis = _serializar_reaproveitaveis(db, vaga)
+    vaga.candidatos_sugeridos = (
+        _serializar_sugestoes_publicacao(db, vaga)
+        if vaga.status == STATUS_PUBLICO_PADRAO else []
+    )
     vaga.total_candidatos = 0
     return vaga
 
@@ -291,6 +350,7 @@ def reaproveitar_candidatos(
         raise HTTPException(status_code=400, detail="Há candidatos que não estão mais elegíveis para reaproveitamento.")
 
     reaproveitados = 0
+    candidatos_incluidos = set()
     for origem_id in ids:
         candidatura_origem, vaga_origem = permitidas[origem_id]
         existe = db.query(Candidatura.id).filter_by(vaga_id=vaga.id, candidato_id=candidatura_origem.candidato_id).first()
@@ -306,6 +366,37 @@ def reaproveitar_candidatos(
             alterado_por=recrutador.nome,
             observacao='Reaproveitado da vaga encerrada "{}" ({}); histórico anterior preservado.'.format(vaga_origem.titulo, identificacao_origem),
         ))
+        candidatos_incluidos.add(candidatura_origem.candidato_id)
+        reaproveitados += 1
+
+    ids_candidatos = list(dict.fromkeys(payload.candidato_ids))
+    sugestoes_cargo = {
+        item["candidato_id"]: item
+        for item in (_candidatos_aderentes_vaga(db, vaga) if vaga.status == STATUS_PUBLICO_PADRAO else [])
+    }
+    invalidos = [candidato_id for candidato_id in ids_candidatos if candidato_id not in sugestoes_cargo]
+    if invalidos:
+        raise HTTPException(status_code=400, detail="Há candidatos que não estão mais aderentes ou disponíveis para esta vaga.")
+    for candidato_id in ids_candidatos:
+        if candidato_id in candidatos_incluidos:
+            continue
+        existe = db.query(Candidatura.id).filter_by(vaga_id=vaga.id, candidato_id=candidato_id).first()
+        if existe:
+            continue
+        sugestao = sugestoes_cargo[candidato_id]
+        nova_candidatura = Candidatura(candidato_id=candidato_id, vaga_id=vaga.id, status="inscritos")
+        db.add(nova_candidatura)
+        db.flush()
+        db.add(CandidaturaHistorico(
+            candidatura_id=nova_candidatura.id,
+            status="inscritos",
+            alterado_por=recrutador.nome,
+            observacao=(
+                'Selecionado no Banco de Talentos pela aderência ao cargo "{}" ({}% de correspondência com o título da vaga).'
+                .format(sugestao["cargo_aderente"], sugestao["pontuacao_titulo"])
+            ),
+        ))
+        candidatos_incluidos.add(candidato_id)
         reaproveitados += 1
     if reaproveitados:
         registrar_auditoria(db, "reaproveitou candidatos", "vaga", vaga.id, f"Incluiu {reaproveitados} candidato(s) reaproveitado(s) na vaga.", recrutador.nome)
@@ -330,6 +421,7 @@ def atualizar_vaga(
         raise HTTPException(status_code=400, detail="Vagas encerradas não podem ser alteradas.")
 
     dados = payload.dict(exclude_unset=True)
+    status_anterior = vaga.status
     perfil_id = dados.get("perfil_vaga_id", vaga.perfil_vaga_id)
     perfil = db.get(PerfilVaga, perfil_id) if perfil_id else None
     if perfil_id and not perfil:
@@ -355,6 +447,10 @@ def atualizar_vaga(
     registrar_auditoria(db, "atualizou", "vaga", vaga.id, f'Atualizou a vaga "{vaga.titulo}".', _recrutador.nome)
     db.commit()
     db.refresh(vaga)
+    vaga.candidatos_sugeridos = (
+        _serializar_sugestoes_publicacao(db, vaga)
+        if status_anterior != STATUS_PUBLICO_PADRAO and vaga.status == STATUS_PUBLICO_PADRAO else []
+    )
     return vaga
 
 

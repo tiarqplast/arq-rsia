@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from ..config import CURRICULOS_DIR
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado, serializar_configuracao
+from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_texto_llm, obter_modo_llm
@@ -524,6 +525,7 @@ def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
         'vaga", "..."], '
         '"pontos_atencao": ["requisito da vaga que o currículo não comprova '
         'ou contraria", "..."], '
+        '"cargos_aderentes": ["cargo profissional sustentado pelo currículo", "..."], '
         '"resumo_pratico": "parágrafo curto com a recomendação objetiva '
         'para o recrutador"}\n\n'
         f"Área da vaga: {vaga.area or '(não informada)'}\n"
@@ -533,6 +535,7 @@ def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
         f"Requisitos eliminatórios da vaga:\n{vaga.requisitos_eliminatorios or '(nenhum)'}\n\n"
         "Atribua de 0 a 100 para cada critério com base apenas nas evidências. "
         "Não calcule a nota final e não aplique pesos; o sistema fará isso. "
+        "Em cargos_aderentes, sugira de 1 a 5 títulos de cargos concisos e realistas com base no currículo como um todo, sem se limitar à vaga analisada e sem inventar qualificações; use [] se não houver evidência suficiente. "
         "Se não houver requisito eliminatório, use eliminatorios_atendidos=true.\n\n"
         f"Currículo do candidato:\n{texto_curriculo}\n\n"
         "Responda apenas com o objeto JSON, nada mais."
@@ -567,6 +570,10 @@ def _extrair_analise_aderencia(texto: str) -> dict:
         raise ValueError("A análise não apresentou pontos de atenção válidos.")
     if not isinstance(dados["resumo_pratico"], str) or not dados["resumo_pratico"].strip():
         raise ValueError("A análise não apresentou um resumo prático.")
+    if "cargos_aderentes" in dados:
+        if not isinstance(dados["cargos_aderentes"], list):
+            raise ValueError("A análise não apresentou cargos aderentes válidos.")
+        dados["cargos_aderentes"] = normalizar_cargos_aderentes(dados["cargos_aderentes"])
     return dados
 
 
@@ -629,6 +636,8 @@ def processar_proxima_analise_iaap() -> bool:
             validar=_extrair_analise_aderencia,
         )
         dados = _extrair_analise_aderencia(resultado_llm.texto)
+        if "cargos_aderentes" in dados:
+            candidato.cargos_aderentes = serializar_cargos_aderentes(dados["cargos_aderentes"])
         resultado = calcular_resultado(vaga, dados)
         dados["criterios"] = resultado["criterios"]
         dados["pontuacao"] = resultado["pontuacao"]

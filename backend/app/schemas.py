@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Dict, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from .cargos_aderentes import normalizar_cargos_aderentes
 
 
 class VagaBase(BaseModel):
@@ -94,6 +96,9 @@ class VagaOut(VagaBase):
     # separada e explícita do recrutador.
     candidatos_reaproveitados: int = 0
     candidatos_reaproveitaveis: list[dict] = []
+    # Preenchido ao publicar: combina reaproveitamento histórico com perfis
+    # recuperados pelos cargos aderentes do Banco de Talentos.
+    candidatos_sugeridos: list[dict] = []
     quantidade_preenchida: int = 0
     quantidade_disponivel: int = 0
     avaliacao_iaap_versao: int = 1
@@ -114,7 +119,8 @@ class CandidatoReaproveitavelOut(BaseModel):
 
 
 class ReaproveitarCandidaturasInput(BaseModel):
-    candidaturas_origem_ids: list[int]
+    candidaturas_origem_ids: list[int] = Field(default_factory=list)
+    candidato_ids: list[int] = Field(default_factory=list)
 
 
 class ReaproveitamentoResultadoOut(BaseModel):
@@ -237,6 +243,7 @@ class CandidatoOut(BaseModel):
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
     ultimo_cargo: Optional[str] = None
+    cargos_aderentes: list[str] = Field(default_factory=list)
     pcd: Optional[str] = None
     possui_filhos: Optional[str] = None
     pretensao_salarial: Optional[str] = None
@@ -244,6 +251,11 @@ class CandidatoOut(BaseModel):
     ultimo_salario: Optional[str] = None
     curriculo_nome_original: Optional[str] = None
     criado_em: datetime
+
+    @field_validator("cargos_aderentes", mode="before")
+    @classmethod
+    def validar_cargos_aderentes(cls, valor):
+        return normalizar_cargos_aderentes(valor)
 
     class Config:
         from_attributes = True
@@ -323,6 +335,7 @@ class CandidatoBancoOut(BaseModel):
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
     ultimo_cargo: Optional[str] = None
+    cargos_aderentes: list[str] = Field(default_factory=list)
     pcd: Optional[str] = None
     possui_filhos: Optional[str] = None
     pretensao_salarial: Optional[str] = None
@@ -332,6 +345,11 @@ class CandidatoBancoOut(BaseModel):
     tem_curriculo: bool = False
     curriculo_nome_original: Optional[str] = None
     processos: list[ProcessoSeletivoOut] = []
+
+    @field_validator("cargos_aderentes", mode="before")
+    @classmethod
+    def validar_cargos_aderentes(cls, valor):
+        return normalizar_cargos_aderentes(valor)
 
 
 class CandidatoAuthResponse(BaseModel):

@@ -173,6 +173,7 @@ def test_importar_curriculo_cria_candidato_arquivo_e_auditoria(
             "cpf": "222.222.222-22",
             "cidade": "Boituva",
             "ultimo_cargo": "Auxiliar de Logística",
+            "cargos_aderentes": '["Auxiliar de Logística", "Assistente de Expedição"]',
             "origem_autorizada": "true",
         },
         files={"curriculo": ("Curriculo Ana.pdf", b"%PDF-1.4 conteudo", "application/pdf")},
@@ -181,7 +182,9 @@ def test_importar_curriculo_cria_candidato_arquivo_e_auditoria(
     assert resposta.status_code == 201
     assert resposta.json()["nome"] == "Ana Souza da Silva"
     assert resposta.json()["email"] == "ana@teste.com"
+    assert resposta.json()["cargos_aderentes"] == ["Auxiliar de Logística", "Assistente de Expedição"]
     candidato = db_session.query(Candidato).one()
+    assert candidato.cargos_aderentes == '["Auxiliar de Logística", "Assistente de Expedição"]'
     assert candidato.curriculo_nome_original == "Curriculo Ana.pdf"
     assert candidato.consentimento_privacidade_em is None
     assert (tmp_path / "curriculos" / candidato.curriculo_arquivo).read_bytes() == b"%PDF-1.4 conteudo"
@@ -189,6 +192,18 @@ def test_importar_curriculo_cria_candidato_arquivo_e_auditoria(
     auditoria = db_session.query(AuditoriaEvento).one()
     assert auditoria.responsavel == "Maria RH"
     assert auditoria.entidade_id == candidato.id
+
+
+def test_banco_de_talentos_retorna_cargos_aderentes_normalizados(
+    client, criar_candidato, criar_recrutador, token_recrutador
+):
+    criar_candidato(cargos_aderentes='["Operador de Produção", "operador de producao", "Auxiliar Industrial"]')
+    admin = criar_recrutador()
+
+    resposta = client.get("/api/candidatos", headers=token_recrutador(admin))
+
+    assert resposta.status_code == 200
+    assert resposta.json()[0]["cargos_aderentes"] == ["Operador de Produção", "Auxiliar Industrial"]
 
 
 def test_importar_curriculo_bloqueia_duplicidade(client, criar_candidato, criar_recrutador, token_recrutador):
