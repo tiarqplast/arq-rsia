@@ -44,6 +44,7 @@ arq-rsia/
       ia_utils.py                   # Chamada de streaming ao Ollama (IAAP) + extração de
                                       # texto de currículo (PDF/DOCX) — compartilhado
       seed.py                        # Seed de vagas de exemplo e recrutador inicial
+      outlook_agenda.py              # Entrevistas → agenda Outlook (Microsoft Graph)
       routers/
         vagas.py                # CRUD de vagas, áreas, estatísticas, clonar, visualizações
         perfis_vaga.py            # Perfis de vaga (templates reaproveitáveis) + geração
@@ -155,6 +156,13 @@ na base existente:
 ALTER TABLE candidatos ALTER COLUMN cpf DROP NOT NULL;
 ```
 
+Para a integração da Agenda de Entrevistas com o Outlook (ver seção
+"Integração com o Outlook"), aplique uma única vez:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_outlook_agenda.sql
+```
+
 Para guardar separadamente a classificação escolhida ao reprovar um candidato,
 aplique uma única vez:
 
@@ -199,7 +207,8 @@ de Talentos, importação assistida de currículo pela IAAP (incluindo revisão,
 duplicidade, permissões, sugestões de vagas e inclusão confirmada no Pipeline),
 expiração/invalidação de sessão, e a Agenda de Entrevistas
 (agendamento, reagendamento, avanço/reversão de etapa, bloqueio de dias
-anteriores e registro retroativo no mesmo dia).
+anteriores e registro retroativo no mesmo dia), além da integração com o
+Outlook (Graph substituído por um fake).
 
 Também cobre o gateway de LLM: seleção forçada do modelo local, fallback por
 indisponibilidade, fallback por quebra do formato esperado e bloqueio do modo
@@ -398,8 +407,8 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
 | Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `tipo_reprovacao` e `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
-| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"), `PUT /api/entrevistas/{id}` (reagendar), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu) |
-| Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
+| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"; aceita `enviar_outlook` e `participantes`), `PUT /api/entrevistas/{id}` (reagendar; `participantes` opcional), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu), `POST /api/entrevistas/{id}/outlook/sincronizar` (envia ou reenvia ao Outlook) |
+| Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/agenda-outlook` (recrutador autenticado), `PUT /api/sistema/agenda-outlook/participantes-padrao` (somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
@@ -592,6 +601,54 @@ alteração, independentemente do que estiver visível no navegador.
 - Cor por status (agendada/realizada/cancelada/não compareceu — mesma
   legenda do calendário), tooltip customizado ao passar o mouse (candidato,
   vaga, horário, entrevistador, modalidade/local, status).
+
+### Integração com o Outlook
+
+Ao agendar uma entrevista (no Pipeline, em "+ Nova entrevista" ou pelo
+calendário), o compromisso é criado na **agenda Outlook de quem agendou**, e os
+participantes escolhidos (ex.: diretoria) recebem o **convite** do próprio
+Exchange. Quem aceita passa a ter a entrevista na própria agenda. O candidato
+nunca é convidado. A lógica fica em `backend/app/outlook_agenda.py`:
+
+- **Participantes**: o admin define uma lista padrão em **Configurações**
+  (chave `agenda.participantes_padrao` em `configuracoes_sistema`). Ela vem
+  pré-marcada em cada agendamento e pode ser ajustada ali, ou depois no
+  detalhe da entrevista. Só são aceitos e-mails de `OUTLOOK_DOMINIOS_PERMITIDOS`.
+- **Reagendar** atualiza o evento, e o Exchange avisa os convidados.
+  **Cancelada** e **Não compareceu** cancelam o evento, assim como a saída do
+  candidato da etapa Entrevista pelo Pipeline (reprovação, Banco de Talentos
+  ou regressão). **Realizada** mantém o evento como registro.
+- **Online** gera uma reunião do Teams. O link volta para o campo
+  local/link da entrevista, a menos que o recrutador tenha informado outro.
+- **Não bloqueia**: a entrevista é salva primeiro e o envio roda em segundo
+  plano. O resultado aparece no detalhe da entrevista (`outlook_status`:
+  enviado, falha com o motivo e o botão "Tentar novamente", ou cancelado) e na
+  Auditoria. Se o evento for apagado à mão no Outlook, o próximo reagendamento
+  o recria.
+
+**Pré-requisitos (administrador do Microsoft 365).** A integração reaproveita o
+App Registration já usado pelo pipeline-ai para enviar e-mails (credenciais
+`GRAPH_TENANT_ID`/`GRAPH_CLIENT_ID`/`GRAPH_CLIENT_SECRET`, fluxo client
+credentials), mas precisa de mais uma permissão:
+
+1. No Azure (Entra ID) → App registrations → o app → API permissions,
+   adicione **Microsoft Graph → Application → `Calendars.ReadWrite`** e clique
+   em **Grant admin consent**. Sem isso, o envio falha com "Sem permissão".
+2. Recomendado: como uma permissão de aplicação alcança a agenda de qualquer
+   caixa do tenant, restrinja-a às caixas dos recrutadores com uma
+   *Application Access Policy* do Exchange Online (ou RBAC for Applications),
+   ligada a um grupo de segurança habilitado para e-mail (ex.: "RH-Recrutamento").
+   Os participantes não precisam estar no grupo.
+
+**Configuração** (`backend/.env`): `OUTLOOK_AGENDA_HABILITADA=true`, as três
+variáveis `GRAPH_*`, e opcionalmente `OUTLOOK_DURACAO_PADRAO_MIN` (60),
+`OUTLOOK_DOMINIOS_PERMITIDOS` (`arqplast.com.br`) e `PAINEL_URL` (link no
+corpo do convite). No **desenvolvimento**, defina
+`OUTLOOK_REDIRECIONAR_CONVITES_PARA=<seu e-mail>`: todos os convites vão para
+esse endereço em vez da diretoria (a lista original aparece no corpo do
+convite). O organizador continua sendo a caixa real de quem agendou. O
+recrutador precisa ter o e-mail corporativo cadastrado; contas locais sem
+caixa ficam com "Falha no envio".
 
 ## Banco de Talentos
 

@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..auditoria import registrar_auditoria
+from .. import outlook_agenda
 from ..models import MODALIDADES_ENTREVISTA_VALIDAS, STATUS_ENTREVISTA_VALIDOS, Candidato, Candidatura, Entrevista, Recrutador, Vaga
 from ..schemas import EntrevistaCreate, EntrevistaOut, EntrevistaStatusUpdate, EntrevistaUpdate
 from ..security import exigir_permissao
@@ -30,6 +31,12 @@ def _montar_entrevista_out(entrevista: Entrevista, candidatura: Candidatura, can
         candidato_nome=candidato.nome,
         vaga_id=vaga.id,
         vaga_titulo=vaga.titulo,
+        outlook_status=entrevista.outlook_status or "nao_enviado",
+        outlook_organizador=entrevista.outlook_organizador,
+        outlook_participantes=outlook_agenda.participantes_da_entrevista(entrevista),
+        outlook_link_teams=entrevista.outlook_link_teams,
+        outlook_erro=entrevista.outlook_erro,
+        outlook_sincronizado_em=entrevista.outlook_sincronizado_em,
     )
 
 
@@ -73,6 +80,7 @@ def listar_entrevistas(
 @router.post("", response_model=EntrevistaOut, status_code=201)
 def criar_entrevista(
     payload: EntrevistaCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
 ):
@@ -102,6 +110,7 @@ def criar_entrevista(
         modalidade=payload.modalidade,
         local_ou_link=(payload.local_ou_link or "").strip() or None,
     )
+    enviar_outlook = outlook_agenda.preparar_envio(db, entrevista, recrutador, payload.enviar_outlook, payload.participantes)
     db.add(entrevista)
     registrar_auditoria(db, "agendou entrevista", "entrevista", None, f"Agendou entrevista para a candidatura #{candidatura.id} em {payload.data_hora.strftime('%d/%m/%Y às %H:%M')}.", recrutador.nome)
     db.commit()
@@ -113,6 +122,8 @@ def criar_entrevista(
         alterado_por=recrutador.nome,
         observacao="Entrevista adicional agendada para " + payload.data_hora.strftime("%d/%m/%Y às %H:%M") + ".",
     )
+    if enviar_outlook:
+        background_tasks.add_task(outlook_agenda.sincronizar_entrevista, entrevista.id, recrutador.nome)
 
     candidato = db.get(Candidato, candidatura.candidato_id)
     vaga = db.get(Vaga, candidatura.vaga_id)
@@ -123,6 +134,7 @@ def criar_entrevista(
 def reagendar_entrevista(
     entrevista_id: int,
     payload: EntrevistaUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
 ):
@@ -137,6 +149,9 @@ def reagendar_entrevista(
         )
 
     dados = payload.dict(exclude_unset=True)
+    participantes = dados.pop("participantes", None)
+    if participantes is not None and entrevista.outlook_organizador:
+        outlook_agenda.atualizar_participantes(entrevista, participantes)
     data_hora_anterior = entrevista.data_hora
     if "modalidade" in dados and dados["modalidade"] not in MODALIDADES_ENTREVISTA_VALIDAS:
         raise HTTPException(
@@ -148,6 +163,9 @@ def reagendar_entrevista(
     for campo, valor in dados.items():
         setattr(entrevista, campo, valor.strip() if isinstance(valor, str) else valor)
     entrevista.atualizado_em = datetime.utcnow()
+    sincronizar_outlook = outlook_agenda.precisa_sincronizar(entrevista)
+    if sincronizar_outlook:
+        entrevista.outlook_status = "pendente"
     registrar_auditoria(db, "reagendou entrevista", "entrevista", entrevista.id, f"Reagendou entrevista da candidatura #{candidatura.id}.", recrutador.nome)
     db.commit()
     db.refresh(entrevista)
@@ -164,6 +182,8 @@ def reagendar_entrevista(
             alterado_por=recrutador.nome,
             observacao=f"Entrevista reagendada de {anterior} para {nova}.",
         )
+    if sincronizar_outlook:
+        background_tasks.add_task(outlook_agenda.sincronizar_entrevista, entrevista.id, recrutador.nome)
     return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
 
 
@@ -171,6 +191,7 @@ def reagendar_entrevista(
 def atualizar_status_entrevista(
     entrevista_id: int,
     payload: EntrevistaStatusUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
 ):
@@ -265,4 +286,39 @@ def atualizar_status_entrevista(
     registrar_auditoria(db, "atualizou entrevista", "entrevista", entrevista.id, f"Alterou o status da entrevista para {payload.status.replace('_', ' ')}.", recrutador.nome)
     db.commit()
     db.refresh(entrevista)
+    # Cancelada/não compareceu cancelam o evento; realizada o mantém como
+    # registro (sincronizar_entrevista decide a partir do estado atual).
+    if payload.status != "realizada" and outlook_agenda.precisa_sincronizar(entrevista):
+        background_tasks.add_task(outlook_agenda.sincronizar_entrevista, entrevista.id, recrutador.nome)
+    return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
+
+
+@router.post("/{entrevista_id}/outlook/sincronizar", response_model=EntrevistaOut)
+def sincronizar_entrevista_outlook(
+    entrevista_id: int,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    recrutador: Recrutador = Depends(exigir_permissao("agenda_entrevistas", editar=True)),
+):
+    """Botão "Tentar novamente"/"Enviar para o Outlook" da Agenda. Uma
+    entrevista que nunca foi enviada passa a ter o recrutador atual como
+    organizador e a lista padrão de participantes."""
+    if not outlook_agenda.integracao_habilitada():
+        raise HTTPException(status_code=400, detail="A integração com o Outlook não está habilitada.")
+    linha = _buscar_com_join(db, entrevista_id)
+    if not linha:
+        raise HTTPException(status_code=404, detail="Entrevista não encontrada")
+    entrevista, candidatura, candidato, vaga = linha
+    if entrevista.status != "agendada":
+        raise HTTPException(status_code=400, detail="Só é possível enviar ao Outlook uma entrevista ainda agendada.")
+    if entrevista.outlook_organizador:
+        entrevista.outlook_status = "pendente"
+        entrevista.outlook_erro = None
+        agendar = True
+    else:
+        agendar = outlook_agenda.preparar_envio(db, entrevista, recrutador, True, None)
+    db.commit()
+    db.refresh(entrevista)
+    if agendar:
+        background_tasks.add_task(outlook_agenda.sincronizar_entrevista, entrevista.id, recrutador.nome)
     return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
