@@ -267,11 +267,83 @@
   @media(max-width:760px){.indicadores-grid{grid-template-columns:1fr;}.funil-linha{grid-template-columns:82px 1fr 62px;}}
 
   #view-configuracoes{overflow-y:auto;padding-bottom:1rem;}
-  .config-tipos-card{flex:0 0 auto;margin-bottom:1rem;}
-  .config-tipos-form{display:flex;gap:.6rem;align-items:flex-end;padding:1rem 1.4rem;border-bottom:1px solid var(--line-soft);}
-  .config-tipos-form .field{flex:1;margin:0;}
-  .config-tipos-form .btn{flex:0 0 auto;}
-  @media(max-width:620px){.config-tipos-form{align-items:stretch;flex-direction:column;}}
+  /* Faixa de resumo: situação de cada área em um relance; clicar leva ao cartão. */
+  .config-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1rem;}
+  .config-resumo__item{display:flex;gap:.8rem;align-items:center;text-align:left;font:inherit;cursor:pointer;
+    background:rgba(255,255,255,0.88);border:1px solid var(--line-soft);border-left:4px solid var(--neutral);
+    border-radius:var(--radius-card);box-shadow:var(--shadow-glass);padding:.9rem 1.1rem;min-width:0;transition:transform .15s,box-shadow .15s;}
+  .config-resumo__item:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(11,82,148,.14);}
+  .config-resumo__item:focus-visible{outline:2px solid var(--brand-500);outline-offset:2px;}
+  .config-resumo__icone{flex:0 0 auto;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--line-soft);color:var(--ink-700);}
+  .config-resumo__texto{display:flex;flex-direction:column;min-width:0;}
+  .config-resumo__rotulo{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-500);}
+  .config-resumo__texto strong{font-size:1.05rem;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .config-resumo__texto small{font-size:.74rem;color:var(--ink-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .config-resumo__item.is-ok{border-left-color:var(--success);}
+  .config-resumo__item.is-ok .config-resumo__icone{background:#dcfce7;color:#166534;}
+  .config-resumo__item.is-alerta{border-left-color:var(--warning);}
+  .config-resumo__item.is-alerta .config-resumo__icone{background:#fef3c7;color:#92400e;}
+  .config-resumo__item.is-erro{border-left-color:var(--danger);}
+  .config-resumo__item.is-erro .config-resumo__icone{background:#fee2e2;color:#991b1b;}
+  .config-resumo__item.is-info{border-left-color:var(--brand-500);}
+  .config-resumo__item.is-info .config-resumo__icone{background:#e0ecf8;color:var(--brand-700);}
+
+  .config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch;}
+  .config-card{display:flex;flex-direction:column;min-width:0;scroll-margin-top:1rem;}
+  .config-card--largo{grid-column:1/-1;}
+  .config-card.is-destacado{animation:config-destaque 1.2s ease-out;}
+  @keyframes config-destaque{0%{box-shadow:0 0 0 3px var(--brand-300);}100%{box-shadow:var(--shadow-glass);}}
+  .config-card__head{display:flex;gap:.85rem;align-items:flex-start;padding:1.1rem 1.3rem;border-bottom:1px solid var(--line-soft);}
+  .config-card__icone{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#e0ecf8;color:var(--brand-700);}
+  .config-card__titulo{flex:1;min-width:0;}
+  .config-card__titulo h2{font-size:1rem;margin:0;color:var(--ink-900);}
+  .config-card__titulo p{font-size:.8rem;color:var(--ink-500);line-height:1.45;margin:.2rem 0 0;}
+  .config-card__acoes{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;}
+  .config-card__corpo{padding:1rem 1.3rem 1.2rem;}
+  .config-card__erro{margin:1rem 1.3rem 0;}
+  .config-card__rodape{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:1rem;}
+  .config-card__nota{font-size:.74rem;color:var(--ink-500);}
+  .config-card .outlook-convite{border:none;background:none;padding:0;margin:0;}
+  .config-card .outlook-convite__rotulo{margin-top:0;}
+  .config-card .outlook-convite__add input{border:1px solid var(--line);border-radius:var(--radius-sm);padding:0.55rem 0.8rem;font:inherit;font-size:.88rem;background:rgba(255,255,255,0.95);color:var(--ink-700);}
+  .config-card .outlook-convite__add input:focus-visible{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 3px rgba(59,130,246,.18);}
+  .config-card__rodape .btn{white-space:nowrap;flex:0 0 auto;}
+
+  .config-inline-form{display:flex;gap:.6rem;align-items:flex-end;margin-bottom:1rem;}
+  .config-inline-form .field{flex:1;margin:0;}
+  .config-inline-form .btn{flex:0 0 auto;}
+  .config-chips{display:flex;flex-wrap:wrap;gap:.45rem;}
+  .config-chip{display:inline-flex;align-items:center;padding:.35rem .75rem;border-radius:999px;background:#f1f5f9;border:1px solid var(--line-soft);font-size:.78rem;font-weight:600;color:var(--ink-800);}
+  .config-chips .empty-state{padding:.5rem 0;text-align:left;}
+
+  .config-backups__cabecalho,.config-backup{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) minmax(0,.8fr) 12.5rem;gap:1rem;align-items:center;padding:.65rem 1.3rem;}
+  .config-backups__cabecalho{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-500);border-bottom:1px solid var(--line-soft);background:#f8fafc;}
+  .config-backups{max-height:420px;overflow-y:auto;}
+  .config-backup{border-bottom:1px solid var(--line-soft);font-size:.84rem;color:var(--ink-700);}
+  .config-backup:last-child{border-bottom:none;}
+  .config-backup:hover{background:#f8fafc;}
+  .config-backup__nome{display:flex;align-items:center;gap:.5rem;min-width:0;font-weight:600;color:var(--ink-900);}
+  .config-backup__nome code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .config-backup__selo{flex:0 0 auto;font-size:.66rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:#dcfce7;color:#166534;}
+  .config-backup__acoes{display:flex;gap:.4rem;justify-content:flex-end;}
+
+  @media(max-width:1100px){
+    .config-grid{grid-template-columns:1fr;}
+    .config-resumo{grid-template-columns:1fr;gap:.5rem;}
+    .config-resumo__item{padding:.6rem .85rem;}
+    .config-resumo__icone{width:32px;height:32px;}
+    .config-card__head{flex-wrap:wrap;}
+    .config-card__acoes{width:100%;justify-content:flex-start;}
+  }
+  @media(max-width:760px){
+    .config-card__rodape{flex-direction:column;align-items:stretch;}
+    .config-card__acoes .btn{flex:1;}
+    .config-inline-form{flex-direction:column;align-items:stretch;}
+    .config-backups__cabecalho{display:none;}
+    .config-backup{grid-template-columns:auto 1fr;gap:.3rem .8rem;}
+    .config-backup__nome{grid-column:1/-1;}
+    .config-backup__acoes{grid-column:1/-1;justify-content:flex-start;}
+  }
 
   /* Dashboard compacto para notebooks: mantém métricas, filtros e os quatro
      grupos de indicadores dentro da altura útil da janela, sem rolagem da
@@ -709,7 +781,6 @@
   .outlook-status--pendente{background:#e0ecf8;color:var(--brand-800);}
   .outlook-status--erro{background:#fee2e2;color:#991b1b;}
   .outlook-status--cancelado,.outlook-status--nao_enviado{background:var(--line-soft);color:var(--ink-700);}
-  .config-outlook-form textarea{width:100%;font-family:inherit;}
   .agenda-cal__mais{font-size:0.66rem;color:var(--brand-700);font-weight:700;background:none;border:none;padding:0;text-align:left;cursor:pointer;}
 
   /* Cabeçalho e corpo ficam no MESMO contêiner de rolagem (cabeçalho fixo via
@@ -1166,50 +1237,93 @@
       </div>
 
       <div id="view-configuracoes" hidden>
-        <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Parâmetros administrativos, backup e restauração do sistema.</p></div>
-        <section class="card list-card config-tipos-card">
-          <div class="list-head">
-            <h2>Tipos de reprovação</h2>
-          </div>
-          <p class="import-intro">Opções exibidas no modal de reprovação. Somente administradores podem cadastrar novos tipos; as classificações já usadas permanecem preservadas no histórico dos candidatos.</p>
-          <form class="config-tipos-form" id="tipo-reprovacao-form">
-            <div class="field">
-              <label for="tipo-reprovacao-nome">Novo tipo</label>
-              <input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required>
+        <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Parâmetros administrativos, integrações, backup e restauração do sistema.</p></div>
+
+        <div class="config-resumo" aria-label="Resumo das configurações">
+          <button type="button" class="config-resumo__item" id="config-resumo-backup" data-config-ir="config-card-backup">
+            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
+            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Último backup</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+          </button>
+          <button type="button" class="config-resumo__item" id="config-resumo-outlook" data-config-ir="config-card-outlook">
+            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
+            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Convites do Outlook</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+          </button>
+          <button type="button" class="config-resumo__item" id="config-resumo-reprovacao" data-config-ir="config-card-reprovacao">
+            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
+            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Tipos de reprovação</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+          </button>
+        </div>
+
+        <div class="config-grid">
+          <section class="card config-card" id="config-card-reprovacao">
+            <header class="config-card__head">
+              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
+              <div class="config-card__titulo">
+                <h2>Tipos de reprovação</h2>
+                <p>Opções do modal de reprovação. As classificações já usadas continuam preservadas no histórico dos candidatos.</p>
+              </div>
+            </header>
+            <div class="config-card__corpo">
+              <form class="config-inline-form" id="tipo-reprovacao-form">
+                <div class="field">
+                  <label for="tipo-reprovacao-nome">Novo tipo</label>
+                  <input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required>
+                </div>
+                <button type="submit" class="btn btn--primary btn--small" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
+              </form>
+              <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
+              <div id="tipos-reprovacao-lista" class="config-chips"></div>
             </div>
-            <button type="submit" class="btn btn--primary btn--small" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
-          </form>
-          <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
-          <div id="tipos-reprovacao-lista"></div>
-        </section>
-        <section class="card list-card config-tipos-card">
-          <div class="list-head">
-            <h2>Convites do Outlook para entrevistas</h2>
-            <span class="outlook-status" id="config-outlook-situacao"></span>
-          </div>
-          <p class="import-intro">Ao agendar uma entrevista, o compromisso é criado na agenda Outlook de quem agendou e os participantes abaixo (ex.: diretoria) recebem o convite. Eles já vêm marcados em cada agendamento e podem ser removidos ou complementados ali. O candidato não é convidado.</p>
-          <form class="config-tipos-form config-outlook-form" id="config-outlook-form">
-            <div class="field">
-              <label for="config-outlook-participantes">Participantes padrão (um e-mail por linha)</label>
-              <textarea id="config-outlook-participantes" rows="3" placeholder="diretoria@arqplast.com.br"></textarea>
-            </div>
-            <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-config-outlook">Salvar</button>
-          </form>
-          <div id="config-outlook-erro" class="form-error" hidden></div>
-        </section>
-        <section class="card list-card">
-          <div class="list-head">
-            <h2>Backup do banco de dados</h2>
-            <div class="vaga-row__actions">
-              <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
-              <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
-            </div>
-            <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
-          </div>
-          <p class="import-intro">Backup automático diário às 02:15, com retenção de 30 dias (ver README). Use "Fazer backup agora" para gerar uma cópia extra a qualquer momento — por exemplo, antes de uma restauração. "Importar backup" envia um arquivo .dump baixado antes: ele passa a aparecer na lista, mas só substitui os dados atuais se você clicar em "Restaurar".</p>
-          <div id="backups-erro" class="form-error" hidden></div>
-          <div id="backups-lista"></div>
-        </section>
+          </section>
+
+          <section class="card config-card" id="config-card-outlook">
+            <header class="config-card__head">
+              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
+              <div class="config-card__titulo">
+                <h2>Convites do Outlook</h2>
+                <p>A entrevista vai para a agenda de quem agendou. Estes participantes (ex.: diretoria) já vêm marcados em cada agendamento; o candidato não é convidado.</p>
+              </div>
+              <span class="outlook-status" id="config-outlook-situacao"></span>
+            </header>
+            <form class="config-card__corpo" id="config-outlook-form">
+              <div class="outlook-convite" id="config-outlook-participantes" data-outlook-convite>
+                <label class="outlook-convite__toggle" hidden><input type="checkbox" data-outlook-enviar checked></label>
+                <div data-outlook-participantes-wrap>
+                  <span class="outlook-convite__rotulo">Participantes padrão</span>
+                  <div class="outlook-chips" data-outlook-chips></div>
+                  <div class="outlook-convite__add">
+                    <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante padrão">
+                    <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+                  </div>
+                  <p class="outlook-convite__dica" data-outlook-dica>Somente e-mails internos. Pressione Enter para adicionar.</p>
+                </div>
+              </div>
+              <div id="config-outlook-erro" class="form-error" hidden></div>
+              <div class="config-card__rodape">
+                <span class="config-card__nota" id="config-outlook-nota"></span>
+                <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-config-outlook">Salvar participantes</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card config-card config-card--largo" id="config-card-backup">
+            <header class="config-card__head">
+              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
+              <div class="config-card__titulo">
+                <h2>Backup do banco de dados</h2>
+                <p>Automático todo dia às 02:15, com retenção de 30 dias. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar".</p>
+              </div>
+              <div class="config-card__acoes">
+                <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
+                <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
+              </div>
+              <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
+            </header>
+            <div id="backups-erro" class="form-error config-card__erro" hidden></div>
+            <div class="config-backups__cabecalho" aria-hidden="true"><span>Arquivo</span><span>Criado em</span><span>Tamanho</span><span></span></div>
+            <div id="backups-lista" class="config-backups"></div>
+          </section>
+        </div>
       </div>
 
       <div id="view-vagas-cadastro" hidden>
@@ -2920,9 +3034,63 @@ Vale Transporte para Boituva</textarea>
   function renderizarTiposReprovacaoConfiguracao() {
     var lista = document.getElementById('tipos-reprovacao-lista');
     lista.innerHTML = tiposReprovacaoCache.map(function (tipo) {
-      return '<div class="vaga-row"><div class="vaga-row__body"><h3>' + escapeHtml(tipo) + '</h3></div></div>';
+      return '<span class="config-chip">' + escapeHtml(tipo) + '</span>';
     }).join('') || '<div class="empty-state">Nenhum tipo cadastrado.</div>';
+    atualizarResumoConfiguracoes();
   }
+
+  // ---- Faixa de resumo da tela Configurações ----
+  // Cada indicador reflete o que já foi carregado nos cartões abaixo; a cor
+  // da borda sinaliza o que precisa de atenção (ex.: backup atrasado).
+  var backupsSituacao = 'carregando'; // carregando | ok | erro
+  function definirResumoConfig(id, estado, valor, detalhe) {
+    var item = document.getElementById(id);
+    item.classList.remove('is-ok', 'is-alerta', 'is-erro', 'is-info');
+    if (estado) item.classList.add('is-' + estado);
+    item.querySelector('[data-resumo-valor]').textContent = valor;
+    item.querySelector('[data-resumo-detalhe]').textContent = detalhe;
+  }
+  function atualizarResumoConfiguracoes() {
+    if (backupsSituacao === 'erro') {
+      definirResumoConfig('config-resumo-backup', 'erro', 'Indisponível', 'Não foi possível ler a lista de backups');
+    } else if (backupsSituacao === 'ok') {
+      var ultimo = backupsCache.reduce(function (maisRecente, b) {
+        return !maisRecente || b.criado_em > maisRecente.criado_em ? b : maisRecente;
+      }, null);
+      if (!ultimo) {
+        definirResumoConfig('config-resumo-backup', 'erro', 'Nenhum backup', 'Gere um backup agora');
+      } else {
+        var horas = (Date.now() - new Date(ultimo.criado_em.endsWith('Z') ? ultimo.criado_em : ultimo.criado_em + 'Z')) / 36e5;
+        var copias = backupsCache.length + (backupsCache.length === 1 ? ' cópia' : ' cópias') + ' guardadas';
+        definirResumoConfig(
+          'config-resumo-backup', horas <= 26 ? 'ok' : horas <= 72 ? 'alerta' : 'erro',
+          formatarDataHoraISO(ultimo.criado_em),
+          horas <= 26 ? copias : 'Atrasado: há ' + Math.floor(horas / 24) + ' dia(s) · ' + copias
+        );
+      }
+    }
+    var participantes = (agendaOutlookConfig.participantes_padrao || []).length;
+    definirResumoConfig(
+      'config-resumo-outlook', agendaOutlookConfig.habilitada ? 'ok' : null,
+      agendaOutlookConfig.habilitada ? 'Ativa' : 'Desligada',
+      participantes + (participantes === 1 ? ' participante padrão' : ' participantes padrão') +
+        (agendaOutlookConfig.convites_redirecionados_para ? ' · modo de testes' : '')
+    );
+    definirResumoConfig(
+      'config-resumo-reprovacao', 'info',
+      tiposReprovacaoCache.length + (tiposReprovacaoCache.length === 1 ? ' tipo' : ' tipos'),
+      'Exibidos ao reprovar um candidato'
+    );
+  }
+  document.querySelectorAll('[data-config-ir]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+      var cartao = document.getElementById(botao.getAttribute('data-config-ir'));
+      cartao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      cartao.classList.remove('is-destacado');
+      void cartao.offsetWidth;
+      cartao.classList.add('is-destacado');
+    });
+  });
 
   function carregarTiposReprovacaoConfiguracao() {
     var lista = document.getElementById('tipos-reprovacao-lista');
@@ -2986,12 +3154,15 @@ Vale Transporte para Boituva</textarea>
       })
       .then(function (backups) {
         backupsCache = backups;
+        backupsSituacao = 'ok';
         renderizarBackups();
       })
       .catch(function (err) {
         lista.innerHTML = '';
         erro.textContent = err.message;
         erro.hidden = false;
+        backupsSituacao = 'erro';
+        atualizarResumoConfiguracoes();
       });
   }
 
@@ -3026,15 +3197,22 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarBackups() {
     var lista = document.getElementById('backups-lista');
+    atualizarResumoConfiguracoes();
     if (!backupsCache.length) {
       lista.innerHTML = '<div class="empty-state">Nenhum backup encontrado ainda.</div>';
       return;
     }
+    var maisRecente = backupsCache.reduce(function (atual, b) {
+      return !atual || b.criado_em > atual.criado_em ? b : atual;
+    }, null);
     lista.innerHTML = backupsCache.map(function (b) {
       return '' +
-        '<div class="vaga-row">' +
-        '  <div class="vaga-row__body"><h3>' + escapeHtml(b.nome) + '</h3><p>' + formatarDataHoraISO(b.criado_em) + ' · ' + formatarTamanhoArquivo(b.tamanho_bytes) + '</p></div>' +
-        '  <div class="vaga-row__actions">' +
+        '<div class="config-backup">' +
+        '  <span class="config-backup__nome"><code title="' + escapeHtml(b.nome) + '">' + escapeHtml(b.nome) + '</code>' +
+             (b === maisRecente ? '<span class="config-backup__selo">Mais recente</span>' : '') + '</span>' +
+        '  <span>' + formatarDataHoraISO(b.criado_em) + '</span>' +
+        '  <span>' + formatarTamanhoArquivo(b.tamanho_bytes) + '</span>' +
+        '  <div class="config-backup__acoes">' +
         '    <button type="button" class="btn btn--ghost btn--small" data-baixar-backup="' + escapeHtml(b.nome) + '"><svg width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg>Baixar</button>' +
         '    <button type="button" class="btn btn--danger btn--small" data-restaurar-backup="' + escapeHtml(b.nome) + '" data-restaurar-data="' + escapeHtml(b.criado_em) + '">Restaurar</button>' +
         '  </div>' +
@@ -4568,7 +4746,7 @@ Vale Transporte para Boituva</textarea>
 
     return {
       preparar: function (lista, visivel) {
-        raiz.hidden = !agendaOutlookConfig.habilitada || visivel === false;
+        raiz.hidden = (!agendaOutlookConfig.habilitada && !opcoes.sempreVisivel) || visivel === false;
         enviar.checked = true;
         wrap.hidden = false;
         participantes = (lista || agendaOutlookConfig.participantes_padrao || []).slice();
@@ -4593,18 +4771,23 @@ Vale Transporte para Boituva</textarea>
   function renderizarConfigOutlook() {
     var situacao = document.getElementById('config-outlook-situacao');
     situacao.className = 'outlook-status outlook-status--' + (agendaOutlookConfig.habilitada ? 'sincronizado' : 'nao_enviado');
-    situacao.textContent = agendaOutlookConfig.habilitada
-      ? (agendaOutlookConfig.convites_redirecionados_para ? 'Ativa (testes: convites para ' + agendaOutlookConfig.convites_redirecionados_para + ')' : 'Integração ativa')
-      : 'Integração desligada no servidor';
-    document.getElementById('config-outlook-participantes').value = (agendaOutlookConfig.participantes_padrao || []).join('\n');
+    situacao.textContent = agendaOutlookConfig.habilitada ? 'Ativa' : 'Desligada';
+    var nota = [];
+    if (!agendaOutlookConfig.habilitada) nota.push('Integração desligada no servidor (OUTLOOK_AGENDA_HABILITADA).');
+    if (agendaOutlookConfig.convites_redirecionados_para) nota.push('Ambiente de testes: convites vão para ' + agendaOutlookConfig.convites_redirecionados_para + '.');
+    if (agendaOutlookConfig.duracao_padrao_min) nota.push('Duração padrão: ' + agendaOutlookConfig.duracao_padrao_min + ' min.');
+    document.getElementById('config-outlook-nota').textContent = nota.join(' ');
+    conviteOutlookConfig.preparar(agendaOutlookConfig.participantes_padrao || []);
+    atualizarResumoConfiguracoes();
   }
 
   document.getElementById('config-outlook-form').addEventListener('submit', function (evt) {
     evt.preventDefault();
     var erro = document.getElementById('config-outlook-erro');
     var botao = document.getElementById('btn-salvar-config-outlook');
-    var participantes = document.getElementById('config-outlook-participantes').value
-      .split(/[;,\s]+/).map(function (v) { return v.trim(); }).filter(Boolean);
+    var convite = conviteOutlookConfig.coletar();
+    if (!convite) return;
+    var participantes = convite.participantes || [];
     erro.hidden = true;
     botao.disabled = true;
     apiFetch('/sistema/agenda-outlook/participantes-padrao', { method: 'PUT', body: JSON.stringify({ participantes: participantes }) })
@@ -4623,6 +4806,7 @@ Vale Transporte para Boituva</textarea>
       .finally(function () { botao.disabled = false; });
   });
 
+  var conviteOutlookConfig = criarCampoConviteOutlook('config-outlook-participantes', { semToggle: true, sempreVisivel: true });
   var conviteOutlookAgendar = criarCampoConviteOutlook('agendar-entrevista-outlook');
   var conviteOutlookNovaEntrevista = criarCampoConviteOutlook('nova-entrevista-outlook');
   var conviteOutlookDetalhe = criarCampoConviteOutlook('entrevista-detalhe-outlook', { semToggle: true });
