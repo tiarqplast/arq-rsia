@@ -619,9 +619,12 @@ a lista de valores de uma coluna mostra só os valores das linhas que passam
 pelos filtros das outras colunas, filtros de colunas diferentes se somam, e
 marcar tudo equivale a não filtrar. O botão da coluna fica destacado (funil
 e/ou seta) quando há filtro ou ordenação, e o cabeçalho mostra "Mostrando X
-de Y candidatos" com "Limpar filtros". Os filtros da barra acima da tabela
-(área, gênero, estado civil, cidade, idade) continuam valendo em conjunto.
-Tudo roda no navegador, sobre a lista já carregada.
+de Y candidatos". Os filtros da barra acima da tabela — busca por nome ou
+cargo aderente, cargo aderente, processo seletivo, área, gênero, estado civil,
+cidade e faixa etária — continuam valendo em conjunto. Sempre que qualquer
+filtro, busca ou ordenação estiver ativo, o cabeçalho exibe **Limpar filtros**;
+um clique remove todos eles e restaura a listagem completa. Tudo roda no
+navegador, sobre a lista já carregada.
 
 Além dos dados básicos, o cadastro aceita opcionalmente PCD, se possui
 filhos (Não / 1 / Mais de 1 / Mais de 5), pretensão salarial, última empresa
