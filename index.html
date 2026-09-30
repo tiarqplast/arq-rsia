@@ -6297,6 +6297,18 @@ Vale Transporte para Boituva</textarea>
     });
   }
 
+  function possuiFiltrosTopoAtivos() {
+    return bancoTalentosBusca.value.trim() !== '' ||
+      bancoTalentosFiltroProcesso.value !== '' ||
+      bancoTalentosFiltroArea.value !== '' ||
+      bancoTalentosFiltroCargoAderente.value !== '' ||
+      bancoTalentosFiltroGenero.value !== '' ||
+      bancoTalentosFiltroEstadoCivil.value !== '' ||
+      bancoTalentosFiltroCidade.value !== '' ||
+      bancoTalentosFiltroIdadeMin.value !== '' ||
+      bancoTalentosFiltroIdadeMax.value !== '';
+  }
+
   [bancoTalentosBusca, bancoTalentosFiltroIdadeMin, bancoTalentosFiltroIdadeMax].forEach(function (el) {
     el.addEventListener('input', aplicarFiltrosBancoTalentos);
   });
@@ -6417,12 +6429,23 @@ Vale Transporte para Boituva</textarea>
     var total = bancoTalentosCache.length;
     document.getElementById('banco-talentos-contagem').textContent = !total ? ''
       : (visiveis === total ? total + ' candidato' + (total === 1 ? '' : 's') : 'Mostrando ' + visiveis + ' de ' + total + ' candidatos');
-    document.getElementById('btn-limpar-filtros-colunas').hidden = !Object.keys(filtrosColuna).length && !ordenacaoColuna;
+    document.getElementById('btn-limpar-filtros-colunas').hidden = !possuiFiltrosTopoAtivos() &&
+      !Object.keys(filtrosColuna).length && !ordenacaoColuna;
   }
 
   document.getElementById('btn-limpar-filtros-colunas').addEventListener('click', function () {
+    bancoTalentosBusca.value = '';
+    bancoTalentosFiltroProcesso.value = '';
+    bancoTalentosFiltroArea.value = '';
+    bancoTalentosFiltroCargoAderente.value = '';
+    bancoTalentosFiltroGenero.value = '';
+    bancoTalentosFiltroEstadoCivil.value = '';
+    bancoTalentosFiltroCidade.value = '';
+    bancoTalentosFiltroIdadeMin.value = '';
+    bancoTalentosFiltroIdadeMax.value = '';
     filtrosColuna = {};
     ordenacaoColuna = null;
+    fecharExcelFiltro();
     aplicarFiltrosBancoTalentos();
   });
 
