@@ -69,3 +69,29 @@ LLM_SECONDARY_NAME = os.getenv("LLM_SECONDARY_NAME", "Modelo secundário").strip
 LLM_SECONDARY_TIMEOUT_SECONDS = int(os.getenv("LLM_SECONDARY_TIMEOUT_SECONDS", "180"))
 LLM_SECONDARY_MIN_OUTPUT_TOKENS = max(0, int(os.getenv("LLM_SECONDARY_MIN_OUTPUT_TOKENS", "0")))
 LLM_SECONDARY_CONFIGURED = bool(LLM_SECONDARY_URL and LLM_SECONDARY_MODEL)
+
+# Agenda de Entrevistas → Outlook, via Microsoft Graph com credenciais de
+# aplicação (client credentials). É o mesmo App Registration do tenant usado
+# pelo pipeline-ai para envio de e-mail; além de Mail.Send, ele precisa da
+# permissão de aplicação Calendars.ReadWrite com consentimento de admin. O
+# evento nasce na agenda do recrutador que agendou e o Exchange envia os
+# convites aos participantes. Desligado por padrão: sem a flag, nenhuma
+# chamada ao Graph é feita e o agendamento funciona como antes.
+GRAPH_TENANT_ID = os.getenv("GRAPH_TENANT_ID", "").strip()
+GRAPH_CLIENT_ID = os.getenv("GRAPH_CLIENT_ID", "").strip()
+GRAPH_CLIENT_SECRET = os.getenv("GRAPH_CLIENT_SECRET", "").strip()
+OUTLOOK_AGENDA_HABILITADA = os.getenv("OUTLOOK_AGENDA_HABILITADA", "false").lower() in {"1", "true", "yes", "sim"}
+OUTLOOK_DURACAO_PADRAO_MIN = max(15, int(os.getenv("OUTLOOK_DURACAO_PADRAO_MIN", "60")))
+# Só convidados destes domínios são aceitos — o convite leva o nome do
+# candidato e da vaga, então não deve sair da empresa por engano.
+OUTLOOK_DOMINIOS_PERMITIDOS = [
+    dominio.strip().lower().lstrip("@")
+    for dominio in os.getenv("OUTLOOK_DOMINIOS_PERMITIDOS", "arqplast.com.br").split(",")
+    if dominio.strip()
+]
+# Somente para o ambiente de desenvolvimento: quando preenchido, todos os
+# convites vão para este e-mail em vez dos participantes escolhidos, para
+# que um teste no dev nunca chegue à agenda da diretoria.
+OUTLOOK_REDIRECIONAR_CONVITES_PARA = os.getenv("OUTLOOK_REDIRECIONAR_CONVITES_PARA", "").strip()
+# Endereço do painel incluído no corpo do convite (opcional).
+PAINEL_URL = os.getenv("PAINEL_URL", "").strip()

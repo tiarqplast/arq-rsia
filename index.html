@@ -693,6 +693,23 @@
   .agenda-cal__dia.is-hoje .agenda-cal__dia-numero{background:var(--brand-700);color:#fff;}
   .agenda-cal__evento{border:none;border-radius:5px;padding:0.14rem 0.4rem;font-size:0.68rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;text-align:left;width:100%;display:block;}
   .agenda-cal__evento.is-dragging{opacity:0.35;}
+  .outlook-convite{border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:0.6rem 0.75rem;margin:0.5rem 0;background:#f8fafc;}
+  .outlook-convite__toggle{display:flex;gap:0.45rem;align-items:center;font-size:0.8rem;font-weight:600;color:var(--ink-800);cursor:pointer;}
+  .outlook-convite__rotulo{display:block;font-size:0.74rem;font-weight:600;color:var(--ink-700);margin:0.55rem 0 0.3rem;}
+  .outlook-chips{display:flex;flex-wrap:wrap;gap:0.3rem;min-height:1.2rem;}
+  .outlook-chip{display:inline-flex;align-items:center;gap:0.25rem;padding:0.15rem 0.3rem 0.15rem 0.55rem;border-radius:999px;background:#e0ecf8;color:var(--brand-800);font-size:0.72rem;font-weight:600;}
+  .outlook-chip button{border:none;background:none;color:inherit;cursor:pointer;font-size:0.85rem;line-height:1;padding:0 0.15rem;}
+  .outlook-chips__vazio{font-size:0.72rem;color:var(--ink-500);}
+  .outlook-convite__add{display:flex;gap:0.4rem;margin-top:0.4rem;}
+  .outlook-convite__add input{flex:1;min-width:0;}
+  .outlook-convite__dica{font-size:0.7rem;color:var(--ink-500);margin:0.35rem 0 0;}
+  .outlook-convite__dica.is-erro{color:var(--danger);}
+  .outlook-status{display:inline-block;padding:0.1rem 0.5rem;border-radius:999px;font-size:0.7rem;font-weight:700;}
+  .outlook-status--sincronizado{background:#dcfce7;color:#166534;}
+  .outlook-status--pendente{background:#e0ecf8;color:var(--brand-800);}
+  .outlook-status--erro{background:#fee2e2;color:#991b1b;}
+  .outlook-status--cancelado,.outlook-status--nao_enviado{background:var(--line-soft);color:var(--ink-700);}
+  .config-outlook-form textarea{width:100%;font-family:inherit;}
   .agenda-cal__mais{font-size:0.66rem;color:var(--brand-700);font-weight:700;background:none;border:none;padding:0;text-align:left;cursor:pointer;}
 
   /* Cabeçalho e corpo ficam no MESMO contêiner de rolagem (cabeçalho fixo via
@@ -1275,6 +1292,21 @@
           </form>
           <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
           <div id="tipos-reprovacao-lista"></div>
+        </section>
+        <section class="card list-card config-tipos-card">
+          <div class="list-head">
+            <h2>Convites do Outlook para entrevistas</h2>
+            <span class="outlook-status" id="config-outlook-situacao"></span>
+          </div>
+          <p class="import-intro">Ao agendar uma entrevista, o compromisso é criado na agenda Outlook de quem agendou e os participantes abaixo (ex.: diretoria) recebem o convite. Eles já vêm marcados em cada agendamento e podem ser removidos ou complementados ali. O candidato não é convidado.</p>
+          <form class="config-tipos-form config-outlook-form" id="config-outlook-form">
+            <div class="field">
+              <label for="config-outlook-participantes">Participantes padrão (um e-mail por linha)</label>
+              <textarea id="config-outlook-participantes" rows="3" placeholder="diretoria@arqplast.com.br"></textarea>
+            </div>
+            <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-config-outlook">Salvar</button>
+          </form>
+          <div id="config-outlook-erro" class="form-error" hidden></div>
         </section>
         <section class="card list-card">
           <div class="list-head">
@@ -2158,6 +2190,18 @@ Vale Transporte para Boituva</textarea>
               <input type="text" id="agendar-entrevista-local" placeholder="Endereço, link ou número de telefone">
             </div>
           </div>
+          <div class="outlook-convite" id="agendar-entrevista-outlook" data-outlook-convite hidden>
+            <label class="outlook-convite__toggle"><input type="checkbox" data-outlook-enviar checked> Enviar para o Outlook (sua agenda e convite aos participantes)</label>
+            <div data-outlook-participantes-wrap>
+              <span class="outlook-convite__rotulo">Participantes convidados</span>
+              <div class="outlook-chips" data-outlook-chips></div>
+              <div class="outlook-convite__add">
+                <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante">
+                <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+              </div>
+              <p class="outlook-convite__dica" data-outlook-dica>O candidato não recebe este convite.</p>
+            </div>
+          </div>
           <p class="vf-field-error" id="agendar-entrevista-erro" hidden>Preencha data, horário e entrevistador.</p>
         </div>
         <div class="vf-modal-footer">
@@ -2436,6 +2480,18 @@ Vale Transporte para Boituva</textarea>
               </div>
             </div>
             <p class="vf-field-error" id="entrevista-detalhe-erro" hidden>Não é possível agendar uma entrevista no passado.</p>
+            <div class="outlook-convite" id="entrevista-detalhe-outlook" data-outlook-convite hidden>
+              <label class="outlook-convite__toggle"><input type="checkbox" data-outlook-enviar checked> Enviar para o Outlook (sua agenda e convite aos participantes)</label>
+              <div data-outlook-participantes-wrap>
+                <span class="outlook-convite__rotulo">Participantes convidados</span>
+                <div class="outlook-chips" data-outlook-chips></div>
+                <div class="outlook-convite__add">
+                  <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante">
+                  <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+                </div>
+                <p class="outlook-convite__dica" data-outlook-dica>O candidato não recebe este convite.</p>
+              </div>
+            </div>
           </div>
           <div class="field" id="entrevista-detalhe-resultado-wrap" hidden>
             <label for="entrevista-detalhe-anotacoes">Anotações da entrevista</label>
@@ -2481,6 +2537,18 @@ Vale Transporte para Boituva</textarea>
             <div class="field">
               <label for="nova-entrevista-local">Local / link / telefone</label>
               <input type="text" id="nova-entrevista-local" placeholder="Endereço, link ou número de telefone">
+            </div>
+          </div>
+          <div class="outlook-convite" id="nova-entrevista-outlook" data-outlook-convite hidden>
+            <label class="outlook-convite__toggle"><input type="checkbox" data-outlook-enviar checked> Enviar para o Outlook (sua agenda e convite aos participantes)</label>
+            <div data-outlook-participantes-wrap>
+              <span class="outlook-convite__rotulo">Participantes convidados</span>
+              <div class="outlook-chips" data-outlook-chips></div>
+              <div class="outlook-convite__add">
+                <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante">
+                <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+              </div>
+              <p class="outlook-convite__dica" data-outlook-dica>O candidato não recebe este convite.</p>
             </div>
           </div>
           <p class="vf-field-error" id="nova-entrevista-extra-erro" hidden>Preencha candidato, data, horário e entrevistador.</p>
@@ -3221,6 +3289,7 @@ Vale Transporte para Boituva</textarea>
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
+    carregarConfigAgendaOutlook();
     carregarConfiguracaoIA();
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
@@ -4538,6 +4607,145 @@ Vale Transporte para Boituva</textarea>
     return data < dataDeHojeISO();
   }
 
+  // ---- Convites do Outlook (Agenda de Entrevistas) ----
+  // O backend cria o compromisso na agenda de quem agendou e envia o convite
+  // aos participantes (ver backend/app/outlook_agenda.py). Os controles só
+  // aparecem quando a integração está habilitada no servidor.
+  var agendaOutlookConfig = { habilitada: false, participantes_padrao: [], dominios_permitidos: [] };
+  var OUTLOOK_STATUS_LABEL = {
+    nao_enviado: 'Não enviado', pendente: 'Enviando…', sincronizado: 'No Outlook',
+    erro: 'Falha no envio', cancelado: 'Cancelado no Outlook'
+  };
+
+  function carregarConfigAgendaOutlook() {
+    return apiFetch('/sistema/agenda-outlook')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (cfg) {
+        if (cfg) agendaOutlookConfig = cfg;
+        if (perfilAtual === 'admin') renderizarConfigOutlook();
+        return agendaOutlookConfig;
+      })
+      .catch(function () { return agendaOutlookConfig; });
+  }
+
+  function emailInternoValido(email) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return false;
+    var dominios = agendaOutlookConfig.dominios_permitidos || [];
+    return !dominios.length || dominios.indexOf(email.split('@')[1]) !== -1;
+  }
+
+  function criarCampoConviteOutlook(id, opcoes) {
+    opcoes = opcoes || {};
+    var raiz = document.getElementById(id);
+    var enviar = raiz.querySelector('[data-outlook-enviar]');
+    var wrap = raiz.querySelector('[data-outlook-participantes-wrap]');
+    var chips = raiz.querySelector('[data-outlook-chips]');
+    var input = raiz.querySelector('[data-outlook-input]');
+    var dica = raiz.querySelector('[data-outlook-dica]');
+    var dicaPadrao = dica.textContent;
+    var participantes = [];
+    if (opcoes.semToggle) enviar.closest('label').hidden = true;
+
+    function mostrarDica(texto) {
+      dica.textContent = texto || dicaPadrao;
+      dica.classList.toggle('is-erro', !!texto);
+    }
+    function renderizar() {
+      chips.innerHTML = participantes.length
+        ? participantes.map(function (email, i) {
+            return '<span class="outlook-chip">' + escapeHtml(email) +
+              '<button type="button" data-outlook-remover="' + i + '" aria-label="Remover ' + escapeHtml(email) + '">×</button></span>';
+          }).join('')
+        : '<span class="outlook-chips__vazio">Nenhum participante: o compromisso fica só na sua agenda.</span>';
+    }
+    // Devolve false (e mostra o motivo) se o texto digitado não for válido.
+    function adicionarDigitados() {
+      var emails = input.value.split(/[;,\s]+/).map(function (v) { return v.trim().toLowerCase(); }).filter(Boolean);
+      var invalido = emails.find(function (email) { return !emailInternoValido(email); });
+      if (invalido) {
+        mostrarDica('"' + invalido + '" não é um e-mail interno (' +
+          (agendaOutlookConfig.dominios_permitidos || []).map(function (d) { return '@' + d; }).join(', ') + ').');
+        return false;
+      }
+      emails.forEach(function (email) { if (participantes.indexOf(email) === -1) participantes.push(email); });
+      input.value = '';
+      mostrarDica('');
+      renderizar();
+      return true;
+    }
+    chips.addEventListener('click', function (evt) {
+      var botao = evt.target.closest('[data-outlook-remover]');
+      if (!botao) return;
+      participantes.splice(Number(botao.getAttribute('data-outlook-remover')), 1);
+      renderizar();
+    });
+    raiz.querySelector('[data-outlook-adicionar]').addEventListener('click', adicionarDigitados);
+    input.addEventListener('keydown', function (evt) {
+      if (evt.key === 'Enter') { evt.preventDefault(); adicionarDigitados(); }
+    });
+    enviar.addEventListener('change', function () { wrap.hidden = !enviar.checked; });
+
+    return {
+      preparar: function (lista, visivel) {
+        raiz.hidden = !agendaOutlookConfig.habilitada || visivel === false;
+        enviar.checked = true;
+        wrap.hidden = false;
+        participantes = (lista || agendaOutlookConfig.participantes_padrao || []).slice();
+        input.value = '';
+        mostrarDica('');
+        renderizar();
+      },
+      // null quando há um e-mail inválido digitado; {} quando o campo está oculto.
+      coletar: function () {
+        if (raiz.hidden) return {};
+        if (!adicionarDigitados()) return null;
+        return { enviar: enviar.checked, participantes: participantes.slice() };
+      }
+    };
+  }
+
+  function outlookStatusHtml(status) {
+    status = status || 'nao_enviado';
+    return '<span class="outlook-status outlook-status--' + escapeHtml(status) + '">' + escapeHtml(OUTLOOK_STATUS_LABEL[status] || status) + '</span>';
+  }
+
+  function renderizarConfigOutlook() {
+    var situacao = document.getElementById('config-outlook-situacao');
+    situacao.className = 'outlook-status outlook-status--' + (agendaOutlookConfig.habilitada ? 'sincronizado' : 'nao_enviado');
+    situacao.textContent = agendaOutlookConfig.habilitada
+      ? (agendaOutlookConfig.convites_redirecionados_para ? 'Ativa (testes: convites para ' + agendaOutlookConfig.convites_redirecionados_para + ')' : 'Integração ativa')
+      : 'Integração desligada no servidor';
+    document.getElementById('config-outlook-participantes').value = (agendaOutlookConfig.participantes_padrao || []).join('\n');
+  }
+
+  document.getElementById('config-outlook-form').addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var erro = document.getElementById('config-outlook-erro');
+    var botao = document.getElementById('btn-salvar-config-outlook');
+    var participantes = document.getElementById('config-outlook-participantes').value
+      .split(/[;,\s]+/).map(function (v) { return v.trim(); }).filter(Boolean);
+    erro.hidden = true;
+    botao.disabled = true;
+    apiFetch('/sistema/agenda-outlook/participantes-padrao', { method: 'PUT', body: JSON.stringify({ participantes: participantes }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (dados) {
+          throw new Error(dados.detail || 'Não foi possível salvar os participantes.');
+        });
+        return res.json();
+      })
+      .then(function (cfg) {
+        agendaOutlookConfig = cfg;
+        renderizarConfigOutlook();
+        mostrarVagaToast('Participantes padrão salvos.');
+      })
+      .catch(function (err) { erro.textContent = err.message; erro.hidden = false; })
+      .finally(function () { botao.disabled = false; });
+  });
+
+  var conviteOutlookAgendar = criarCampoConviteOutlook('agendar-entrevista-outlook');
+  var conviteOutlookNovaEntrevista = criarCampoConviteOutlook('nova-entrevista-outlook');
+  var conviteOutlookDetalhe = criarCampoConviteOutlook('entrevista-detalhe-outlook', { semToggle: true });
+
   function pedirAgendamentoEntrevista(aoConfirmar) {
     agendarEntrevistaData.value = '';
     agendarEntrevistaData.min = dataDeHojeISO();
@@ -4546,6 +4754,7 @@ Vale Transporte para Boituva</textarea>
     agendarEntrevistaModalidade.value = 'presencial';
     agendarEntrevistaLocal.value = '';
     agendarEntrevistaErro.hidden = true;
+    conviteOutlookAgendar.preparar();
     agendarEntrevistaCallback = aoConfirmar;
     agendarEntrevistaDialog.showModal();
     agendarEntrevistaData.focus();
@@ -4564,6 +4773,8 @@ Vale Transporte para Boituva</textarea>
       agendarEntrevistaErro.hidden = false;
       return;
     }
+    var convite = conviteOutlookAgendar.coletar();
+    if (!convite) return;
     var callback = agendarEntrevistaCallback;
     agendarEntrevistaDialog.close();
     agendarEntrevistaCallback = null;
@@ -4572,7 +4783,9 @@ Vale Transporte para Boituva</textarea>
         entrevista_data_hora: data + 'T' + hora + ':00',
         entrevista_entrevistador: entrevistador,
         entrevista_modalidade: agendarEntrevistaModalidade.value,
-        entrevista_local_ou_link: agendarEntrevistaLocal.value.trim()
+        entrevista_local_ou_link: agendarEntrevistaLocal.value.trim(),
+        entrevista_enviar_outlook: convite.enviar !== false,
+        entrevista_participantes: convite.participantes
       });
     }
   });
@@ -5940,7 +6153,10 @@ Vale Transporte para Boituva</textarea>
       '<p class="agenda-cal__tooltip__linha"><strong>Quando</strong>' + formatarDataHoraEntrevista(entrevista.data_hora) + '</p>' +
       '<p class="agenda-cal__tooltip__linha"><strong>Entrevistador(a)</strong>' + escapeHtml(entrevista.entrevistador) + '</p>' +
       '<p class="agenda-cal__tooltip__linha"><strong>' + escapeHtml(modalidadeEntrevistaLabel(entrevista.modalidade)) + '</strong>' + escapeHtml(entrevista.local_ou_link || '—') + '</p>' +
-      '<p class="agenda-cal__tooltip__status"><i class="agenda-cal__dot agenda-cal__dot--' + entrevista.status + '"></i>' + escapeHtml(statusLabel) + '</p>';
+      '<p class="agenda-cal__tooltip__status"><i class="agenda-cal__dot agenda-cal__dot--' + entrevista.status + '"></i>' + escapeHtml(statusLabel) + '</p>' +
+      (entrevista.outlook_status && entrevista.outlook_status !== 'nao_enviado'
+        ? '<p class="agenda-cal__tooltip__linha"><strong>Outlook</strong>' + escapeHtml(OUTLOOK_STATUS_LABEL[entrevista.outlook_status] || entrevista.outlook_status) + '</p>'
+        : '');
     agendaTooltipEl.hidden = false;
     agendaPosicionarTooltip(evt);
   }
@@ -5974,8 +6190,19 @@ Vale Transporte para Boituva</textarea>
           return entrevista.status !== 'realizada' && entrevista.status !== 'cancelada';
         });
         renderizarAgendaCalendario();
+        // O envio ao Outlook termina em segundo plano, logo após a resposta.
+        clearTimeout(agendaOutlookRecarga);
+        var enviando = entrevistas.some(function (e) { return e.outlook_status === 'pendente'; });
+        if (enviando && agendaOutlookTentativas < 5) {
+          agendaOutlookTentativas++;
+          agendaOutlookRecarga = setTimeout(function () { carregarAgendaEntrevistas().catch(function () {}); }, 3000);
+        } else {
+          agendaOutlookTentativas = 0;
+        }
       });
   }
+  var agendaOutlookRecarga = null;
+  var agendaOutlookTentativas = 0;
 
   function renderizarAgendaCalendario() {
     document.querySelectorAll('.agenda-cal__view-btn').forEach(function (btn) {
@@ -6053,7 +6280,8 @@ Vale Transporte para Boituva</textarea>
       var eventosHtml = eventosDoDia.slice(0, LIMITE_EVENTOS_DIA).map(function (e) {
         return '<button type="button" class="agenda-cal__evento agenda-evento--' + e.status + '" draggable="' + (podeEditarAgenda ? 'true' : 'false') + '" data-entrevista-evento="' + e.id + '" aria-label="' +
           escapeHtml(formatarDataHoraEntrevista(e.data_hora) + ' — ' + (e.candidato_nome || '')) + '">' +
-          escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') + '</button>';
+          escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') +
+          (e.outlook_status === 'erro' ? ' <span title="Falha ao enviar para o Outlook">⚠</span>' : '') + '</button>';
       }).join('');
       var extras = eventosDoDia.length - LIMITE_EVENTOS_DIA;
       var maisHtml = extras > 0 ? '<button type="button" class="agenda-cal__mais" data-agenda-mais="1">+' + extras + ' mais</button>' : '';
@@ -6143,7 +6371,8 @@ Vale Transporte para Boituva</textarea>
         var altura = Math.max(20, (DURACAO_PADRAO_MIN / 30) * 24 - 2);
         return '<button type="button" class="agenda-cal__semana-evento agenda-evento--' + e.status + '" draggable="' + (podeEditarAgenda ? 'true' : 'false') + '" data-entrevista-evento="' + e.id + '" style="top:' + top + 'px;height:' + altura + 'px;" aria-label="' +
           escapeHtml(formatarDataHoraEntrevista(e.data_hora) + ' — ' + (e.candidato_nome || '')) + '">' +
-          escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') + '</button>';
+          escapeHtml(formatarHoraEntrevista(e.data_hora)) + ' ' + escapeHtml(e.candidato_nome || '') +
+          (e.outlook_status === 'erro' ? ' <span title="Falha ao enviar para o Outlook">⚠</span>' : '') + '</button>';
       }).join('');
       return '<div class="agenda-cal__semana-col" data-agenda-col-dia="' + chave + '">' + slotsHtml + eventosHtml + '</div>';
     }).join('');
@@ -6216,9 +6445,11 @@ Vale Transporte para Boituva</textarea>
     reagendarEntrevista(entrevistaId, novaDataISO + 'T' + hora + ':00');
   }
 
-  function reagendarEntrevista(entrevistaId, novaDataHoraISO) {
+  function reagendarEntrevista(entrevistaId, novaDataHoraISO, participantesOutlook) {
     if (!podeEditarTela('agenda_entrevistas')) return;
-    apiFetch('/entrevistas/' + entrevistaId, { method: 'PUT', body: JSON.stringify({ data_hora: novaDataHoraISO }) })
+    var corpo = { data_hora: novaDataHoraISO };
+    if (participantesOutlook) corpo.participantes = participantesOutlook;
+    apiFetch('/entrevistas/' + entrevistaId, { method: 'PUT', body: JSON.stringify(corpo) })
       .then(function (res) {
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao reagendar a entrevista'); });
         return carregarAgendaEntrevistas();
@@ -6266,6 +6497,12 @@ Vale Transporte para Boituva</textarea>
       '<p class="agenda-cal__detalhe-linha"><strong>Modalidade:</strong> ' + escapeHtml(modalidadeEntrevistaLabel(e.modalidade)) +
         (e.local_ou_link ? ' — ' + escapeHtml(e.local_ou_link) : '') + '</p>' +
       '<p class="agenda-cal__detalhe-linha"><strong>Status:</strong> ' + escapeHtml(statusLabel) + '</p>' +
+      (agendaOutlookConfig.habilitada || e.outlook_status !== 'nao_enviado'
+        ? '<p class="agenda-cal__detalhe-linha"><strong>Outlook:</strong> ' + outlookStatusHtml(e.outlook_status) +
+          (e.outlook_organizador ? ' agenda de ' + escapeHtml(e.outlook_organizador) : '') +
+          (e.outlook_participantes && e.outlook_participantes.length ? '; convidados: ' + escapeHtml(e.outlook_participantes.join(', ')) : '') +
+          (e.outlook_status === 'erro' && e.outlook_erro ? '<br><small>' + escapeHtml(e.outlook_erro) + '</small>' : '') + '</p>'
+        : '') +
       (e.anotacoes ? '<p class="agenda-cal__detalhe-linha"><strong>Anotações:</strong> ' + escapeHtml(e.anotacoes) + '</p>' : '');
 
     var reagendarWrap = document.getElementById('entrevista-detalhe-reagendar-wrap');
@@ -6276,6 +6513,9 @@ Vale Transporte para Boituva</textarea>
     resultadoWrap.hidden = true;
     campoAnotacoes.value = '';
     reagendarErro.hidden = true;
+    // Convidados só são editáveis enquanto o evento existe no Outlook.
+    var outlookEditavel = !!e.outlook_organizador && e.outlook_status !== 'cancelado' && e.outlook_status !== 'nao_enviado';
+    conviteOutlookDetalhe.preparar(e.outlook_participantes || [], outlookEditavel);
 
     if (!podeEditarTela('agenda_entrevistas')) {
       reagendarWrap.hidden = true;
@@ -6299,8 +6539,12 @@ Vale Transporte para Boituva</textarea>
     campoData.min = dataDeHojeISO();
     campoHora.value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 
+    var podeEnviarOutlook = agendaOutlookConfig.habilitada && (e.outlook_status === 'erro' || e.outlook_status === 'nao_enviado');
     acoesEl.innerHTML =
-      '<button type="button" class="btn btn--ghost" id="btn-detalhe-salvar-reagendamento">Salvar novo horário</button>' +
+      (podeEnviarOutlook
+        ? '<button type="button" class="btn btn--ghost" id="btn-detalhe-outlook">' + (e.outlook_status === 'erro' ? 'Tentar novamente no Outlook' : 'Enviar para o Outlook') + '</button>'
+        : '') +
+      '<button type="button" class="btn btn--ghost" id="btn-detalhe-salvar-reagendamento">Salvar alterações</button>' +
       '<button type="button" class="btn btn--ghost" id="btn-detalhe-realizada">Realizada</button>' +
       '<button type="button" class="btn btn--ghost" id="btn-detalhe-nao-compareceu">Não compareceu</button>' +
       '<button type="button" class="btn btn--danger" id="btn-detalhe-cancelar">Cancelar</button>';
@@ -6309,10 +6553,24 @@ Vale Transporte para Boituva</textarea>
       var novaData = campoData.value, novaHora = campoHora.value;
       if (!novaData || !novaHora) return;
       if (dataHoraNoPassado(novaData, novaHora)) { reagendarErro.hidden = false; return; }
+      var convite = conviteOutlookDetalhe.coletar();
+      if (!convite) return;
       reagendarErro.hidden = true;
       entrevistaDetalheDialog.close();
-      reagendarEntrevista(e.id, novaData + 'T' + novaHora + ':00');
+      reagendarEntrevista(e.id, novaData + 'T' + novaHora + ':00', convite.participantes);
     });
+    if (podeEnviarOutlook) {
+      document.getElementById('btn-detalhe-outlook').addEventListener('click', function () {
+        entrevistaDetalheDialog.close();
+        apiFetch('/entrevistas/' + e.id + '/outlook/sincronizar', { method: 'POST' })
+          .then(function (res) {
+            if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao enviar para o Outlook'); });
+            mostrarVagaToast('Enviando a entrevista para o Outlook…');
+            return carregarAgendaEntrevistas();
+          })
+          .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+      });
+    }
     document.getElementById('btn-detalhe-realizada').addEventListener('click', function () {
       reagendarWrap.hidden = true;
       resultadoWrap.hidden = false;
@@ -6394,6 +6652,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('nova-entrevista-modalidade').value = 'presencial';
     document.getElementById('nova-entrevista-local').value = '';
     novaEntrevistaExtraErro.hidden = true;
+    conviteOutlookNovaEntrevista.preparar();
     novaEntrevistaCandidaturaSelect.innerHTML = '<option value="">Carregando…</option>';
     novaEntrevistaExtraDialog.showModal();
 
@@ -6434,6 +6693,8 @@ Vale Transporte para Boituva</textarea>
       novaEntrevistaExtraErro.hidden = false;
       return;
     }
+    var convite = conviteOutlookNovaEntrevista.coletar();
+    if (!convite) return;
     apiFetch('/entrevistas', {
       method: 'POST',
       body: JSON.stringify({
@@ -6441,7 +6702,9 @@ Vale Transporte para Boituva</textarea>
         data_hora: data + 'T' + hora + ':00',
         entrevistador: entrevistador,
         modalidade: document.getElementById('nova-entrevista-modalidade').value,
-        local_ou_link: document.getElementById('nova-entrevista-local').value.trim()
+        local_ou_link: document.getElementById('nova-entrevista-local').value.trim(),
+        enviar_outlook: convite.enviar !== false,
+        participantes: convite.participantes
       })
     })
       .then(function (res) {

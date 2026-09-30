@@ -388,6 +388,10 @@ class CandidaturaUpdate(BaseModel):
     entrevista_entrevistador: Optional[str] = None
     entrevista_modalidade: Optional[str] = None
     entrevista_local_ou_link: Optional[str] = None
+    # Integração com o Outlook (ver app/outlook_agenda.py). Sem a lista, vale
+    # a lista padrão de participantes definida pelo admin em Configurações.
+    entrevista_enviar_outlook: bool = True
+    entrevista_participantes: Optional[list[str]] = None
 
 
 class CandidaturaOut(BaseModel):
@@ -429,6 +433,10 @@ class EntrevistaCreate(BaseModel):
     entrevistador: str
     modalidade: str
     local_ou_link: Optional[str] = None
+    # Integração com o Outlook (ver app/outlook_agenda.py). Sem a lista, vale
+    # a lista padrão de participantes definida pelo admin em Configurações.
+    enviar_outlook: bool = True
+    participantes: Optional[list[str]] = None
 
 
 class EntrevistaUpdate(BaseModel):
@@ -436,6 +444,8 @@ class EntrevistaUpdate(BaseModel):
     entrevistador: Optional[str] = None
     modalidade: Optional[str] = None
     local_ou_link: Optional[str] = None
+    # Quando informada, substitui a lista de convidados do evento no Outlook.
+    participantes: Optional[list[str]] = None
 
 
 class EntrevistaStatusUpdate(BaseModel):
@@ -469,6 +479,12 @@ class EntrevistaOut(BaseModel):
     candidato_nome: Optional[str] = None
     vaga_id: Optional[int] = None
     vaga_titulo: Optional[str] = None
+    outlook_status: str = "nao_enviado"
+    outlook_organizador: Optional[str] = None
+    outlook_participantes: list[str] = []
+    outlook_link_teams: Optional[str] = None
+    outlook_erro: Optional[str] = None
+    outlook_sincronizado_em: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -554,6 +570,18 @@ class HeadcountBuscaOut(HeadcountNoOut):
 
 class TipoReprovacaoCreate(BaseModel):
     nome: str = Field(min_length=1, max_length=120)
+
+
+class AgendaOutlookConfigOut(BaseModel):
+    habilitada: bool
+    participantes_padrao: list[str]
+    dominios_permitidos: list[str]
+    duracao_padrao_min: int
+    convites_redirecionados_para: Optional[str] = None
+
+
+class ParticipantesPadraoUpdate(BaseModel):
+    participantes: list[str] = Field(default_factory=list, max_length=50)
 
 
 class BackupOut(BaseModel):

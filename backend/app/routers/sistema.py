@@ -11,12 +11,13 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from .. import config, outlook_agenda
 from ..auditoria import registrar_auditoria
 from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_libpq
 from ..config import DATABASE_URL
 from ..database import SessionLocal, engine, get_db
 from ..models import Recrutador
-from ..schemas import BackupOut, RestaurarBackupInput, TipoReprovacaoCreate
+from ..schemas import AgendaOutlookConfigOut, BackupOut, ParticipantesPadraoUpdate, RestaurarBackupInput, TipoReprovacaoCreate
 from ..security import get_admin_atual, get_admin_sessao_curta, get_recrutador_atual
 from ..tipos_reprovacao import (
     listar_tipos_reprovacao,
@@ -72,6 +73,46 @@ def cadastrar_tipo_de_reprovacao(
     )
     db.commit()
     return tipos
+
+
+def _config_agenda_outlook(db: Session) -> AgendaOutlookConfigOut:
+    return AgendaOutlookConfigOut(
+        habilitada=outlook_agenda.integracao_habilitada(),
+        participantes_padrao=outlook_agenda.listar_participantes_padrao(db),
+        dominios_permitidos=config.OUTLOOK_DOMINIOS_PERMITIDOS,
+        duracao_padrao_min=config.OUTLOOK_DURACAO_PADRAO_MIN,
+        convites_redirecionados_para=config.OUTLOOK_REDIRECIONAR_CONVITES_PARA or None,
+    )
+
+
+@router.get("/agenda-outlook", response_model=AgendaOutlookConfigOut)
+def obter_config_agenda_outlook(
+    db: Session = Depends(get_db),
+    _recrutador: Recrutador = Depends(get_recrutador_atual),
+):
+    """Lido pelos diálogos de agendamento: se a integração está ativa e quais
+    participantes (ex.: diretoria) já vêm marcados."""
+    return _config_agenda_outlook(db)
+
+
+@router.put("/agenda-outlook/participantes-padrao", response_model=AgendaOutlookConfigOut)
+def salvar_participantes_padrao_outlook(
+    payload: ParticipantesPadraoUpdate,
+    db: Session = Depends(get_db),
+    admin: Recrutador = Depends(get_admin_atual),
+):
+    participantes = outlook_agenda.normalizar_participantes(payload.participantes)
+    outlook_agenda.salvar_participantes_padrao(db, participantes, admin.nome)
+    registrar_auditoria(
+        db,
+        "alterou participantes padrão das entrevistas",
+        "sistema",
+        None,
+        "Participantes padrão do Outlook: " + (", ".join(participantes) or "nenhum") + ".",
+        admin.nome,
+    )
+    db.commit()
+    return _config_agenda_outlook(db)
 
 
 @router.get("/backups", response_model=list[BackupOut])

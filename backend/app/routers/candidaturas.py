@@ -3,11 +3,12 @@ import os
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, tuple_
 from sqlalchemy.orm import Session
 
+from .. import outlook_agenda
 from ..config import CURRICULOS_DIR
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado, serializar_configuracao
@@ -268,6 +269,7 @@ def listar_todas(
 def atualizar_status_candidatura(
     candidatura_id: int,
     payload: CandidaturaUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
 ):
@@ -335,6 +337,8 @@ def atualizar_status_candidatura(
     if status_mudou and status_anterior == "proposta" and payload.status == "aprovado":
         observacao_proposta = (payload.observacao_proposta or "").strip() or None
 
+    nova_entrevista = None
+    eventos_outlook_removidos: list[tuple[str, str, bool]] = []
     if status_mudou and payload.status == "entrevista" and not regressao:
         entrevistador = (payload.entrevista_entrevistador or "").strip()
         modalidade = (payload.entrevista_modalidade or "").strip()
@@ -351,24 +355,36 @@ def atualizar_status_candidatura(
                 status_code=400,
                 detail="Modalidade inválida — valores aceitos: " + ", ".join(MODALIDADES_ENTREVISTA_VALIDAS),
             )
-        db.add(
-            Entrevista(
-                candidatura_id=candidatura.id,
-                data_hora=payload.entrevista_data_hora,
-                entrevistador=entrevistador,
-                modalidade=modalidade,
-                local_ou_link=local_ou_link,
-            )
+        nova_entrevista = Entrevista(
+            candidatura_id=candidatura.id,
+            data_hora=payload.entrevista_data_hora,
+            entrevistador=entrevistador,
+            modalidade=modalidade,
+            local_ou_link=local_ou_link,
         )
+        enviar_nova_ao_outlook = outlook_agenda.preparar_envio(
+            db, nova_entrevista, recrutador, payload.entrevista_enviar_outlook, payload.entrevista_participantes,
+        )
+        db.add(nova_entrevista)
         # Reagendamento após não comparecimento/cancelamento: a entrevista
         # antiga não precisa mais aparecer na Agenda de Entrevistas — a
         # informação já fica registrada no histórico do candidato (ver
         # routers/entrevistas.py, que anexa a observação no momento em que
         # o não comparecimento/cancelamento é marcado).
-        db.query(Entrevista).filter(
+        entrevistas_descartadas = db.query(Entrevista).filter(
             Entrevista.candidatura_id == candidatura.id,
             Entrevista.status.in_(["nao_compareceu", "cancelada"]),
-        ).delete(synchronize_session=False)
+        ).all()
+        for descartada in entrevistas_descartadas:
+            # O cancelamento no Outlook normalmente já ocorreu ao marcar a
+            # falta; se não foi concluído, o evento não pode ficar órfão.
+            if descartada.outlook_event_id and descartada.outlook_status != "cancelado" and descartada.outlook_organizador:
+                eventos_outlook_removidos.append((
+                    descartada.outlook_organizador,
+                    descartada.outlook_event_id,
+                    bool(outlook_agenda.participantes_da_entrevista(descartada)),
+                ))
+            db.delete(descartada)
 
     candidaturas_para_banco_talentos: list = []
     if status_mudou and payload.status == "aprovado" and not regressao:
@@ -424,8 +440,28 @@ def atualizar_status_candidatura(
                     vaga.publicado_em = datetime.utcnow()
 
     candidatura.status = payload.status
+    # Saindo da etapa Entrevista (reprovação, Banco de Talentos, regressão),
+    # a entrevista ainda agendada não vai mais acontecer: cancela o evento.
+    candidaturas_que_sairam_de_entrevista = [
+        c.id for c in [candidatura, *candidaturas_para_banco_talentos]
+        if c.status != "entrevista" and (c is not candidatura or status_anterior == "entrevista")
+    ]
+    entrevistas_para_cancelar_no_outlook = [
+        e for e in db.query(Entrevista).filter(
+            Entrevista.candidatura_id.in_(candidaturas_que_sairam_de_entrevista),
+            Entrevista.status == "agendada",
+        ) if outlook_agenda.precisa_sincronizar(e)
+    ] if candidaturas_que_sairam_de_entrevista else []
+    for entrevista_cancelada in entrevistas_para_cancelar_no_outlook:
+        entrevista_cancelada.outlook_status = "pendente"
     db.commit()
     db.refresh(candidatura)
+    if nova_entrevista is not None and enviar_nova_ao_outlook:
+        background_tasks.add_task(outlook_agenda.sincronizar_entrevista, nova_entrevista.id, recrutador.nome)
+    for entrevista_cancelada in entrevistas_para_cancelar_no_outlook:
+        background_tasks.add_task(outlook_agenda.sincronizar_entrevista, entrevista_cancelada.id, recrutador.nome)
+    for organizador, event_id, com_convidados in eventos_outlook_removidos:
+        background_tasks.add_task(outlook_agenda.cancelar_evento_removido, organizador, event_id, com_convidados)
     if status_mudou:
         # A nota é sobre a negociação/proposta, portanto complementa a etapa
         # anterior em vez de aparecer como uma observação da aprovação.

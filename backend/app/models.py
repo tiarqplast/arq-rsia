@@ -407,6 +407,18 @@ class Entrevista(Base):
     anotacoes = Column(String, nullable=True)
     criado_em = Column(DateTime, default=datetime.utcnow)
     atualizado_em = Column(DateTime, nullable=True)
+    # Integração com o Outlook (ver app/outlook_agenda.py). O evento vive na
+    # agenda do organizador (recrutador que agendou), por isso ele é guardado
+    # junto com o ID: reagendar/cancelar sempre age na mesma caixa.
+    # outlook_status: "nao_enviado" | "pendente" | "sincronizado" | "erro" | "cancelado"
+    outlook_status = Column(String, nullable=False, default="nao_enviado")
+    outlook_event_id = Column(String, nullable=True)
+    outlook_organizador = Column(String, nullable=True)
+    # Lista JSON dos e-mails convidados (sem o organizador).
+    outlook_participantes = Column(Text, nullable=True)
+    outlook_link_teams = Column(String, nullable=True)
+    outlook_erro = Column(Text, nullable=True)
+    outlook_sincronizado_em = Column(DateTime, nullable=True)
 
 
 class HeadcountOrganograma(Base):
