@@ -330,9 +330,61 @@ O script recusa rodar se o banco do `.env` não terminar em `_dev`.
    backend exigem `sudo systemctl restart arq-rsia-dev-api`.
 2. Testar: `backend/.venv/bin/python -m pytest -q` e uso real em `:8091`.
 3. Commitar e dar push em `develop`.
-4. Levar para produção: `git checkout main && git merge --ff-only develop &&
-   git push origin main && git checkout develop`.
-5. Publicar: `sudo /home/administrator/arq-rsia/deploy/deploy.sh`.
+4. Levar para a `main` **por cherry-pick** (ver abaixo), só os commits que
+   devem ir para produção.
+5. Publicar: `sudo /home/administrator/arq-rsia/deploy/deploy.sh`
+   (com `--migracoes-aplicadas` quando `models.py` mudou).
+
+**Por que cherry-pick, e não merge.** A `develop` tem funcionalidades que
+ainda não vão para produção. Hoje é o caso do **Headcount**
+(`routers/headcount.py`, modelos `HeadcountOrganograma`/`HeadcountNo`,
+`scripts/migrar_headcount.sql` e a tela no `index.html`). Por isso a `main`
+divergiu da `develop`: os commits já publicados existem nas duas com o mesmo
+título e hashes diferentes, e um `git merge --ff-only develop` falha. Juntar a
+`develop` inteira levaria junto o que não deve ir.
+
+**Levar commits para a `main`.** Use um *worktree* temporário: trocar de branch
+dentro de `arq-rsia-dev` mudaria na hora os arquivos servidos pelo site de dev.
+
+```bash
+cd /home/administrator/arq-rsia-dev
+git fetch origin
+
+# Commits da develop cujo título ainda não existe na main (o cherry-pick
+# mantém o título). A lista também traz o que é só da develop (ex.: Headcount):
+# escolha apenas o que vai.
+awk -F'\t' 'NR==FNR{publicado[$0]=1;next} !($2 in publicado)' \
+  <(git log --format=%s origin/main) \
+  <(git log --reverse --no-merges --format='%h%x09%s' origin/main..develop)
+
+git worktree add /tmp/arq-rsia-main origin/main
+cd /tmp/arq-rsia-main
+git cherry-pick -x <hash1> <hash2>      # do mais antigo para o mais novo
+
+# Em conflito: mantenha apenas o que pertence aos commits levados (nada do
+# Headcount), depois `git add <arquivo>` e `git cherry-pick --continue`.
+
+(cd backend && /home/administrator/arq-rsia-dev/backend/.venv/bin/python -m pytest -q)
+git push origin HEAD:main
+
+cd /home/administrator/arq-rsia-dev
+git worktree remove /tmp/arq-rsia-main
+git branch -f main origin/main          # atualiza a referência local da main
+```
+
+- **Compare por título, não por `git cherry`.** Um commit ajustado para
+  resolver conflito continua aparecendo como pendente no `git cherry`, que
+  compara conteúdo. Por isso não altere o título ao fazer o cherry-pick.
+- **Use `-x`.** Ele grava "(cherry picked from commit …)" na mensagem e liga
+  cada commit da `main` ao original da `develop`:
+  `git log origin/main --grep="cherry picked from commit <hash>"`.
+- **Confira o que entrou** antes do push: `git diff --stat origin/main HEAD`
+  não deve listar arquivos do que ficou de fora (ex.: `headcount.py`).
+- **O `deploy.sh` não muda.** Ele publica o que estiver em `origin/main`.
+- **Quando o Headcount for liberado** para produção (aplicando
+  `migrar_headcount.sql`), leve os commits dele do mesmo jeito. Os hashes
+  continuarão diferentes; para voltar a um fluxo por merge, primeiro alinhe as
+  branches com um merge comum de `main` em `develop`.
 
 O `deploy.sh` confere que a pasta de produção está limpa, lista os commits que
 vão entrar, **bloqueia** se `backend/requirements.txt` mudou (instalar as
