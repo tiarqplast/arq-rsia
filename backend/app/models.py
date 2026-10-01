@@ -197,7 +197,8 @@ class Candidato(Base):
     curriculo_texto = Column(Text, nullable=True)
     perfil_indexado_em = Column(DateTime, nullable=True)
     # De onde veio o cadastro: "site" (formulário público), "importacao"
-    # (painel) ou "email" (caixa de seleção, ver app/email_curriculos.py).
+    # (painel), "email" (caixa de seleção, ver app/email_curriculos.py) ou
+    # "lote" (importação em lote com o Claude, scripts/importar_lote_curriculos.py).
     # NULL nos cadastros anteriores a este campo.
     origem = Column(String, nullable=True)
     # Importado automaticamente por e-mail e ainda não conferido por um

@@ -833,6 +833,24 @@ O timer roda a cada 5 minutos e o script só lê a caixa quando o intervalo
 configurado venceu; uma trava impede duas leituras ao mesmo tempo (timer e
 "Processar agora"). Manual: `scripts/processar_email_curriculos.py --agora`.
 
+### Importação em lote com o Claude como motor
+
+Para importar uma pasta inteira de currículos sem usar a IAAP (como na
+migração dos 157 currículos do RH Gestor em 23/09/2026), o próprio Claude
+(Claude Code) faz a leitura e a avaliação, seguindo a skill
+`.claude/skills/importacao-lote-curriculos`:
+
+1. `scripts/preparar_lote_curriculos.py` extrai os textos, divide em lotes e
+   gera as instruções a partir dos mesmos prompts da IAAP (cadastro,
+   experiências, passagem pela Arqplast, compatibilidade com as vagas).
+2. O Claude processa cada lote e grava `resultados/*.jsonl`.
+3. `scripts/importar_lote_curriculos.py` valida tudo (simulação por padrão) e,
+   com `--gravar`, grava pelo caminho do sistema: normalização, Auditoria
+   ("Importação em lote (Claude)"), notas por critério com a rubrica de cada
+   vaga, alerta de ex-colaborador, índice da busca e, com
+   `--inscrever-elegiveis`, candidaturas em Inscritos. Candidatos já
+   cadastrados são pulados; os novos ficam com `origem = "lote"`.
+
 ## Banco de Talentos
 
 Lista todo candidato que já se cadastrou pelo site, com os processos
