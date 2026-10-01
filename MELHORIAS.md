@@ -234,3 +234,13 @@ Os itens são tratados individualmente, mediante priorização explícita.
     c) **Plataforma externa** (ex.: Juicebox/PeopleGPT), integrada por
        exportação/importação.
     Também a definir: se haverá licença do LinkedIn Recruiter ou Recruiter Lite.
+40. **Importação automática de currículos por e-mail** — em desenvolvimento
+    (dev). Uma pasta da caixa de seleção é lida a cada 15 min (configurável em
+    Configurações) e cada anexo PDF/DOCX entra no Banco de Talentos pelo mesmo
+    fluxo da importação manual, marcado "E-mail – revisar". Candidato já
+    cadastrado tem só o currículo substituído. Mensagens vão para
+    "Processados" ou "Com erro"; falha da IAAP é tentada de novo até 3 vezes.
+    Pré-requisitos no Microsoft 365: permissão `Mail.ReadWrite` e,
+    **obrigatoriamente antes de produção**, a restrição do app à caixa de
+    seleção (item 32). Separar o segredo de dev e produção (item 33) também
+    passa a ser mais importante, já que o app ganha acesso a e-mails.

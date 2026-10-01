@@ -344,6 +344,8 @@ class CandidatoBancoOut(BaseModel):
     criado_em: datetime
     tem_curriculo: bool = False
     curriculo_nome_original: Optional[str] = None
+    origem: Optional[str] = None  # site | importacao | email (NULL = cadastro antigo)
+    revisao_pendente: bool = False
     processos: list[ProcessoSeletivoOut] = []
 
     @field_validator("cargos_aderentes", mode="before")
@@ -539,6 +541,43 @@ class AgendaOutlookConfigOut(BaseModel):
     dominios_permitidos: list[str]
     duracao_padrao_min: int
     convites_redirecionados_para: Optional[str] = None
+
+
+class EmailCurriculosConfigIn(BaseModel):
+    habilitado: bool = False
+    caixa: str = Field(default="", max_length=200)
+    pasta: str = Field(default="", max_length=200)
+    intervalo_min: int = 15
+
+
+class EmailCurriculosConfigOut(BaseModel):
+    habilitado: bool
+    caixa: str
+    pasta: str
+    intervalo_min: int
+    intervalos_permitidos: list[int]
+    credenciais_configuradas: bool
+    ultima_execucao: Optional[datetime] = None
+    ultimo_resultado: Optional[dict] = None
+
+
+class EmailCurriculosTesteIn(BaseModel):
+    caixa: str = Field(max_length=200)
+    pasta: str = Field(max_length=200)
+
+
+class EmailImportacaoOut(BaseModel):
+    id: int
+    recebido_em: Optional[datetime] = None
+    remetente: Optional[str] = None
+    assunto: Optional[str] = None
+    anexo_nome: str
+    status: str
+    candidato_id: Optional[int] = None
+    candidato_nome: Optional[str] = None
+    erro: Optional[str] = None
+    tentativas: int
+    processado_em: datetime
 
 
 class ParticipantesPadraoUpdate(BaseModel):

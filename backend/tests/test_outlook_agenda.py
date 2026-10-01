@@ -9,7 +9,7 @@ import httpx
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from app import config, outlook_agenda
+from app import config, graph, outlook_agenda
 from app.models import Entrevista
 
 
@@ -294,7 +294,7 @@ def test_graph_mapeia_permissao_negada_e_reaproveita_o_token(monkeypatch):
     monkeypatch.setattr(config, "GRAPH_TENANT_ID", "tenant")
     monkeypatch.setattr(config, "GRAPH_CLIENT_ID", "cliente")
     monkeypatch.setattr(config, "GRAPH_CLIENT_SECRET", "segredo")
-    monkeypatch.setattr(outlook_agenda, "_token_cache", {"valor": None, "expira_em": 0.0})
+    monkeypatch.setattr(graph, "_token_cache", {"valor": None, "expira_em": 0.0})
     pedidos = []
 
     def handler(request: httpx.Request):
@@ -304,7 +304,7 @@ def test_graph_mapeia_permissao_negada_e_reaproveita_o_token(monkeypatch):
         assert request.headers["Authorization"] == "Bearer tok"
         return httpx.Response(403, json={"error": {"code": "ErrorAccessDenied", "message": "Access is denied."}})
 
-    monkeypatch.setattr(outlook_agenda, "_cliente_http", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(graph, "_cliente_http", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
     for _ in range(2):
         with pytest.raises(outlook_agenda.OutlookAgendaError) as erro:
             outlook_agenda.graph_criar_evento("rh@arqplast.com.br", {"subject": "x"})

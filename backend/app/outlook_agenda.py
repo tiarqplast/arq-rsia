@@ -15,21 +15,18 @@ segundo plano, que grava o resultado ("sincronizado"/"erro"/"cancelado").
 """
 import html
 import json
-import threading
 import time
 from datetime import datetime, timedelta
 
-import httpx
 from email_validator import EmailNotValidError, validate_email
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import config
+from . import config, graph
 from .auditoria import registrar_auditoria
 from .database import SessionLocal
 from .models import Candidato, Candidatura, ConfiguracaoSistema, Entrevista, Recrutador, Vaga
 
-GRAPH_BASE = "https://graph.microsoft.com/v1.0"
 # Nome Windows do fuso de Brasília — `Entrevista.data_hora` é gravada no
 # horário local de Boituva, sem fuso (ver agora_horario_local()).
 FUSO_GRAPH = "E. South America Standard Time"
@@ -39,11 +36,9 @@ STATUS_COM_EVENTO = {"pendente", "sincronizado", "erro"}
 MODALIDADE_ROTULO = {"presencial": "Presencial", "online": "Online (Microsoft Teams)", "telefone": "Telefone"}
 
 
-class OutlookAgendaError(Exception):
-    def __init__(self, mensagem: str, status: int | None = None, detalhe: str | None = None):
-        super().__init__(mensagem)
-        self.status = status
-        self.detalhe = detalhe
+# Mesmo tipo do cliente compartilhado: erros de autenticação e de rede chegam
+# de app/graph.py e são tratados igual aos da agenda.
+OutlookAgendaError = graph.GraphError
 
 
 def integracao_habilitada() -> bool:
@@ -168,52 +163,8 @@ def precisa_sincronizar(entrevista: Entrevista) -> bool:
 # Microsoft Graph
 # ---------------------------------------------------------------------------
 
-_token_lock = threading.Lock()
-_token_cache: dict = {"valor": None, "expira_em": 0.0}
-
-
-def _cliente_http() -> httpx.Client:
-    return httpx.Client(timeout=30)
-
-
-def _obter_token() -> str:
-    with _token_lock:
-        if _token_cache["valor"] and time.monotonic() < _token_cache["expira_em"]:
-            return _token_cache["valor"]
-        with _cliente_http() as cliente:
-            try:
-                resposta = cliente.post(
-                    f"https://login.microsoftonline.com/{config.GRAPH_TENANT_ID}/oauth2/v2.0/token",
-                    data={
-                        "client_id": config.GRAPH_CLIENT_ID,
-                        "client_secret": config.GRAPH_CLIENT_SECRET,
-                        "scope": "https://graph.microsoft.com/.default",
-                        "grant_type": "client_credentials",
-                    },
-                )
-            except httpx.HTTPError as erro:
-                raise OutlookAgendaError(f"Falha ao conectar ao Microsoft Graph: {erro}") from erro
-        if resposta.status_code != 200:
-            raise OutlookAgendaError(
-                f"Falha ao autenticar no Microsoft Graph (HTTP {resposta.status_code}). Verifique as credenciais GRAPH_*.",
-                resposta.status_code, resposta.text[:500],
-            )
-        corpo = resposta.json()
-        token = corpo.get("access_token")
-        if not token:
-            raise OutlookAgendaError("Microsoft Graph não retornou access_token.")
-        # Renova um minuto antes do vencimento informado.
-        _token_cache["valor"] = token
-        _token_cache["expira_em"] = time.monotonic() + max(int(corpo.get("expires_in", 3600)) - 60, 60)
-        return token
-
-
 def _mensagem_erro_graph(status: int, corpo: str) -> str:
-    try:
-        erro = json.loads(corpo).get("error", {})
-        codigo, mensagem = erro.get("code", ""), erro.get("message", "")
-    except (ValueError, AttributeError):
-        codigo, mensagem = "", corpo[:200]
+    codigo, mensagem = graph.codigo_e_mensagem(corpo)
     if status in {401, 403}:
         return (
             "Sem permissão para acessar a agenda no Microsoft Graph — verifique se o aplicativo tem "
@@ -225,23 +176,7 @@ def _mensagem_erro_graph(status: int, corpo: str) -> str:
 
 
 def _requisicao(metodo: str, caminho: str, corpo: dict | None = None) -> dict | None:
-    token = _obter_token()
-    with _cliente_http() as cliente:
-        try:
-            resposta = cliente.request(
-                metodo, f"{GRAPH_BASE}{caminho}", json=corpo,
-                headers={"Authorization": f"Bearer {token}"},
-            )
-        except httpx.HTTPError as erro:
-            raise OutlookAgendaError(f"Falha ao conectar ao Microsoft Graph: {erro}") from erro
-    if resposta.status_code >= 400:
-        raise OutlookAgendaError(
-            _mensagem_erro_graph(resposta.status_code, resposta.text),
-            resposta.status_code, resposta.text[:500],
-        )
-    if resposta.status_code == 204 or not resposta.content:
-        return None
-    return resposta.json()
+    return graph.requisicao(metodo, caminho, corpo, traduzir_erro=_mensagem_erro_graph)
 
 
 def graph_criar_evento(organizador: str, evento: dict) -> dict:
