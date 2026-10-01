@@ -24,6 +24,18 @@ _spec.loader.exec_module(servidor_site)
     "/%2562ackend/.env",
     "/.git/HEAD",
     "/backend/backups/arq-rsia.dump",
+    "/servidor_site.py",
+    "/SERVIDOR_SITE.PY",
+    "/servidor_site%2Epy",
+    "/deploy/",
+    "/deploy/deploy.sh",
+    "/deploy/arq-rsia-backup.service",
+    "/%64eploy/deploy.sh",
+    "/Deploy/../deploy/deploy.sh",
+    "/__pycache__/",
+    "/__pycache__/servidor_site.cpython-312.pyc",
+    "/qualquer/__pycache__/x.pyc",
+    "/script.py",
 ])
 def test_arquivos_internos_sao_bloqueados(caminho):
     assert servidor_site._caminho_publico(caminho) is None
