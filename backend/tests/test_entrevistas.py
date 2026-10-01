@@ -497,3 +497,75 @@ def test_perfil_recrutador_visualiza_agenda_mas_nao_edita(
         headers=headers,
     )
     assert resposta_edicao.status_code == 403
+
+
+def _status_das_entrevistas(client, headers):
+    return {e["candidatura_id"]: e["status"] for e in client.get("/api/entrevistas", headers=headers).json()}
+
+
+def test_reprovar_pelo_pipeline_cancela_a_entrevista_agendada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+
+    resposta = client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "reprovado", "tipo_reprovacao": "Reprovação pela Diretoria", "motivo_reprovacao": "Perfil não aderente."},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    # "cancelada" é filtrada da Agenda de Entrevistas no painel.
+    assert _status_das_entrevistas(client, headers) == {candidatura.id: "cancelada"}
+
+
+def test_banco_de_talentos_e_regressao_cancelam_a_entrevista_agendada(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    vaga = criar_vaga()
+    para_banco = criar_candidatura(criar_candidato(), vaga, status="analisados")
+    regredida = criar_candidatura(criar_candidato(), vaga, status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    for candidatura in (para_banco, regredida):
+        client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+
+    client.put(f"/api/candidaturas/{para_banco.id}", json={"status": "banco_talentos"}, headers=headers)
+    client.put(
+        f"/api/candidaturas/{regredida.id}",
+        json={"status": "analisados", "justificativa_regressao": "Reavaliar antes da entrevista."},
+        headers=headers,
+    )
+
+    assert _status_das_entrevistas(client, headers) == {para_banco.id: "cancelada", regredida.id: "cancelada"}
+
+
+def test_vaga_esgotada_cancela_entrevistas_dos_candidatos_movidos_ao_banco(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    vaga = criar_vaga(quantidade=1)
+    aprovada = criar_candidatura(criar_candidato(), vaga, status="proposta")
+    pendente = criar_candidatura(criar_candidato(), vaga, status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{pendente.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+
+    resposta = client.put(f"/api/candidaturas/{aprovada.id}", json={"status": "aprovado"}, headers=headers)
+
+    assert resposta.status_code == 200
+    assert _status_das_entrevistas(client, headers) == {pendente.id: "cancelada"}
+
+
+def test_reintegrar_e_reagendar_apos_reprovacao_mostra_so_a_nova_entrevista(client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "reprovado", "tipo_reprovacao": "Reprovação pela Diretoria", "motivo_reprovacao": "Perfil não aderente."},
+        headers=headers,
+    )
+    client.put(
+        f"/api/candidaturas/{candidatura.id}",
+        json={"status": "analisados", "justificativa_regressao": "Diretoria pediu nova avaliação."},
+        headers=headers,
+    )
+
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso(9)), headers=headers)
+
+    entrevistas = client.get("/api/entrevistas", headers=headers).json()
+    assert [(e["status"], e["data_hora"][:10]) for e in entrevistas] == [("agendada", data_futura_iso(9)[:10])]
