@@ -99,6 +99,8 @@ def _gerar_texto_secundario(
         "max_tokens": max(num_predict, config.LLM_SECONDARY_MIN_OUTPUT_TOKENS),
         "stream": False,
     }
+    if config.LLM_SECONDARY_REASONING_EFFORT:
+        payload["reasoning_effort"] = config.LLM_SECONDARY_REASONING_EFFORT
     try:
         with httpx.Client(timeout=config.LLM_SECONDARY_TIMEOUT_SECONDS) as cliente:
             resposta = cliente.post(_endpoint_secundario(), headers=headers, json=payload)
@@ -109,9 +111,19 @@ def _gerar_texto_secundario(
     except (httpx.HTTPError, ValueError):
         raise HTTPException(status_code=502, detail="Não foi possível obter resposta do modelo secundário.")
     try:
-        texto = dados["choices"][0]["message"]["content"].strip()
+        escolha = dados["choices"][0]
+        texto = (escolha["message"]["content"] or "").strip()
     except (KeyError, IndexError, TypeError, AttributeError):
         raise HTTPException(status_code=502, detail="O modelo secundário devolveu uma resposta inválida.")
+    if escolha.get("finish_reason") == "length":
+        # Sem isto, o JSON cortado falhava mais adiante com um confuso
+        # "Expecting ',' delimiter".
+        raise HTTPException(
+            status_code=502,
+            detail="A resposta do modelo secundário foi cortada pelo limite de tokens. "
+                   "Tente novamente; se persistir, revise LLM_SECONDARY_MIN_OUTPUT_TOKENS e "
+                   "LLM_SECONDARY_REASONING_EFFORT no .env.",
+        )
     if not texto:
         raise HTTPException(status_code=502, detail="O modelo secundário devolveu uma resposta vazia.")
     return texto

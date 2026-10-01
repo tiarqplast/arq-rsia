@@ -68,6 +68,14 @@ LLM_SECONDARY_MODEL = os.getenv("LLM_SECONDARY_MODEL", "").strip()
 LLM_SECONDARY_NAME = os.getenv("LLM_SECONDARY_NAME", "Modelo secundário").strip() or "Modelo secundário"
 LLM_SECONDARY_TIMEOUT_SECONDS = int(os.getenv("LLM_SECONDARY_TIMEOUT_SECONDS", "180"))
 LLM_SECONDARY_MIN_OUTPUT_TOKENS = max(0, int(os.getenv("LLM_SECONDARY_MIN_OUTPUT_TOKENS", "0")))
+# Raciocínio interno de modelos como o Gemini 2.5 ("none", "low", "medium",
+# "high"; vazio = padrão do provedor). Ele consome o mesmo limite de saída da
+# resposta: no padrão dinâmico do Gemini 2.5 Flash, chegou a gastar ~3.900 dos
+# 4.096 tokens e cortar o JSON no meio. As tarefas da IAAP são extração e notas
+# por rubrica com instruções explícitas, então o padrão é desligado.
+LLM_SECONDARY_REASONING_EFFORT = os.getenv("LLM_SECONDARY_REASONING_EFFORT", "none").strip().lower()
+if LLM_SECONDARY_REASONING_EFFORT not in {"", "none", "low", "medium", "high"}:
+    LLM_SECONDARY_REASONING_EFFORT = "none"
 LLM_SECONDARY_CONFIGURED = bool(LLM_SECONDARY_URL and LLM_SECONDARY_MODEL)
 
 # Agenda de Entrevistas → Outlook, via Microsoft Graph com credenciais de

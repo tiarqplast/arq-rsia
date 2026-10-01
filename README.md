@@ -439,7 +439,12 @@ fila mantêm o modo com que foram pedidos. Se o secundário deixar de estar
 configurado depois de escolhido, o sistema volta ao Automático.
 Modelos que contabilizam raciocínio interno no limite de saída podem usar
 `LLM_SECONDARY_MIN_OUTPUT_TOKENS` (`4096` para o Gemini 2.5), evitando respostas
-truncadas sem obrigar o modelo a consumir todo esse teto.
+truncadas sem obrigar o modelo a consumir todo esse teto. O raciocínio interno
+é controlado por `LLM_SECONDARY_REASONING_EFFORT` (`none`, `low`, `medium`,
+`high`; vazio = padrão do provedor), e o padrão é `none`. No padrão dinâmico,
+o Gemini 2.5 Flash chegou a gastar ~3.900 dos 4.096 tokens raciocinando e
+cortava o JSON no meio, o que aparecia como "Expecting ',' delimiter". Uma
+resposta cortada (`finish_reason: length`) agora gera um erro explícito.
 
 CORS: `CORS_ALLOWED_ORIGINS` no `.env` — lista (separada por vírgula) das
 origens (protocolo+host+porta) autorizadas a chamar a API pelo navegador; sem
