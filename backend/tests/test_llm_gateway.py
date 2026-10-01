@@ -99,3 +99,52 @@ def test_endpoint_configuracao_requer_login_e_informa_disponibilidade(client, cr
     assert resposta.status_code == 200
     assert resposta.json()["modo_padrao"] == "automatico"
     assert resposta.json()["secundario_configurado"] is False
+
+
+def _cliente_secundario_falso(monkeypatch, resposta: dict, requisicao: dict):
+    class Resposta:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return resposta
+
+    class Cliente:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def post(self, url, headers, json):
+            requisicao.update(json)
+            return Resposta()
+
+    monkeypatch.setattr(gateway.httpx, "Client", Cliente)
+
+
+def test_secundario_envia_nivel_de_raciocinio_configurado(monkeypatch):
+    requisicao = {}
+    _cliente_secundario_falso(monkeypatch, {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}, requisicao)
+    monkeypatch.setattr(gateway.config, "LLM_SECONDARY_REASONING_EFFORT", "none")
+
+    assert gateway._gerar_texto_secundario("prompt", num_predict=900, temperature=0.2) == "ok"
+    assert requisicao["reasoning_effort"] == "none"
+
+    requisicao.clear()
+    monkeypatch.setattr(gateway.config, "LLM_SECONDARY_REASONING_EFFORT", "")
+    gateway._gerar_texto_secundario("prompt", num_predict=900, temperature=0.2)
+    assert "reasoning_effort" not in requisicao
+
+
+def test_secundario_cortado_pelo_limite_de_tokens_explica_o_motivo(monkeypatch):
+    _cliente_secundario_falso(
+        monkeypatch, {"choices": [{"message": {"content": '{"criterios": {"a": 1}, "pontos'}, "finish_reason": "length"}]}, {})
+
+    with pytest.raises(HTTPException) as erro:
+        gateway._gerar_texto_secundario("prompt", num_predict=900, temperature=0.2)
+
+    assert "cortada pelo limite de tokens" in erro.value.detail
