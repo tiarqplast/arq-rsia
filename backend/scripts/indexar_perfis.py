@@ -6,7 +6,8 @@ Uso, a partir de backend/:
     .venv/bin/python scripts/indexar_perfis.py --todos  # refaz todos
 
 Serve também para tentar de novo os que ficaram sem índice porque a IAAP
-falhou logo após o upload. Cada currículo é uma chamada à IA.
+falhou logo após o upload; em produção, deploy/arq-rsia-indexacao.timer roda
+este script todo dia às 03:00. Cada currículo é uma chamada à IA.
 """
 import argparse
 import os

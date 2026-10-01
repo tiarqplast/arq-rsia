@@ -215,9 +215,9 @@ Os itens são tratados individualmente, mediante priorização explícita.
     indexados manualmente, sem consumir a IAAP. Em produção foram 158
     candidatos e 900 experiências, combinando a ficha do RH Gestor com o
     currículo original anexado, que costuma trazer empresas mais antigas.
-    Falta o deploy do código. Currículos enviados em produção antes do deploy
-    ficam sem índice e devem ser indexados depois dele, com
-    `scripts/indexar_perfis.py`.
+    Publicado em produção em 01/10/2026. Currículos cuja indexação falhar
+    (IAAP fora do ar, API reiniciada no meio) são reprocessados todos os dias
+    às 03:00 por `deploy/arq-rsia-indexacao.timer`.
 39. **Busca de candidatos no LinkedIn** — futura implantação. O LinkedIn não
     oferece API pública de busca de pessoas, e automatizar buscas ou extrair
     perfis (scraping) viola os termos de uso: as contas são banidas e há risco

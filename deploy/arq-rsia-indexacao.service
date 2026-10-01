@@ -1,0 +1,10 @@
+[Unit]
+Description=Reprocessa currículos sem índice da busca inteligente (Arq RSIA)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=administrator
+WorkingDirectory=/home/administrator/arq-rsia/backend
+ExecStart=/usr/bin/python3 scripts/indexar_perfis.py
+TimeoutStartSec=2h
