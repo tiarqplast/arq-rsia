@@ -15,6 +15,7 @@ from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, CURRICULOS_DIR
+from ..dados_candidato import DadoInvalido, normalizar_dados_pessoais
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
@@ -44,6 +45,15 @@ def _normalizar_nome(nome: str) -> str:
         palavra if indice > 0 and palavra in particulas else palavra.title()
         for indice, palavra in enumerate(palavras)
     )
+
+
+def _normalizar_dados_pessoais(**campos) -> dict:
+    """Gênero, estado civil, PCD, filhos e nascimento no formato canônico dos
+    formulários (ver app/dados_candidato.py); valor inválido vira HTTP 400."""
+    try:
+        return normalizar_dados_pessoais(campos)
+    except DadoInvalido as erro:
+        raise HTTPException(status_code=400, detail=str(erro)) from None
 
 
 def _registrar_candidatura_se_pedido(db: Session, candidato: Candidato, vaga_id: Optional[int]) -> Tuple[bool, bool]:
@@ -151,6 +161,11 @@ def cadastro(
     if not consentimento_privacidade:
         raise HTTPException(status_code=400, detail="É necessário aceitar a Política de Privacidade para enviar a candidatura.")
     nome = _normalizar_nome(nome)
+    pessoais = _normalizar_dados_pessoais(
+        genero=genero, nascimento=nascimento, estado_civil=estado_civil, pcd=pcd, possui_filhos=possui_filhos,
+    )
+    genero, nascimento, estado_civil = pessoais["genero"], pessoais["nascimento"], pessoais["estado_civil"]
+    pcd, possui_filhos = pessoais["pcd"], pessoais["possui_filhos"]
     # Sem login/senha: identifica o candidato pelo e-mail OU CPF já cadastrados
     # e reaproveita o registro (atualizando os dados e o currículo enviados)
     # em vez de bloquear uma segunda candidatura com 409 — a mesma pessoa pode
@@ -532,6 +547,11 @@ def importar_curriculo(
         raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
     if not origem_autorizada:
         raise HTTPException(status_code=400, detail="Confirme que o currículo foi recebido por um canal autorizado.")
+    pessoais = _normalizar_dados_pessoais(
+        genero=genero, nascimento=nascimento, estado_civil=estado_civil, pcd=pcd, possui_filhos=possui_filhos,
+    )
+    genero, nascimento, estado_civil = pessoais["genero"], pessoais["nascimento"], pessoais["estado_civil"]
+    pcd, possui_filhos = pessoais["pcd"], pessoais["possui_filhos"]
 
     condicoes = [func.lower(Candidato.email) == email.lower()]
     if cpf:
@@ -908,22 +928,26 @@ def atualizar_candidato_banco(
             detail=f"Este e-mail ou CPF já pertence a {duplicado.nome} (ID {duplicado.id}).",
         )
 
+    pessoais = _normalizar_dados_pessoais(
+        genero=payload.genero, nascimento=payload.nascimento, estado_civil=payload.estado_civil,
+        pcd=payload.pcd, possui_filhos=payload.possui_filhos,
+    )
     novos_dados = {
         "nome": nome,
         "email": email,
         "cpf": cpf,
-        "genero": payload.genero,
+        "genero": pessoais["genero"],
         "pais": payload.pais,
-        "nascimento": payload.nascimento,
+        "nascimento": pessoais["nascimento"],
         "telefone": payload.telefone,
         "cep": payload.cep,
         "estado": payload.estado,
         "cidade": payload.cidade,
-        "estado_civil": payload.estado_civil,
+        "estado_civil": pessoais["estado_civil"],
         "formacao": payload.formacao,
         "ultimo_cargo": payload.ultimo_cargo,
-        "pcd": payload.pcd,
-        "possui_filhos": payload.possui_filhos,
+        "pcd": pessoais["pcd"],
+        "possui_filhos": pessoais["possui_filhos"],
         "pretensao_salarial": payload.pretensao_salarial,
         "ultima_empresa": payload.ultima_empresa,
         "ultimo_salario": payload.ultimo_salario,
