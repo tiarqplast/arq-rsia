@@ -23,7 +23,9 @@ API_HOST = "127.0.0.1"
 # encaminharia /api para a API de produção.
 API_PORTA = int(os.getenv("ARQ_RSIA_API_PORTA", "8001"))
 _NOMES_SENSIVEIS = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519"}
-_EXTENSOES_SENSIVEIS = {".bak", ".db", ".dump", ".key", ".pem", ".sql", ".sqlite"}
+# Documentos do projeto (README, pendências, melhorias) descrevem a
+# arquitetura, a operação e pendências de segurança: não são públicos.
+_EXTENSOES_SENSIVEIS = {".bak", ".db", ".dump", ".key", ".md", ".pem", ".sql", ".sqlite"}
 
 
 def _decodificar_caminho(path: str) -> str:

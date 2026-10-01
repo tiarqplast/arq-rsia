@@ -171,13 +171,19 @@ o gateway de LLM (seleção, fallback, validação e limite de saída). A API e 
 backup permanecem operacionais. Após backup validado, a base operacional de
 testes foi reinicializada, preservando recrutador e perfis de acesso.
 
-#### A. Arquivos internos publicados pelo servidor estático — média/alta
+#### A. Arquivos internos publicados pelo servidor estático — média/alta (parcialmente concluído)
 
 Embora `.env`, `.git`, `backend/`, backups e caminhos codificados estejam
-bloqueados, a raiz pública ainda entrega `README.md`,
+bloqueados, a raiz pública ainda entregava `README.md`,
 `PENDENCIAS_TECNICAS.md`, `servidor_site.py` e arquivos de `deploy/`. Esses
-arquivos revelam detalhes de arquitetura e operação. Restringir o servidor a
-uma lista explícita de páginas e recursos públicos.
+arquivos revelam detalhes de arquitetura e operação.
+
+~~Documentos `.md`~~ — bloqueados em 30/09/2026 (extensão incluída em
+`_EXTENSOES_SENSIVEIS`, inclusive com o caminho codificado), com testes em
+`backend/tests/test_servidor_site.py`. **Ainda expostos:** `servidor_site.py`,
+a pasta `deploy/` (inclusive `deploy.sh`) e a listagem de diretórios (ex.:
+`/deploy/`, `/__pycache__/`). Restringir o servidor a uma lista explícita de
+páginas e recursos públicos resolve todos de uma vez.
 
 #### B. Site público chama diretamente a porta 8001 — média (parcialmente concluído)
 
