@@ -921,6 +921,23 @@
   .talent-filters__field--busca{flex:1 1 220px;min-width:200px;}
   .talent-filters__field--busca input{width:100%;}
   .talent-filters__field--idade input{min-width:90px;max-width:100px;}
+  /* Busca inteligente IAAP (linguagem natural) — acima dos filtros comuns. */
+  .busca-iaap{padding:0.2rem 1.4rem 0;flex:0 0 auto;}
+  .busca-iaap label{display:block;font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);margin-bottom:0.25rem;}
+  .busca-iaap__linha{display:flex;gap:0.6rem;align-items:flex-start;flex-wrap:wrap;}
+  .busca-iaap__linha textarea{flex:1 1 320px;min-height:2.6rem;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:0.45rem 0.65rem;font:inherit;font-size:0.83rem;color:var(--ink-700);background:#fff;}
+  .busca-iaap__resumo{display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;margin-top:0.6rem;font-size:0.78rem;color:var(--ink-500);}
+  .busca-iaap__chip{display:inline-flex;align-items:center;gap:0.3rem;padding:0.15rem 0.3rem 0.15rem 0.6rem;border-radius:999px;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:600;}
+  .busca-iaap__chip small{font-weight:500;opacity:0.75;}
+  .busca-iaap__chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:0.9rem;line-height:1;padding:0 0.2rem;}
+  .busca-iaap__aviso{flex-basis:100%;color:#92400e;}
+  .talent-table tbody tr.talent-table__evidencias td{white-space:normal;padding:0.3rem 0.6rem 0.55rem;background:#f8fafc;border-top:0;}
+  .talent-table__evidencias-lista{position:sticky;left:0.6rem;max-width:min(1100px,80vw);display:flex;flex-wrap:wrap;gap:0.3rem 0.8rem;align-items:baseline;}
+  .evidencia-iaap{color:var(--ink-700);}
+  .evidencia-iaap .badge{font-size:0.6rem;margin-right:0.25rem;}
+  .badge--evidencia-forte{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .badge--evidencia-fraca{background:rgba(245,158,11,0.16);color:#92400e;}
+  .badge--pontuacao-iaap{background:var(--brand-700);color:#fff;}
   .import-layout{display:grid;grid-template-columns:minmax(260px,.72fr) minmax(0,1.55fr);gap:1.25rem;min-height:0;flex:1;}
   .import-upload-card,.import-review-card{padding:1.35rem;min-height:0;overflow-y:auto;}
   .import-upload-card h2,.import-review-card h2{font-size:1.05rem;margin-bottom:.35rem;}
@@ -2284,6 +2301,17 @@ Vale Transporte para Boituva</textarea>
               <span id="banco-talentos-contagem" aria-live="polite"></span>
               <button type="button" class="btn btn--ghost btn--small" id="btn-limpar-filtros-colunas" hidden>Limpar filtros</button>
             </div>
+          </div>
+          <div class="busca-iaap">
+            <form id="busca-iaap-form">
+              <label for="busca-iaap-consulta">Busca inteligente IAAP</label>
+              <div class="busca-iaap__linha">
+                <textarea id="busca-iaap-consulta" rows="2" maxlength="3000" placeholder="Ex.: operador de injetora que trabalhou na Plasnew ou na Jaguar Plásticos, região de Sorocaba — ou cole uma lista de empresas, uma por linha (Ctrl+Enter busca)"></textarea>
+                <button type="submit" class="btn btn--primary" id="btn-busca-iaap">Buscar com IAAP</button>
+                <button type="button" class="btn btn--ghost" id="btn-limpar-busca-iaap" hidden>Limpar busca</button>
+              </div>
+            </form>
+            <div class="busca-iaap__resumo" id="busca-iaap-resumo" aria-live="polite" hidden></div>
           </div>
           <div class="talent-filters">
             <div class="talent-filters__field talent-filters__field--busca">
@@ -6701,6 +6729,12 @@ Vale Transporte para Boituva</textarea>
 
   function aplicarFiltrosBancoTalentos() {
     var visiveis = candidatosFiltroTopo().filter(function (c) { return passaFiltrosColuna(c, null); });
+    // Busca IAAP ativa: os demais filtros refinam o resultado dela, que vem
+    // ordenado do mais aderente para o menos (a ordenação por coluna vence).
+    if (buscaIAAP) {
+      visiveis = visiveis.filter(function (c) { return buscaIAAP.porId[c.id]; });
+      visiveis.sort(function (a, b) { return buscaIAAP.porId[a.id].ordem - buscaIAAP.porId[b.id].ordem; });
+    }
     if (ordenacaoColuna) {
       var coluna = COLUNAS_BANCO[ordenacaoColuna.chave];
       visiveis.sort(function (a, b) {
@@ -7110,7 +7144,8 @@ Vale Transporte para Boituva</textarea>
       return;
     }
     if (!candidatos.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="15"><div class="empty-state">Nenhum candidato encontrado para os filtros aplicados.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="15"><div class="empty-state">' +
+        (buscaIAAP ? 'Nenhum candidato atende à busca IAAP.' : 'Nenhum candidato encontrado para os filtros aplicados.') + '</div></td></tr>';
       return;
     }
     bancoTalentosTbody.innerHTML = candidatos.map(function (c) {
@@ -7156,9 +7191,101 @@ Vale Transporte para Boituva</textarea>
         '  <td style="text-align:center;">' + escapeHtml(c.possui_filhos || '—') + '</td>' +
         '  <td title="' + escapeHtml(c.pretensao_salarial || '') + '">' + escapeHtml(c.pretensao_salarial || '—') + '</td>' +
         '  <td title="' + escapeHtml(c.ultimo_salario || '') + '">' + escapeHtml(c.ultimo_salario || '—') + '</td>' +
-        '</tr>';
+        '</tr>' + htmlEvidenciasBuscaIAAP(c);
     }).join('');
   }
+
+  // ---- Busca inteligente IAAP ----
+  // A IAAP traduz a frase em filtros (chips); o backend compara com as
+  // experiências extraídas dos currículos e devolve a evidência de cada
+  // critério. Remover um chip refaz a busca com os filtros restantes, sem IA.
+  var buscaIAAP = null;  // { filtros, maxima, porId: { id: { ordem, pontuacao, evidencias } } }
+  var buscaIAAPForm = document.getElementById('busca-iaap-form');
+  var buscaIAAPConsulta = document.getElementById('busca-iaap-consulta');
+  var buscaIAAPResumo = document.getElementById('busca-iaap-resumo');
+  var btnBuscaIAAP = document.getElementById('btn-busca-iaap');
+  var btnLimparBuscaIAAP = document.getElementById('btn-limpar-busca-iaap');
+  var ROTULOS_CRITERIO_IAAP = { empresas: 'Empresa', cargos: 'Cargo', cidades: 'Cidade', estados: 'Estado', formacao: 'Formação', termos: 'Termo' };
+
+  function htmlEvidenciasBuscaIAAP(c) {
+    var resultado = buscaIAAP && buscaIAAP.porId[c.id];
+    if (!resultado) return '';
+    var evidencias = resultado.evidencias.map(function (e) {
+      var forte = e.forca === 'forte';
+      return '<span class="evidencia-iaap" title="' + (forte ? 'Dado estruturado do currículo/cadastro' : 'Apenas citado no texto do currículo — confira') + '">' +
+        '<span class="badge badge--evidencia-' + (forte ? 'forte' : 'fraca') + '">' + escapeHtml(ROTULOS_CRITERIO_IAAP[e.criterio] || e.criterio) + ': ' + escapeHtml(e.valor) + '</span>' +
+        escapeHtml(e.trecho) + '</span>';
+    }).join('');
+    return '<tr class="talent-table__evidencias" data-candidato-id="' + c.id + '"><td colspan="15"><div class="talent-table__evidencias-lista">' +
+      '<span class="badge badge--pontuacao-iaap" title="Pontuação da busca: 2 por critério com evidência forte, 1 com evidência fraca">IAAP ' + resultado.pontuacao + '/' + buscaIAAP.maxima + '</span>' +
+      evidencias + '</div></td></tr>';
+  }
+
+  function renderizarResumoBuscaIAAP(total, naoIndexados) {
+    var chips = [];
+    Object.keys(ROTULOS_CRITERIO_IAAP).forEach(function (criterio) {
+      (buscaIAAP.filtros[criterio] || []).forEach(function (valor, indice) {
+        chips.push('<span class="busca-iaap__chip"><small>' + ROTULOS_CRITERIO_IAAP[criterio] + '</small>' + escapeHtml(valor) +
+          '<button type="button" data-remover-filtro-iaap="' + criterio + '" data-indice="' + indice + '" aria-label="Remover ' + escapeHtml(valor) + '" title="Remover e buscar de novo">×</button></span>');
+      });
+    });
+    buscaIAAPResumo.innerHTML = '<span>Entendi:</span>' + chips.join('') +
+      '<span>— ' + total + (total === 1 ? ' candidato encontrado' : ' candidatos encontrados') + '</span>' +
+      (naoIndexados ? '<span class="busca-iaap__aviso">' + naoIndexados + (naoIndexados === 1 ? ' currículo ainda não foi lido' : ' currículos ainda não foram lidos') +
+        ' pela IAAP; neles, as empresas são procuradas só no texto (evidência a conferir).</span>' : '');
+    buscaIAAPResumo.hidden = false;
+    btnLimparBuscaIAAP.hidden = false;
+  }
+
+  function executarBuscaIAAP(corpo) {
+    btnBuscaIAAP.disabled = true;
+    btnBuscaIAAP.textContent = corpo.filtros ? 'Buscando…' : 'IAAP interpretando…';
+    return apiFetch('/candidatos/busca-inteligente', { method: 'POST', body: JSON.stringify(corpo) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível concluir a busca.'); });
+        return res.json();
+      })
+      .then(function (dados) {
+        var porId = {};
+        dados.resultados.forEach(function (r, ordem) {
+          porId[r.candidato.id] = { ordem: ordem, pontuacao: r.pontuacao, evidencias: r.evidencias };
+        });
+        buscaIAAP = { filtros: dados.filtros, maxima: dados.pontuacao_maxima, porId: porId };
+        renderizarResumoBuscaIAAP(dados.resultados.length, dados.nao_indexados);
+        aplicarFiltrosBancoTalentos();
+      })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); })
+      .finally(function () { btnBuscaIAAP.disabled = false; btnBuscaIAAP.textContent = 'Buscar com IAAP'; });
+  }
+
+  function limparBuscaIAAP() {
+    buscaIAAP = null;
+    buscaIAAPConsulta.value = '';
+    buscaIAAPResumo.hidden = true;
+    buscaIAAPResumo.innerHTML = '';
+    btnLimparBuscaIAAP.hidden = true;
+    aplicarFiltrosBancoTalentos();
+  }
+
+  buscaIAAPForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var consulta = buscaIAAPConsulta.value.trim();
+    if (!consulta) { buscaIAAPConsulta.focus(); return; }
+    executarBuscaIAAP({ consulta: consulta });
+  });
+  buscaIAAPConsulta.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Enter' && (evt.ctrlKey || evt.metaKey)) { evt.preventDefault(); buscaIAAPForm.requestSubmit(); }
+  });
+  btnLimparBuscaIAAP.addEventListener('click', limparBuscaIAAP);
+  buscaIAAPResumo.addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-remover-filtro-iaap]');
+    if (!botao || !buscaIAAP) return;
+    var filtros = JSON.parse(JSON.stringify(buscaIAAP.filtros));
+    filtros[botao.getAttribute('data-remover-filtro-iaap')].splice(parseInt(botao.getAttribute('data-indice'), 10), 1);
+    var restam = Object.keys(ROTULOS_CRITERIO_IAAP).some(function (criterio) { return (filtros[criterio] || []).length; });
+    if (restam) executarBuscaIAAP({ filtros: filtros });
+    else limparBuscaIAAP();
+  });
 
   bancoTalentosTbody.addEventListener('dblclick', function (evt) {
     var tr = evt.target.closest('tr[data-candidato-id]');

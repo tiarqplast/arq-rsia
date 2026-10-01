@@ -125,6 +125,14 @@ def client(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr(passagem_empresa, "SessionLocal", sessionmaker_teste)
     monkeypatch.setattr(passagem_empresa, "gerar_texto_llm", _sem_ia)
 
+    # Idem para a indexação das experiências (busca inteligente do Banco de
+    # Talentos), também disparada em segundo plano após salvar o currículo.
+    import app.perfil_profissional as perfil_profissional
+
+    monkeypatch.setattr(perfil_profissional, "CURRICULOS_DIR", str(curriculos_dir))
+    monkeypatch.setattr(perfil_profissional, "SessionLocal", sessionmaker_teste)
+    monkeypatch.setattr(perfil_profissional, "gerar_texto_llm", _sem_ia)
+
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

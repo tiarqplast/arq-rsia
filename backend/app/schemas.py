@@ -352,6 +352,46 @@ class CandidatoBancoOut(BaseModel):
         return normalizar_cargos_aderentes(valor)
 
 
+class FiltrosBuscaTalentos(BaseModel):
+    """Critérios da busca inteligente (ver app/busca_talentos.py): valores do
+    mesmo critério são alternativas; critérios diferentes se somam."""
+    empresas: list[str] = Field(default_factory=list)
+    cargos: list[str] = Field(default_factory=list)
+    cidades: list[str] = Field(default_factory=list)
+    estados: list[str] = Field(default_factory=list)
+    formacao: list[str] = Field(default_factory=list)
+    termos: list[str] = Field(default_factory=list)
+
+
+class BuscaTalentosInput(BaseModel):
+    # Texto livre interpretado pela IAAP, ou filtros já revisados no painel
+    # (quando presentes, a IA não é chamada).
+    consulta: Optional[str] = Field(default=None, max_length=3000)
+    filtros: Optional[FiltrosBuscaTalentos] = None
+
+
+class EvidenciaBuscaOut(BaseModel):
+    criterio: str
+    valor: str
+    forca: str  # "forte" (dado estruturado) | "fraca" (menção no currículo)
+    trecho: str
+
+
+class ResultadoBuscaTalentosOut(BaseModel):
+    candidato: CandidatoBancoOut
+    pontuacao: int
+    evidencias: list[EvidenciaBuscaOut]
+
+
+class BuscaTalentosOut(BaseModel):
+    filtros: FiltrosBuscaTalentos
+    pontuacao_maxima: int
+    resultados: list[ResultadoBuscaTalentosOut]
+    # Candidatos com currículo cujas experiências ainda não foram extraídas —
+    # para eles a busca por empresa se apoia só no texto do currículo.
+    nao_indexados: int
+
+
 class CandidatoAuthResponse(BaseModel):
     nome: str
     candidatura_registrada: bool = False
