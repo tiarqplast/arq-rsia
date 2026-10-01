@@ -27,7 +27,9 @@ implantação da primeira camada de permissões por perfil.
    antes de criar novas candidaturas; a confirmação preserva o histórico
    anterior e cria a nova inscrição em `Inscritos`.
 5. **Notificações operacionais — adiada por decisão de produto**: candidatura,
-   IAAP, entrevista e ausência.
+   IAAP, entrevista e ausência. Em parte atendida em 30/09/2026: o
+   agendamento, o reagendamento e o cancelamento de entrevistas chegam à
+   equipe interna como convites do Outlook (ver seção abaixo).
 6. ~~**Indicadores do funil**~~: Dashboard com filtros por período, vaga,
    área e perfil; conversão, distribuição atual, tempo médio por etapa e
    reprovações por motivo.
@@ -64,6 +66,38 @@ Ao retomar esta pendência, definir e implementar:
 5. tratamento de consentimento, privacidade/LGPD, falhas e reenvio;
 6. testes completos em desenvolvimento antes de solicitar autorização para
    produção.
+
+### Integração com o Outlook — registrada em 30/09/2026
+
+Em produção desde 30/09/2026 (detalhes em "Integração com o Outlook" no
+README). Ficaram pendentes, por decisão de implantação, dois ajustes de
+segurança:
+
+1. **Restringir o app às caixas de quem agenda — alta.** A permissão de
+   aplicação `Calendars.ReadWrite` do app "arq-rsiaap" permite ler e escrever
+   na agenda de **qualquer** caixa do tenant. Criar no Exchange Online um
+   grupo de segurança habilitado para e-mail com os recrutadores e uma
+   Application Access Policy (`New-ApplicationAccessPolicy … -AccessRight
+   RestrictAccess`) ou o equivalente em RBAC for Applications. Validar com
+   `Test-ApplicationAccessPolicy`: Granted para um recrutador, Denied para
+   outra pessoa. Os participantes convidados não precisam estar no grupo.
+2. **Trocar o segredo do app — alta.** O segredo em uso foi compartilhado em
+   texto durante a implantação e é o mesmo no dev e em produção. Gerar um
+   segredo por ambiente, atualizar `GRAPH_CLIENT_SECRET` em cada
+   `backend/.env`, reiniciar as duas APIs e revogar o segredo antigo no
+   Entra ID. Anotar a data de expiração: um segredo vencido faz as entrevistas
+   mostrarem "Falha no envio".
+
+Também é preciso cadastrar, em produção, a lista de participantes padrão
+(diretoria) na tela Configurações.
+
+### Branches divergentes e deploy por cherry-pick — registrado em 30/09/2026
+
+A `main` não contém o Headcount e divergiu da `develop`: os commits já
+publicados existem nas duas com hashes diferentes. Enquanto isso durar, toda
+publicação é feita por cherry-pick (procedimento no README, "Fluxo de
+trabalho"). Ao liberar o Headcount, alinhar as branches para voltar a um
+fluxo por merge.
 
 ### Problemas identificados na revisão de 2026-09-20
 
@@ -165,6 +199,10 @@ está integralmente verde em 22/09/2026.
 O backup conclui e valida o dump normalmente, mas usa `datetime.utcnow()` e
 `datetime.utcfromtimestamp()`, que geram avisos de depreciação no Python 3.12.
 Migrar para objetos UTC com fuso antes da remoção futura dessas APIs.
+O mesmo vale para o restante do backend, que usa `datetime.utcnow()` em
+modelos e rotas (o aviso apareceu também no script de correção
+`cancelar_entrevistas_orfas.py`, em 30/09/2026). Fazer a troca de uma vez,
+em todo o código.
 
 ### ~~1. Separar a API pública da administrativa de vagas~~ (concluído)
 
