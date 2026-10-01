@@ -15,8 +15,9 @@ arq-rsia/
   politica-privacidade.html  # Política de Privacidade do cadastro público
   MELHORIAS.md               # Melhorias planejadas e priorizadas
   servidor_site.py           # Servidor estático do site público/painel — bloqueia
-                              # qualquer acesso a backend/ e a arquivos ocultos (.env
-                              # etc.), ao contrário de um `python3 -m http.server` puro
+                              # qualquer acesso a backend/, a arquivos ocultos (.env
+                              # etc.) e aos documentos .md, ao contrário de um
+                              # `python3 -m http.server` puro
   logo-completa.png / logo-branca.png / logo-icone.png
   arqplast-hero-v2.mp4       # Vídeo de fundo do hero do site público
   backend/
