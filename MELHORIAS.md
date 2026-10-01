@@ -1,7 +1,7 @@
 # Melhorias planejadas
 
 1. **LGPD e retenção de dados** — em implantação: consentimento obrigatório e versionado, política pública e, na próxima etapa, rotina controlada de anonimização após o prazo definido.
-2. **Busca inteligente no Banco de Talentos** — filtros por localização, formação, experiência, aderência IAAP e texto de currículo. Em parte coberto pelo filtro por coluna no modelo do Excel (item 23: formação, último cargo, última empresa, idade etc., além da barra com cidade/área). Faltam a aderência IAAP e a busca no texto do currículo.
+2. **Busca inteligente no Banco de Talentos** — filtros por localização, formação, experiência, aderência IAAP e texto de currículo. Em parte coberto pelo filtro por coluna no modelo do Excel (item 23: formação, último cargo, última empresa, idade etc., além da barra com cidade/área). A busca no texto e nas experiências do currículo foi entregue no item 38. Falta a aderência IAAP.
 3. **Templates de entrevista** — roteiros por perfil, avaliação padronizada e decisão registrada.
 4. **SLA de recrutamento** — alertas visuais para candidatos parados em cada etapa.
 5. **Exportação gerencial** — relatórios por vaga em Excel/PDF com funil, entrevistas e resultados.
@@ -194,3 +194,43 @@ Os itens são tratados individualmente, mediante priorização explícita.
     em produção) — documentos `.md`, código Python (`.py`/`.pyc`), a pasta
     `deploy/` e `__pycache__/` passaram a responder 404 no `servidor_site.py`
     (pendência A do `PENDENCIAS_TECNICAS.md`).
+
+## Busca inteligente IAAP (2026-09-30)
+
+38. **Busca em linguagem natural no Banco de Talentos** — em desenvolvimento
+    (dev). O recrutador descreve o perfil ("operador de injetora que passou
+    pela Plasnew ou pela Jaguar, região de Sorocaba") ou cola uma lista de
+    empresas. A IAAP só converte a frase em filtros (chips que podem ser
+    removidos); a comparação é determinística e mostra a evidência de cada
+    critério: **forte** (experiência extraída do currículo ou campo do
+    cadastro) ou **fraca** (só citada no texto, para conferir). A IAAP lê
+    cada currículo uma vez, após o upload/importação, e grava as experiências
+    em `candidato_experiencias` (`app/perfil_profissional.py`); assim
+    endereços ("São Bernardo do Campo") e faculdades não viram falso
+    positivo. A indexação lê o currículo inteiro (o limite de 6000
+    caracteres das análises cortava as experiências mais antigas). Migração:
+    `scripts/migrar_busca_inteligente.sql`; currículos existentes:
+    `scripts/indexar_perfis.py`. Em 30/09/2026 a migração foi aplicada no dev
+    e em produção (com backup antes), e os currículos dos dois bancos foram
+    indexados manualmente, sem consumir a IAAP. Em produção foram 158
+    candidatos e 900 experiências, combinando a ficha do RH Gestor com o
+    currículo original anexado, que costuma trazer empresas mais antigas.
+    Falta o deploy do código. Currículos enviados em produção antes do deploy
+    ficam sem índice e devem ser indexados depois dele, com
+    `scripts/indexar_perfis.py`.
+39. **Busca de candidatos no LinkedIn** — futura implantação. O LinkedIn não
+    oferece API pública de busca de pessoas, e automatizar buscas ou extrair
+    perfis (scraping) viola os termos de uso: as contas são banidas e há risco
+    jurídico (a Proxycurl encerrou as atividades em 2025 após ação do
+    LinkedIn). Caminhos possíveis, a decidir:
+    a) **Ponte manual, sem custo:** a IAAP gera, a partir da mesma frase da
+       busca interna, a string booleana ou o link de pesquisa do LinkedIn
+       (ou do Recruiter, se houver licença). O recrutador abre a pesquisa, e
+       os perfis escolhidos entram no sistema pelo PDF do perfil ("Salvar
+       como PDF"), usando a importação de currículo que já existe.
+    b) **Provedor de dados licenciado** (ex.: People Data Labs, Coresignal,
+       Apollo): busca externa direto no sistema, com custo por consulta e
+       análise de LGPD (base legal e opção de descadastro).
+    c) **Plataforma externa** (ex.: Juicebox/PeopleGPT), integrada por
+       exportação/importação.
+    Também a definir: se haverá licença do LinkedIn Recruiter ou Recruiter Lite.
