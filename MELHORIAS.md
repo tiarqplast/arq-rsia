@@ -174,3 +174,11 @@ Os itens são tratados individualmente, mediante priorização explícita.
 34. **Headcount em produção** — pendente de decisão. O módulo existe só na
     `develop`; liberar exige aplicar `migrar_headcount.sql` em produção e
     levar os commits por cherry-pick.
+35. ~~**Dados pessoais com "|" vindos da migração do RH Gestor**~~ (corrigido
+    em 01/10/2026) — a carga em lote de 23/09 (157 currículos, feita fora do
+    sistema chamando a rota de importação) gravou valores como "|Masculino",
+    "|22/05/1969" e "|Mais de 1" em 22 candidatos: o PDF do RH Gestor separa
+    esses dados com "•", e a rota aceitava qualquer texto. Agora gênero,
+    estado civil, PCD, filhos e nascimento são normalizados e validados no
+    backend em todas as entradas, e os registros existentes são corrigidos
+    por `backend/scripts/normalizar_dados_candidatos.py`.

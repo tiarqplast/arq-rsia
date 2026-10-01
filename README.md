@@ -753,6 +753,17 @@ Um candidato existente pode ser editado pelo próprio detalhe no Banco de
 Talentos — a ação exige permissão de edição, preserva currículo e processos,
 impede e-mail/CPF duplicados e registra os campos alterados na Auditoria.
 
+Gênero, estado civil, PCD, filhos e data de nascimento são normalizados no
+backend (`backend/app/dados_candidato.py`) em todas as entradas: cadastro
+público, importação de currículo e edição. Pontas como `|`, `•` e `:` são
+removidas, variações comuns ("masculino", "Divorciado (a)", "sem filhos")
+viram a opção do formulário, e a data fica em DD/MM/AAAA, com ano a partir
+de 1900 e idade mínima de 14 anos. Um valor desconhecido é recusado com uma
+mensagem que indica as opções válidas. Para registros antigos, use
+`backend/scripts/normalizar_dados_candidatos.py` (sem argumentos só lista;
+`--aplicar` corrige e registra na Auditoria; o que não tem correção
+automática aparece em "Revisar manualmente").
+
 CPF é obrigatório apenas no cadastro público (o próprio candidato se
 identifica formalmente, com aceite de LGPD). Na importação de currículo e na
 edição pelo recrutador, o CPF é opcional — o currículo pode não trazer esse
