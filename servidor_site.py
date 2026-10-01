@@ -3,8 +3,9 @@
 
 Serve o diretório do projeto como o antigo `python3 -m http.server`, mas
 bloqueia qualquer caminho dentro de `backend/` (segredos em `.env`, currículos
-enviados por candidatos, etc.), `.git/` e qualquer outro arquivo/pasta oculto
-(iniciado por ".") — nenhum desses deve ser acessível publicamente.
+enviados por candidatos, etc.), `deploy/`, `.git/`, `__pycache__/`, qualquer
+outro arquivo/pasta oculto (iniciado por "."), documentos `.md` e código
+Python — nenhum desses deve ser acessível publicamente.
 """
 import http.server
 import http.client
@@ -23,9 +24,13 @@ API_HOST = "127.0.0.1"
 # encaminharia /api para a API de produção.
 API_PORTA = int(os.getenv("ARQ_RSIA_API_PORTA", "8001"))
 _NOMES_SENSIVEIS = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519"}
-# Documentos do projeto (README, pendências, melhorias) descrevem a
-# arquitetura, a operação e pendências de segurança: não são públicos.
-_EXTENSOES_SENSIVEIS = {".bak", ".db", ".dump", ".key", ".md", ".pem", ".sql", ".sqlite"}
+# Documentos do projeto (README, pendências, melhorias) e código Python
+# (inclusive este servidor e sua versão compilada) descrevem a arquitetura,
+# a operação e pendências de segurança: não são públicos.
+_EXTENSOES_SENSIVEIS = {".bak", ".db", ".dump", ".key", ".md", ".pem", ".py", ".pyc", ".sql", ".sqlite"}
+# Pastas internas: backend/ (segredos, currículos), deploy/ (script de
+# publicação e unidades systemd) e o repositório git.
+_PASTAS_RAIZ_BLOQUEADAS = {"backend", ".git", "deploy"}
 
 
 def _decodificar_caminho(path: str) -> str:
@@ -45,7 +50,7 @@ def _caminho_publico(path: str) -> Path | None:
         return None
     normalizado = posixpath.normpath("/" + caminho).lstrip("/")
     partes = [p for p in normalizado.split("/") if p and p != "."]
-    if (partes and partes[0] in {"backend", ".git"}) or any(p.startswith(".") for p in partes):
+    if (partes and partes[0] in _PASTAS_RAIZ_BLOQUEADAS) or any(p.startswith(".") or p == "__pycache__" for p in partes):
         return None
     if partes and (partes[-1].lower() in _NOMES_SENSIVEIS or Path(partes[-1]).suffix.lower() in _EXTENSOES_SENSIVEIS):
         return None
