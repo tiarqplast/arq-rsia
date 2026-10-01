@@ -686,6 +686,12 @@ alteração, independentemente do que estiver visível no navegador.
   data da entrevista perdida. Se uma nova entrevista for agendada depois para
   o mesmo candidato, a entrevista antiga sai da Agenda — a informação já fica
   preservada no histórico, sem poluir o calendário.
+- **Saída da etapa pelo Pipeline**: ao reprovar, mover para o Banco de
+  Talentos (inclusive automaticamente, quando a vaga esgota) ou regredir a
+  etapa, as entrevistas ainda agendadas do candidato são canceladas e saem da
+  Agenda (e do Outlook). Registros antigos que ficaram para trás são
+  corrigidos por `backend/scripts/cancelar_entrevistas_orfas.py` (sem
+  argumentos só lista; `--aplicar` cancela).
 - Cor por status (agendada/realizada/cancelada/não compareceu — mesma
   legenda do calendário), tooltip customizado ao passar o mouse (candidato,
   vaga, horário, entrevistador, modalidade/local, status).

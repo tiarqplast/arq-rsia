@@ -173,15 +173,16 @@ def test_reagendar_atualiza_e_cancelar_cancela_o_evento(
         entrevista_participantes=["diretoria@arqplast.com.br"],
     )
 
+    nova_data = data_futura_iso(9)
     resposta = client.put(
         f"/api/entrevistas/{entrevista['id']}",
-        json={"data_hora": data_futura_iso(9), "participantes": ["diretoria@arqplast.com.br", "gerente@arqplast.com.br"]},
+        json={"data_hora": nova_data, "participantes": ["diretoria@arqplast.com.br", "gerente@arqplast.com.br"]},
         headers=admin_headers,
     )
     assert resposta.status_code == 200
     acao, organizador, event_id, evento = graph_fake["chamadas"][1]
     assert (acao, organizador, event_id) == ("atualizar", "rh@arqplast.com.br", "evento-1")
-    assert evento["start"]["dateTime"] == data_futura_iso(9)
+    assert evento["start"]["dateTime"] == nova_data
     assert len(evento["attendees"]) == 2
 
     resposta = client.put(f"/api/entrevistas/{entrevista['id']}/status", json={"status": "cancelada"}, headers=admin_headers)

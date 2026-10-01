@@ -441,19 +441,29 @@ def atualizar_status_candidatura(
 
     candidatura.status = payload.status
     # Saindo da etapa Entrevista (reprovação, Banco de Talentos, regressão),
-    # a entrevista ainda agendada não vai mais acontecer: cancela o evento.
+    # a entrevista ainda agendada não vai mais acontecer: ela é cancelada, o
+    # que a tira da Agenda e cancela o evento no Outlook.
     candidaturas_que_sairam_de_entrevista = [
         c.id for c in [candidatura, *candidaturas_para_banco_talentos]
         if c.status != "entrevista" and (c is not candidatura or status_anterior == "entrevista")
     ]
-    entrevistas_para_cancelar_no_outlook = [
-        e for e in db.query(Entrevista).filter(
-            Entrevista.candidatura_id.in_(candidaturas_que_sairam_de_entrevista),
-            Entrevista.status == "agendada",
-        ) if outlook_agenda.precisa_sincronizar(e)
-    ] if candidaturas_que_sairam_de_entrevista else []
-    for entrevista_cancelada in entrevistas_para_cancelar_no_outlook:
-        entrevista_cancelada.outlook_status = "pendente"
+    entrevistas_canceladas = db.query(Entrevista).filter(
+        Entrevista.candidatura_id.in_(candidaturas_que_sairam_de_entrevista),
+        Entrevista.status == "agendada",
+    ).all() if candidaturas_que_sairam_de_entrevista else []
+    entrevistas_para_cancelar_no_outlook = []
+    for entrevista_cancelada in entrevistas_canceladas:
+        entrevista_cancelada.status = "cancelada"
+        entrevista_cancelada.atualizado_em = datetime.utcnow()
+        registrar_auditoria(
+            db, "cancelou entrevista", "entrevista", entrevista_cancelada.id,
+            f"Entrevista de {entrevista_cancelada.data_hora.strftime('%d/%m/%Y às %H:%M')} cancelada: "
+            f"a candidatura #{entrevista_cancelada.candidatura_id} saiu da etapa Entrevista.",
+            recrutador.nome,
+        )
+        if outlook_agenda.precisa_sincronizar(entrevista_cancelada):
+            entrevista_cancelada.outlook_status = "pendente"
+            entrevistas_para_cancelar_no_outlook.append(entrevista_cancelada)
     db.commit()
     db.refresh(candidatura)
     if nova_entrevista is not None and enviar_nova_ao_outlook:
