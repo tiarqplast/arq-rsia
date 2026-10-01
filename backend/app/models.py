@@ -190,6 +190,12 @@ class Candidato(Base):
     # "sim" ou "nao". O trecho é a evidência exibida no alerta do Pipeline.
     passagem_empresa = Column(String, nullable=True)
     passagem_empresa_trecho = Column(String, nullable=True)
+    # Índice da busca inteligente do Banco de Talentos (ver
+    # app/perfil_profissional.py): texto do currículo já normalizado (sem
+    # acento, minúsculo) e quando as experiências foram extraídas pela IAAP.
+    # NULL em perfil_indexado_em = ainda não indexado (ou a IA falhou).
+    curriculo_texto = Column(Text, nullable=True)
+    perfil_indexado_em = Column(DateTime, nullable=True)
     # Marcador administrativo persistente: assinalado manualmente quando o
     # candidato desiste do processo e é enviado ao Banco de Talentos.
     black_flag_desistente = Column(Boolean, nullable=False, default=False)
@@ -258,6 +264,23 @@ class Candidatura(Base):
     # (ver routers/candidaturas.py) — não é obrigatória, ao contrário do
     # motivo de reprovação.
     observacao_analise = Column(String, nullable=True)
+
+
+class CandidatoExperiencia(Base):
+    """Experiência profissional extraída do currículo pela IAAP, base da busca
+    por empresa/cargo do Banco de Talentos (app/busca_talentos.py)."""
+
+    __tablename__ = "candidato_experiencias"
+
+    id = Column(Integer, primary_key=True, index=True)
+    candidato_id = Column(Integer, ForeignKey("candidatos.id", ondelete="CASCADE"), nullable=False, index=True)
+    empresa = Column(String, nullable=False)
+    empresa_normalizada = Column(String, nullable=False, index=True)
+    cargo = Column(String, nullable=True)
+    cidade = Column(String, nullable=True)
+    inicio = Column(String, nullable=True)
+    fim = Column(String, nullable=True)
+    ordem = Column(Integer, nullable=False, default=0)
 
 
 class SugestaoVagaIAAP(Base):

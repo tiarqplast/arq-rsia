@@ -206,6 +206,16 @@ aplique uma única vez:
 psql "$DATABASE_URL" -f scripts/migrar_tipos_reprovacao.sql
 ```
 
+Para habilitar a **busca inteligente IAAP** do Banco de Talentos (experiências
+extraídas de cada currículo), aplique uma única vez e depois indexe os
+currículos já existentes (uma chamada à IAAP por currículo; os novos são
+indexados automaticamente após o upload/importação):
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_busca_inteligente.sql
+.venv/bin/python scripts/indexar_perfis.py
+```
+
 Ao criar uma vaga vinculada a um perfil, ou salvar a cópia de uma vaga, o
 painel lista os candidatos ainda pendentes e exige seleção e confirmação
 explícitas. Somente então cria as novas candidaturas em `Inscritos`; a

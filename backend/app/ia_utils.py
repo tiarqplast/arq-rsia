@@ -6,6 +6,7 @@ foi criada, para não duplicar a lógica de streaming/filtro/log."""
 
 import json
 import os
+from typing import Optional
 
 import httpx
 from fastapi import HTTPException
@@ -156,12 +157,15 @@ def gerar_texto_ollama(
 CURRICULO_TEXTO_LIMITE = 6000  # caracteres — evita estourar o contexto do modelo
 
 
-def extrair_texto_curriculo(caminho: str) -> str:
+def extrair_texto_curriculo(caminho: str, limite: Optional[int] = CURRICULO_TEXTO_LIMITE) -> str:
     """Extrai o texto de um currículo em PDF ou DOCX para uso em prompts de
     IA. .doc (formato binário legado) não é suportado — exigiria ferramentas
     externas pesadas (LibreOffice/antiword) que não fazem sentido só para
     esta função opcional; o download do arquivo continua funcionando
-    normalmente nesse caso, só a análise por IA fica indisponível."""
+    normalmente nesse caso, só a análise por IA fica indisponível.
+
+    `limite=None` devolve o texto inteiro (índice da busca inteligente, que
+    não pode perder as experiências mais antigas no fim do currículo)."""
     extensao = os.path.splitext(caminho)[1].lower()
     if extensao == ".pdf":
         import pypdf
@@ -184,4 +188,4 @@ def extrair_texto_curriculo(caminho: str) -> str:
             status_code=422,
             detail="Não foi possível extrair texto deste currículo (pode ser uma imagem digitalizada, sem texto real).",
         )
-    return texto[:CURRICULO_TEXTO_LIMITE]
+    return texto if limite is None else texto[:limite]

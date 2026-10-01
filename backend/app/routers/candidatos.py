@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..auditoria import registrar_auditoria
+from .. import busca_talentos
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, CURRICULOS_DIR
@@ -21,13 +22,17 @@ from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
 from ..models import AnaliseCompatibilidadeHistorico, Candidato, Candidatura, CandidaturaHistorico, Recrutador, SugestaoVagaIAAP, Vaga
 from ..passagem_empresa import atualizar_passagem_empresa
+from ..perfil_profissional import indexar_candidato
 from ..schemas import (
+    BuscaTalentosInput,
+    BuscaTalentosOut,
     CandidatoAuthResponse,
     CandidatoBancoOut,
     CandidatoOut,
     CandidatoUpdate,
     CandidaturaHistoricoOut,
     ProcessoSeletivoOut,
+    ResultadoBuscaTalentosOut,
     SugestoesVagasAdicionarInput,
 )
 from ..security import exigir_permissao
@@ -238,6 +243,8 @@ def cadastro(
     else:
         print(f"[candidatos] cadastro sem currículo anexado (candidato {candidato.id}) — curriculo={curriculo!r}")
     _agendar_verificacao_passagem(db, candidato, background_tasks)
+    if curriculo_recebido:
+        background_tasks.add_task(indexar_candidato, candidato.id)
 
     registrada, ja_existia = _registrar_candidatura_se_pedido(db, candidato, vaga_id)
     return CandidatoAuthResponse(
@@ -606,6 +613,7 @@ def importar_curriculo(
         )
         db.commit()
         _agendar_verificacao_passagem(db, candidato, background_tasks)
+        background_tasks.add_task(indexar_candidato, candidato.id)
         db.refresh(candidato)
         return candidato
     except IntegrityError:
@@ -630,6 +638,51 @@ def listar_banco_talentos(
     candidatos = db.query(Candidato).order_by(Candidato.id.desc()).all()
     processos_por_candidato = _processos_por_candidato(db)
     return [_montar_candidato_banco(c, processos_por_candidato.get(c.id, [])) for c in candidatos]
+
+
+@router.post("/busca-inteligente", response_model=BuscaTalentosOut)
+def busca_inteligente(
+    payload: BuscaTalentosInput,
+    db: Session = Depends(get_db),
+    modo_llm: str = Depends(obter_modo_llm),
+    _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos")),
+):
+    """Busca em linguagem natural no Banco de Talentos (app/busca_talentos.py).
+    Sem `filtros`, a IAAP interpreta a `consulta`; com `filtros` (chips
+    revisados no painel), a busca roda direto, sem IA."""
+    if payload.filtros is not None:
+        filtros = busca_talentos.normalizar_filtros(payload.filtros.model_dump())
+    elif (payload.consulta or "").strip():
+        try:
+            filtros = busca_talentos.interpretar_consulta(payload.consulta.strip(), modo=modo_llm)
+        except ValueError:
+            raise HTTPException(status_code=502, detail="A IAAP não devolveu filtros válidos. Tente reformular a busca.")
+    else:
+        raise HTTPException(status_code=422, detail="Descreva o perfil que você procura.")
+    if busca_talentos.filtros_vazios(filtros):
+        raise HTTPException(status_code=422, detail="Não identifiquei nenhum critério de busca. Cite empresas, cargos, cidades ou formação.")
+
+    resultados = busca_talentos.buscar(db, filtros)
+    ids = [r["candidato"].id for r in resultados]
+    processos = _processos_por_candidato(db, ids) if ids else {}
+    nao_indexados = (
+        db.query(func.count(Candidato.id))
+        .filter(Candidato.curriculo_arquivo.isnot(None), Candidato.perfil_indexado_em.is_(None))
+        .scalar()
+    )
+    return BuscaTalentosOut(
+        filtros=filtros,
+        pontuacao_maxima=2 * sum(1 for c in busca_talentos.CRITERIOS if filtros[c]),
+        resultados=[
+            ResultadoBuscaTalentosOut(
+                candidato=_montar_candidato_banco(r["candidato"], processos.get(r["candidato"].id, [])),
+                pontuacao=r["pontuacao"],
+                evidencias=r["evidencias"],
+            )
+            for r in resultados
+        ],
+        nao_indexados=nao_indexados,
+    )
 
 
 @router.get("/contagem-por-area")
