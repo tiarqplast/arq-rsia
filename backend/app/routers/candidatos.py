@@ -31,6 +31,7 @@ from ..schemas import (
     CandidatoOut,
     CandidatoUpdate,
     CandidaturaHistoricoOut,
+    InscricaoVagaInput,
     ProcessoSeletivoOut,
     ResultadoBuscaTalentosOut,
     SugestoesVagasAdicionarInput,
@@ -936,6 +937,56 @@ def incluir_sugestao_no_pipeline(
     sugestao.status = "aceita"
     sugestao.atualizado_em = datetime.utcnow()
     return criada
+
+
+@router.post("/{candidato_id}/inscrever", response_model=CandidatoBancoOut, status_code=201)
+def inscrever_candidato_em_vaga(
+    candidato_id: int,
+    payload: InscricaoVagaInput,
+    db: Session = Depends(get_db),
+    _banco: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
+    recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
+):
+    """Inscreve, pelo Banco de Talentos, um candidato no processo seletivo de
+    uma vaga publicada: a candidatura nasce em Inscritos, como no cadastro
+    pelo site. Se a IAAP já tinha sugerido essa vaga, a sugestão é aceita e a
+    análise de compatibilidade fica ligada à candidatura."""
+    candidato = db.get(Candidato, candidato_id)
+    if not candidato:
+        raise HTTPException(status_code=404, detail="Candidato não encontrado")
+    vaga = db.get(Vaga, payload.vaga_id)
+    if not vaga or vaga.status != STATUS_PUBLICO_PADRAO:
+        raise HTTPException(status_code=400, detail="Esta vaga não está aberta para inscrições.")
+    existente = db.query(Candidatura).filter_by(candidato_id=candidato_id, vaga_id=vaga.id).first()
+    if existente:
+        raise HTTPException(
+            status_code=409,
+            detail=f'{candidato.nome} já participa do processo de "{vaga.titulo}" (etapa: {existente.status}).',
+        )
+
+    observacao = "Inscrito pelo recrutador a partir do Banco de Talentos."
+    sugestao = db.query(SugestaoVagaIAAP).filter_by(candidato_id=candidato_id, vaga_id=vaga.id, status="pendente").first()
+    if sugestao:
+        incluir_sugestao_no_pipeline(db, sugestao, recrutador.nome, observacao)
+    else:
+        candidatura = Candidatura(candidato_id=candidato_id, vaga_id=vaga.id, status="inscritos")
+        db.add(candidatura)
+        db.flush()
+        db.add(CandidaturaHistorico(
+            candidatura_id=candidatura.id, status="inscritos", alterado_por=recrutador.nome, observacao=observacao,
+        ))
+    registrar_auditoria(
+        db, "inscreveu candidato em vaga", "candidato", candidato.id,
+        f'Inscreveu "{candidato.nome}" no processo seletivo de "{vaga.titulo}" ({vaga.codigo or vaga.id}).',
+        recrutador.nome,
+    )
+    try:
+        db.commit()
+    except IntegrityError:  # inscrição simultânea na mesma vaga
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f'{candidato.nome} já participa do processo de "{vaga.titulo}".')
+    processos = _processos_por_candidato(db, [candidato_id]).get(candidato_id, [])
+    return _montar_candidato_banco(candidato, processos)
 
 
 @router.post("/{candidato_id}/sugestoes-vagas/adicionar")

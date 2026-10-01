@@ -282,6 +282,10 @@ class CandidatoUpdate(BaseModel):
     ultimo_salario: Optional[str] = None
 
 
+class InscricaoVagaInput(BaseModel):
+    vaga_id: int
+
+
 class SugestoesVagasAdicionarInput(BaseModel):
     vaga_ids: list[int]
 

@@ -1002,6 +1002,14 @@
   @media(max-width:720px){.iaap-config-grid{grid-template-columns:1fr 1fr;}}
   @media(max-width:620px){.iaap-slider-row{grid-template-columns:1fr 54px;gap:.35rem .65rem;}.iaap-slider{grid-column:1/-1;grid-row:2;}.iaap-slider-value{grid-column:2;grid-row:1;}}
   .suggestions-panel{padding:1.35rem;min-height:0;overflow-y:auto;}
+  #inscrever-vaga-dialog{display:none;flex-direction:column;}
+  #inscrever-vaga-dialog[open]{display:flex;}
+  #inscrever-vaga-dialog .vf-preview-content{flex:1;min-height:0;overflow-y:auto;padding:20px 22px;}
+  .inscrever-vaga__lista{display:flex;flex-direction:column;gap:.6rem;}
+  .inscrever-vaga__opcao{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.8rem;cursor:pointer;}
+  .inscrever-vaga__opcao input{width:16px;height:16px;accent-color:var(--brand-700);}
+  .inscrever-vaga__opcao.is-indisponivel{cursor:not-allowed;opacity:.6;background:#f8fafc;}
+  .inscrever-vaga__opcao:has(input:checked){border-color:var(--brand-700);box-shadow:0 0 0 2px rgba(11,82,148,.15);}
   .suggestions-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem;padding-bottom:.85rem;border-bottom:1px solid var(--line-soft);}
   .suggestions-head h2{font-size:1.05rem;margin-bottom:.25rem;}
   .suggestions-head p{font-size:.8rem;color:var(--ink-500);line-height:1.4;}
@@ -2031,6 +2039,10 @@ Vale Transporte para Boituva</textarea>
           <svg width="15" height="15" aria-hidden="true"><use href="#i-clock"/></svg>
           Histórico
         </button>
+        <button type="button" class="context-menu__item" id="context-menu-item-inscrever" hidden>
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-briefcase"/></svg>
+          Inscrever em vaga
+        </button>
         <button type="button" class="context-menu__item" id="context-menu-item-observacao" hidden>
           <svg width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg>
           Adicionar observação
@@ -2056,6 +2068,22 @@ Vale Transporte para Boituva</textarea>
           Reprovar candidato
         </button>
       </div>
+
+      <dialog class="vf-dialog" id="inscrever-vaga-dialog" aria-labelledby="inscreverVagaTitle">
+        <div class="vf-modal-header">
+          <div><h2 class="vf-modal-label" id="inscreverVagaTitle">Inscrever em processo seletivo</h2><p class="vf-modal-subtitle" id="inscrever-vaga-subtitulo">—</p></div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-inscrever-vaga" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-preview-content">
+          <p class="vf-field-hint" style="margin-bottom:.9rem;">Escolha uma vaga aberta. O candidato entra na etapa Inscritos do Pipeline; a compatibilidade aparece quando a IAAP já avaliou o currículo para a vaga.</p>
+          <div id="inscrever-vaga-erro" class="form-error" hidden></div>
+          <div class="inscrever-vaga__lista" id="inscrever-vaga-lista"></div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-inscrever-vaga">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-inscrever-vaga" disabled>Inscrever</button>
+        </div>
+      </dialog>
 
       <dialog class="vf-dialog vf-compact-modal" id="whatsapp-curriculo-dialog" aria-labelledby="whatsappCurriculoTitle">
         <div class="vf-compact-content">
@@ -7531,6 +7559,7 @@ Vale Transporte para Boituva</textarea>
   var contextMenuItemWhatsappCurriculo = document.getElementById('context-menu-item-whatsapp-curriculo');
   var contextMenuItemReanalisarAderencia = document.getElementById('context-menu-item-reanalisar-aderencia');
   var contextMenuItemReprovar = document.getElementById('context-menu-item-reprovar');
+  var contextMenuItemInscrever = document.getElementById('context-menu-item-inscrever');
   var contextMenuCandidatoId = null;
   // Só preenchido quando o menu é aberto a partir de um card do Pipeline —
   // é o que diferencia esse contexto do Banco de Talentos (mesmo menu
@@ -7546,6 +7575,7 @@ Vale Transporte para Boituva</textarea>
     contextMenuCandidaturaId = null;
     var candidatoMenu = bancoTalentosCache.find(function (c) { return String(c.id) === String(contextMenuCandidatoId); });
     contextMenuItemObservacao.hidden = !podeEditarTela('pipeline') || !candidatoMenu || !(candidatoMenu.processos || []).length;
+    contextMenuItemInscrever.hidden = !podeEditarTela('pipeline') || !podeEditarTela('banco_talentos');
     contextMenuItemNovaEntrevista.hidden = true;
     contextMenuItemWhatsappCurriculo.hidden = true;
     contextMenuItemReanalisarAderencia.hidden = true;
@@ -7560,6 +7590,7 @@ Vale Transporte para Boituva</textarea>
     contextMenuCandidatoId = card.getAttribute('data-candidato-id');
     contextMenuCandidaturaId = card.getAttribute('data-candidatura-id');
     var podeEditar = podeEditarTela('pipeline');
+    contextMenuItemInscrever.hidden = true;
     contextMenuItemObservacao.hidden = !podeEditar;
     contextMenuItemReanalisarAderencia.hidden = !podeEditar;
     var candidaturaMenu = pipelineCandidaturasCache.find(function (c) { return String(c.id) === String(contextMenuCandidaturaId); });
@@ -7599,6 +7630,112 @@ Vale Transporte para Boituva</textarea>
     var id = contextMenuCandidatoId;
     fecharContextMenu();
     if (id) abrirCandidatoDetalhePorId(id);
+  });
+
+  // ---- Inscrever em vaga (botão direito no Banco de Talentos) ----
+  var inscreverVagaDialog = document.getElementById('inscrever-vaga-dialog');
+  var inscreverVagaLista = document.getElementById('inscrever-vaga-lista');
+  var btnConfirmarInscrever = document.getElementById('btn-confirmar-inscrever-vaga');
+  var inscreverVagaCandidato = null;
+
+  function mostrarErroInscrever(mensagem) {
+    var el = document.getElementById('inscrever-vaga-erro');
+    el.textContent = mensagem || '';
+    el.hidden = !mensagem;
+  }
+
+  function abrirInscreverVaga(candidato) {
+    inscreverVagaCandidato = candidato;
+    document.getElementById('inscrever-vaga-subtitulo').textContent = candidato.nome;
+    mostrarErroInscrever('');
+    btnConfirmarInscrever.disabled = true;
+    inscreverVagaLista.innerHTML = '<div class="empty-state"><span class="btn-spinner" aria-hidden="true"></span>Carregando vagas abertas…</div>';
+    inscreverVagaDialog.showModal();
+    Promise.all([
+      apiFetch('/vagas').then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar as vagas abertas.'); return res.json(); }),
+      apiFetch('/candidatos/' + candidato.id + '/sugestoes-vagas').then(function (res) { return res.ok ? res.json() : []; }).catch(function () { return []; })
+    ]).then(function (resultado) {
+      renderizarOpcoesInscricao(resultado[0], resultado[1]);
+    }).catch(function (erro) {
+      inscreverVagaLista.innerHTML = '';
+      mostrarErroInscrever(erro.message);
+    });
+  }
+
+  function renderizarOpcoesInscricao(vagas, sugestoes) {
+    var processos = {};
+    (inscreverVagaCandidato.processos || []).forEach(function (p) { processos[p.vaga_id] = p; });
+    var notas = {};
+    (sugestoes || []).forEach(function (s) { notas[s.vaga_id] = s; });
+    vagas = vagas.filter(function (v) { return v.status === 'publicada'; });
+    if (!vagas.length) {
+      inscreverVagaLista.innerHTML = '<div class="empty-state">Nenhuma vaga aberta no momento.</div>';
+      return;
+    }
+    inscreverVagaLista.innerHTML = vagas.map(function (v) {
+      var processo = processos[v.id];
+      var sugestao = notas[v.id];
+      var meta = [v.area, v.localizacao].filter(Boolean).join(' · ');
+      if (processo) {
+        meta += ' · Já participa (' + (PIPELINE_ETAPAS_LABEL[processo.status_atual] || processo.status_atual) + ')';
+      }
+      var compat = '';
+      if (sugestao && !processo) {
+        var pontuacao = Math.max(0, Math.min(100, Number(sugestao.pontuacao) || 0));
+        var nivel = nivelCompatibilidade(pontuacao);
+        var classe = nivel === 'alta' ? '' : (nivel === 'media' ? ' suggestion-card__progress--medium' : ' suggestion-card__progress--low');
+        compat = '<div class="suggestion-card__progress' + classe + '" title="' + escapeHtml(sugestao.elegivel === false ? 'Abaixo da nota mínima da vaga ou com eliminatório não atendido' : 'Avaliação da IAAP') + '">' +
+          '<div class="suggestion-card__progress-label">Compatibilidade IAAP' + (sugestao.elegivel === false ? ' · não elegível' : '') + '</div>' +
+          '<div class="suggestion-card__progress-row"><div class="suggestion-card__progress-track"><span class="suggestion-card__progress-fill" style="width:' + pontuacao + '%"></span></div><strong class="suggestion-card__progress-value">' + pontuacao + '%</strong></div></div>';
+      }
+      return '<label class="suggestion-card inscrever-vaga__opcao' + (processo ? ' is-indisponivel' : '') + '">' +
+        '<input type="radio" name="inscrever-vaga" value="' + v.id + '"' + (processo ? ' disabled' : '') + '>' +
+        '<div><strong class="suggestion-card__title">' + escapeHtml((v.codigo ? v.codigo + ' · ' : '') + v.titulo) + '</strong>' +
+        '<p class="suggestion-card__meta">' + escapeHtml(meta) + '</p></div>' + compat +
+      '</label>';
+    }).join('');
+  }
+
+  inscreverVagaLista.addEventListener('change', function () {
+    btnConfirmarInscrever.disabled = !inscreverVagaLista.querySelector('input[name="inscrever-vaga"]:checked');
+  });
+
+  function fecharInscreverVaga() {
+    inscreverVagaDialog.close();
+    inscreverVagaCandidato = null;
+  }
+  document.getElementById('btn-fechar-inscrever-vaga').addEventListener('click', fecharInscreverVaga);
+  document.getElementById('btn-cancelar-inscrever-vaga').addEventListener('click', fecharInscreverVaga);
+
+  btnConfirmarInscrever.addEventListener('click', function () {
+    var escolhida = inscreverVagaLista.querySelector('input[name="inscrever-vaga"]:checked');
+    if (!escolhida || !inscreverVagaCandidato) return;
+    var candidato = inscreverVagaCandidato;
+    var titulo = escolhida.closest('label').querySelector('.suggestion-card__title').textContent;
+    btnConfirmarInscrever.disabled = true;
+    btnConfirmarInscrever.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Inscrevendo…';
+    mostrarErroInscrever('');
+    apiFetch('/candidatos/' + candidato.id + '/inscrever', { method: 'POST', body: JSON.stringify({ vaga_id: Number(escolhida.value) }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível inscrever o candidato.'); });
+        return res.json();
+      })
+      .then(function (atualizado) {
+        atualizado.nome = normalizarNomeCadastro(atualizado.nome);
+        bancoTalentosCache = bancoTalentosCache.map(function (c) { return c.id === atualizado.id ? atualizado : c; });
+        popularFiltrosBancoTalentos(bancoTalentosCache);
+        aplicarFiltrosBancoTalentos();
+        fecharInscreverVaga();
+        mostrarVagaToast(atualizado.nome + ' inscrito(a) em ' + titulo + '.');
+      })
+      .catch(function (erro) { mostrarErroInscrever(erro.message); btnConfirmarInscrever.disabled = false; })
+      .finally(function () { btnConfirmarInscrever.textContent = 'Inscrever'; });
+  });
+
+  contextMenuItemInscrever.addEventListener('click', function () {
+    var candidato = bancoTalentosCache.find(function (c) { return String(c.id) === String(contextMenuCandidatoId); });
+    fecharContextMenu();
+    if (candidato) abrirInscreverVaga(candidato);
   });
 
   document.getElementById('context-menu-item-historico').addEventListener('click', function () {
