@@ -181,6 +181,18 @@ psql "$DATABASE_URL" -f scripts/migrar_busca_inteligente.sql
 .venv/bin/python scripts/indexar_perfis.py
 ```
 
+Se a IAAP falhar logo após o upload, o currículo fica sem índice (na busca,
+a empresa só aparece como evidência fraca). A rotina diária
+`deploy/arq-rsia-indexacao.timer` (03:00, depois do backup) roda
+`scripts/indexar_perfis.py` em produção e tenta de novo só os pendentes.
+Para instalá-la uma única vez:
+
+```bash
+sudo cp deploy/arq-rsia-indexacao.service deploy/arq-rsia-indexacao.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now arq-rsia-indexacao.timer
+journalctl -u arq-rsia-indexacao.service   # resultado de cada execução
+```
+
 Ao criar uma vaga vinculada a um perfil, ou salvar a cópia de uma vaga, o
 painel lista os candidatos ainda pendentes e exige seleção e confirmação
 explícitas. Somente então cria as novas candidaturas em `Inscritos`; a
@@ -273,6 +285,7 @@ ambiente de desenvolvimento e chega à produção só pelo `deploy/deploy.sh`.
 | Banco | `arq_rsia_dev` (role `arq_rsia_dev_app`) | `arq_rsia` (role `arq_rsia_app`) |
 | Python | `backend/.venv` próprio | Python do sistema (`/usr/bin/python3`) |
 | Backup agendado | não | diário às 02:15 |
+| Reprocessamento do índice da busca | não | diário às 03:00 |
 
 Os dois ambientes compartilham apenas o Ollama, o AD (login) e o modelo
 secundário. O role de desenvolvimento não tem permissão de conexão no banco de
