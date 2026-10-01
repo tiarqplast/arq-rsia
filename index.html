@@ -924,8 +924,10 @@
   /* Busca inteligente IAAP (linguagem natural) — acima dos filtros comuns. */
   .busca-iaap{padding:0.2rem 1.4rem 0;flex:0 0 auto;}
   .busca-iaap label{display:block;font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);margin-bottom:0.25rem;}
-  .busca-iaap__linha{display:flex;gap:0.6rem;align-items:flex-start;flex-wrap:wrap;}
-  .busca-iaap__linha textarea{flex:1 1 320px;min-height:2.6rem;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:0.45rem 0.65rem;font:inherit;font-size:0.83rem;color:var(--ink-700);background:#fff;}
+  .busca-iaap__linha{display:flex;gap:0.6rem;align-items:stretch;flex-wrap:wrap;}
+  .busca-iaap__linha textarea{flex:1 1 320px;min-height:0;resize:none;border:1px solid var(--line);border-radius:8px;padding:0.45rem 0.65rem;font:inherit;font-size:0.83rem;color:var(--ink-700);background:#fff;}
+  .busca-iaap__linha textarea:placeholder-shown{overflow:hidden;}
+  .busca-iaap__linha textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .busca-iaap__resumo{display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;margin-top:0.6rem;font-size:0.78rem;color:var(--ink-500);}
   .busca-iaap__chip{display:inline-flex;align-items:center;gap:0.3rem;padding:0.15rem 0.3rem 0.15rem 0.6rem;border-radius:999px;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:600;}
   .busca-iaap__chip small{font-weight:500;opacity:0.75;}
@@ -2417,7 +2419,7 @@ Vale Transporte para Boituva</textarea>
             <form id="busca-iaap-form">
               <label for="busca-iaap-consulta">Busca inteligente IAAP</label>
               <div class="busca-iaap__linha">
-                <textarea id="busca-iaap-consulta" rows="2" maxlength="3000" placeholder="Ex.: operador de injetora que trabalhou na Plasnew ou na Jaguar Plásticos, região de Sorocaba — ou cole uma lista de empresas, uma por linha (Ctrl+Enter busca)"></textarea>
+                <textarea id="busca-iaap-consulta" rows="1" maxlength="3000" placeholder="Ex.: operador de injetora que passou pela Plasnew ou Jaguar, região de Sorocaba — ou cole uma lista de empresas" title="Enter quebra linha (para colar listas); Ctrl+Enter busca"></textarea>
                 <button type="submit" class="btn btn--primary" id="btn-busca-iaap">Buscar com IAAP</button>
                 <button type="button" class="btn btn--ghost" id="btn-limpar-busca-iaap" hidden>Limpar busca</button>
               </div>
