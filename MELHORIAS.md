@@ -181,4 +181,16 @@ Os itens são tratados individualmente, mediante priorização explícita.
     esses dados com "•", e a rota aceitava qualquer texto. Agora gênero,
     estado civil, PCD, filhos e nascimento são normalizados e validados no
     backend em todas as entradas, e os registros existentes são corrigidos
-    por `backend/scripts/normalizar_dados_candidatos.py`.
+    por `backend/scripts/normalizar_dados_candidatos.py`. Em produção, 21
+    valores foram normalizados (4 gêneros, 9 datas, 8 campos de filhos). Três
+    datas com ano impossível (1197, 0976 e 1673; o próprio RH Gestor já mostrava
+    idades de 829, 1050 e 353 anos) foram apagadas em vez de deduzidas.
+36. **Confirmar a data de nascimento de três candidatos** — pendente
+    (operacional). Os candidatos #25, #35 e #113 ficaram sem data de
+    nascimento após o item 35. O recrutador deve confirmar com cada um e
+    preencher pela edição no Banco de Talentos. A Auditoria guarda o valor
+    original de cada um.
+37. ~~**Arquivos internos fora do site público**~~ (concluído em 01/10/2026,
+    em produção) — documentos `.md`, código Python (`.py`/`.pyc`), a pasta
+    `deploy/` e `__pycache__/` passaram a responder 404 no `servidor_site.py`
+    (pendência A do `PENDENCIAS_TECNICAS.md`).
