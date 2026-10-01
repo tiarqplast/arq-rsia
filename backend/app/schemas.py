@@ -344,7 +344,7 @@ class CandidatoBancoOut(BaseModel):
     criado_em: datetime
     tem_curriculo: bool = False
     curriculo_nome_original: Optional[str] = None
-    origem: Optional[str] = None  # site | importacao | email (NULL = cadastro antigo)
+    origem: Optional[str] = None  # site | importacao | email | lote (NULL = cadastro antigo)
     revisao_pendente: bool = False
     processos: list[ProcessoSeletivoOut] = []
 
