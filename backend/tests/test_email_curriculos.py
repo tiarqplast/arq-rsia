@@ -303,3 +303,17 @@ def test_importacao_manual_continua_igual(client, criar_recrutador, token_recrut
     candidato = db_session.query(Candidato).one()
     assert (candidato.nome, candidato.email, candidato.origem, candidato.revisao_pendente) == (
         "Ana Souza", "ana@teste.com", "importacao", False)
+
+
+@pytest.mark.parametrize("caminho, esperado", [
+    ("CURRICULO", "id-curriculo-na-inbox"),           # criada dentro da Caixa de Entrada
+    ("Caixa de Entrada/CURRICULO", "id-curriculo-na-inbox"),
+    ("Arquivo", "id-arquivo-na-raiz"),                # criada na raiz da caixa
+    ("Inexistente", None),
+])
+def test_localiza_pasta_na_raiz_ou_na_caixa_de_entrada(monkeypatch, caminho, esperado):
+    pastas = {("msgfolderroot", "Arquivo"): "id-arquivo-na-raiz", ("inbox", "CURRICULO"): "id-curriculo-na-inbox"}
+    monkeypatch.setattr(email_curriculos, "graph_pasta_filha",
+                        lambda caixa, pai, nome, criar=False: pastas.get((pai, nome)))
+
+    assert email_curriculos.graph_localizar_pasta("ti2@arqplast.com.br", caminho) == esperado

@@ -180,8 +180,13 @@ def graph_pasta_filha(caixa: str, pai: str, nome: str, criar: bool = False) -> O
 
 
 def graph_localizar_pasta(caixa: str, caminho: str) -> Optional[str]:
-    """Aceita "Currículos" (na raiz da caixa) ou "Caixa de Entrada/Currículos"
-    ("Inbox" e "Caixa de Entrada" apontam para a caixa de entrada)."""
+    """Aceita "Currículos" (na raiz da caixa ou dentro da Caixa de Entrada) ou
+    "Caixa de Entrada/Currículos" ("Inbox" e "Caixa de Entrada" apontam para
+    a caixa de entrada)."""
+    partes = [p.strip() for p in caminho.split("/") if p.strip()]
+    if len(partes) == 1 and partes[0].lower() not in {"inbox", "caixa de entrada"}:
+        # Nome simples: o usuário costuma criar a pasta dentro da Caixa de Entrada.
+        return graph_pasta_filha(caixa, "msgfolderroot", partes[0]) or graph_pasta_filha(caixa, "inbox", partes[0])
     atual = "msgfolderroot"
     for indice, parte in enumerate(p.strip() for p in caminho.split("/") if p.strip()):
         if indice == 0 and parte.lower() in {"inbox", "caixa de entrada"}:
