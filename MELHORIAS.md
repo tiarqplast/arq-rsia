@@ -131,3 +131,46 @@ Os itens são tratados individualmente, mediante priorização explícita.
     escolha fica salva no servidor (`configuracoes_sistema`), valendo para as
     próximas análises de todos; cada troca vai para a Auditoria. O modo
     enviado pelo navegador deixou de ser aceito.
+
+## Entregas de 2026-09-30
+
+28. ~~**Agenda de Entrevistas integrada ao Outlook**~~ (concluído em
+    2026-09-30, em produção) — ao agendar, o compromisso é criado na agenda
+    Outlook de quem agendou e os participantes internos recebem o convite pelo
+    próprio Exchange (o candidato nunca é convidado). A diretoria vem
+    pré-marcada a partir de uma lista padrão definida pelo admin em
+    Configurações, ajustável em cada agendamento. Reagendar atualiza o evento,
+    cancelar/não compareceu o cancela e entrevistas Online geram reunião do
+    Teams. O envio roda em segundo plano e nunca bloqueia o agendamento: falhas
+    aparecem no detalhe da entrevista com "Tentar novamente". Usa o Microsoft
+    Graph com credenciais de aplicação (app "arq-rsiaap" no Entra ID, permissão
+    `Calendars.ReadWrite`). No dev, todos os convites são redirecionados para
+    um e-mail de teste. Detalhes em "Integração com o Outlook" no README.
+29. ~~**Tela Configurações reorganizada**~~ (concluído em 2026-09-30) — faixa
+    de resumo com último backup (verde/amarelo/vermelho conforme a idade),
+    situação do Outlook e tipos de reprovação; cartões padronizados lado a
+    lado; chips para tipos e participantes; backups em tabela com selo "Mais
+    recente". Responsiva para tablet e celular.
+30. ~~**Candidatos reprovados continuavam na Agenda**~~ (corrigido em
+    2026-09-30) — reprovar, mover para o Banco de Talentos (inclusive
+    automaticamente, quando a vaga esgota) ou regredir a etapa deixava a
+    entrevista "agendada". Agora ela é cancelada na própria movimentação. Os
+    3 registros antigos de produção foram corrigidos com
+    `backend/scripts/cancelar_entrevistas_orfas.py`.
+31. ~~**Fluxo de deploy por cherry-pick documentado**~~ (concluído em
+    2026-09-30) — a `main` não tem o Headcount e divergiu da `develop`, então
+    o `merge --ff-only` deixou de funcionar. O README descreve o novo fluxo
+    (worktree temporário, `cherry-pick -x`, comparação de títulos para achar
+    pendências).
+32. **Restringir o app do Outlook às caixas do RH** — pendente. Hoje a
+    permissão de aplicação alcança a agenda de qualquer caixa do tenant.
+    Criar uma Application Access Policy (ou RBAC for Applications) do Exchange
+    ligada a um grupo com quem agenda entrevistas. Ver
+    `PENDENCIAS_TECNICAS.md`.
+33. **Trocar o segredo do app do Outlook** — pendente. O segredo atual foi
+    compartilhado em texto durante a implantação e é o mesmo no dev e em
+    produção. Gerar segredos separados por ambiente e revogar o atual. Ver
+    `PENDENCIAS_TECNICAS.md`.
+34. **Headcount em produção** — pendente de decisão. O módulo existe só na
+    `develop`; liberar exige aplicar `migrar_headcount.sql` em produção e
+    levar os commits por cherry-pick.
