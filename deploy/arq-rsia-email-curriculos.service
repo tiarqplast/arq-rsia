@@ -1,0 +1,10 @@
+[Unit]
+Description=Importa currículos recebidos na caixa de seleção (Arq RSIA)
+After=postgresql.service network-online.target
+
+[Service]
+Type=oneshot
+User=administrator
+WorkingDirectory=/home/administrator/arq-rsia/backend
+ExecStart=/usr/bin/python3 scripts/processar_email_curriculos.py
+TimeoutStartSec=50min

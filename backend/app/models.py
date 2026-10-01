@@ -196,6 +196,13 @@ class Candidato(Base):
     # NULL em perfil_indexado_em = ainda não indexado (ou a IA falhou).
     curriculo_texto = Column(Text, nullable=True)
     perfil_indexado_em = Column(DateTime, nullable=True)
+    # De onde veio o cadastro: "site" (formulário público), "importacao"
+    # (painel) ou "email" (caixa de seleção, ver app/email_curriculos.py).
+    # NULL nos cadastros anteriores a este campo.
+    origem = Column(String, nullable=True)
+    # Importado automaticamente por e-mail e ainda não conferido por um
+    # recrutador; editar o cadastro ou "Marcar como revisado" limpa.
+    revisao_pendente = Column(Boolean, nullable=False, default=False)
     # Marcador administrativo persistente: assinalado manualmente quando o
     # candidato desiste do processo e é enviado ao Banco de Talentos.
     black_flag_desistente = Column(Boolean, nullable=False, default=False)
@@ -281,6 +288,29 @@ class CandidatoExperiencia(Base):
     inicio = Column(String, nullable=True)
     fim = Column(String, nullable=True)
     ordem = Column(Integer, nullable=False, default=0)
+
+
+class EmailImportacao(Base):
+    """Um anexo (ou uma mensagem sem anexo válido) processado da caixa de
+    seleção — histórico exibido em Configurações e base da idempotência
+    (ver app/email_curriculos.py)."""
+
+    __tablename__ = "email_importacoes"
+    __table_args__ = (UniqueConstraint("message_id", "anexo_nome", name="uq_email_importacao_mensagem_anexo"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    message_id = Column(String, nullable=False, index=True)
+    recebido_em = Column(DateTime, nullable=True)
+    remetente = Column(String, nullable=True)
+    assunto = Column(String, nullable=True)
+    # "" quando o registro é da mensagem inteira (ex.: sem anexo válido).
+    anexo_nome = Column(String, nullable=False, default="")
+    # importado | atualizado | erro | ignorado
+    status = Column(String, nullable=False)
+    candidato_id = Column(Integer, ForeignKey("candidatos.id", ondelete="SET NULL"), nullable=True, index=True)
+    erro = Column(Text, nullable=True)
+    tentativas = Column(Integer, nullable=False, default=1)
+    processado_em = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
 class SugestaoVagaIAAP(Base):

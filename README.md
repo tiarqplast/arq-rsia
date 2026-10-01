@@ -47,6 +47,8 @@ arq-rsia/
                                       # texto de currículo (PDF/DOCX) — compartilhado
       seed.py                        # Seed de vagas de exemplo e recrutador inicial
       outlook_agenda.py              # Entrevistas → agenda Outlook (Microsoft Graph)
+      graph.py                       # Cliente do Microsoft Graph (token de aplicação)
+      email_curriculos.py            # Importação automática de currículos por e-mail
       routers/
         vagas.py                # CRUD de vagas, áreas, estatísticas, clonar, visualizações
         perfis_vaga.py            # Perfis de vaga (templates reaproveitáveis) + geração
@@ -322,6 +324,7 @@ ambiente de desenvolvimento e chega à produção só pelo `deploy/deploy.sh`.
 | Python | `backend/.venv` próprio | Python do sistema (`/usr/bin/python3`) |
 | Backup agendado | não | diário às 02:15 |
 | Reprocessamento do índice da busca | não | diário às 03:00 |
+| Leitura da caixa de currículos | não | a cada 5 min (intervalo efetivo em Configurações) |
 
 Os dois ambientes compartilham apenas o Ollama, o AD (login) e o modelo
 secundário. O role de desenvolvimento não tem permissão de conexão no banco de
@@ -520,7 +523,7 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area` |
 | Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `tipo_reprovacao` e `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
 | Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"; aceita `enviar_outlook` e `participantes`), `PUT /api/entrevistas/{id}` (reagendar; `participantes` opcional), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu), `POST /api/entrevistas/{id}/outlook/sincronizar` (envia ou reenvia ao Outlook) |
-| Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/agenda-outlook` (recrutador autenticado), `PUT /api/sistema/agenda-outlook/participantes-padrao` (somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
+| Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/agenda-outlook` (recrutador autenticado), `PUT /api/sistema/agenda-outlook/participantes-padrao` (somente admin), `GET`/`PUT /api/sistema/email-curriculos`, `POST /api/sistema/email-curriculos/testar`, `POST /api/sistema/email-curriculos/processar`, `GET /api/sistema/email-curriculos/historico` (currículos por e-mail, somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
@@ -767,6 +770,63 @@ esse endereço em vez da diretoria (a lista original aparece no corpo do
 convite). O organizador continua sendo a caixa real de quem agendou. O
 recrutador precisa ter o e-mail corporativo cadastrado; contas locais sem
 caixa ficam com "Falha no envio".
+
+### Currículos por e-mail
+
+Uma pasta da caixa de seleção (ex.: `selecao@arqplast.com.br`, pasta
+"Currículos") é lida periodicamente e cada anexo PDF/DOCX é importado para o
+Banco de Talentos pelo **mesmo fluxo da importação manual**: a IAAP extrai o
+cadastro (mesmo prompt), os dados pessoais passam pela mesma normalização, e o
+candidato recebe a verificação de passagem pela empresa, o índice da busca
+inteligente e as sugestões de vagas. A lógica fica em
+`backend/app/email_curriculos.py`:
+
+- **Sem revisão prévia**: o candidato entra com `origem="email"` e
+  `revisao_pendente`. No Banco de Talentos aparece o selo "E-mail – revisar"
+  (filtro "Origem → Revisão pendente"); salvar a edição ou "Marcar como
+  revisado" no detalhe remove o selo.
+- **Já cadastrado** (mesmo e-mail ou CPF): só o arquivo do currículo é trocado
+  e o índice refeito; o cadastro revisado não muda. Fica na Auditoria.
+- **E-mail do candidato**: o do currículo; se faltar, o remetente — exceto
+  quando o remetente é interno (`OUTLOOK_DOMINIOS_PERMITIDOS`, currículo
+  encaminhado pelo RH), caso em que o anexo vai para "Com erro".
+- **Pastas**: a mensagem vai para a subpasta "Processados" ou "Com erro" da
+  pasta de entrada (criadas automaticamente). Falha da IAAP é temporária: a
+  mensagem fica e é tentada nas próximas leituras, até 3 vezes.
+- **Histórico**: cada anexo vira um registro em `email_importacoes`, listado
+  em Configurações; o Internet-Message-ID evita importar a mesma mensagem duas
+  vezes.
+
+**Configuração** (Configurações → "Currículos por e-mail", somente admin):
+caixa, pasta (ex.: `Currículos` ou `Caixa de Entrada/Currículos`), intervalo
+(5, 15, 30 ou 60 min) e habilitar. "Testar conexão" confere a caixa e a pasta;
+"Processar agora" lê na hora. Habilitar declara a caixa como canal autorizado
+de recebimento de currículos (equivale à confirmação da importação manual).
+
+**Pré-requisitos (administrador do Microsoft 365).** Mesmo App Registration
+`GRAPH_*` da Agenda, com mais uma permissão:
+
+1. API permissions → **Microsoft Graph → Application → `Mail.ReadWrite`**
+   (ler e mover as mensagens) → **Grant admin consent**.
+2. **Obrigatório antes de habilitar em produção**: uma *Application Access
+   Policy* (ou RBAC for Applications) do Exchange Online restringindo o app à
+   caixa de seleção — sem ela, a permissão de aplicação alcança qualquer caixa
+   do tenant.
+3. Na caixa, criar a pasta de entrada e uma regra que mova para ela os
+   e-mails com currículo.
+
+**Migração e rotina** (uma única vez em cada ambiente):
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_email_curriculos.sql
+sudo cp deploy/arq-rsia-email-curriculos.service deploy/arq-rsia-email-curriculos.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now arq-rsia-email-curriculos.timer
+journalctl -u arq-rsia-email-curriculos.service   # resultado de cada leitura
+```
+
+O timer roda a cada 5 minutos e o script só lê a caixa quando o intervalo
+configurado venceu; uma trava impede duas leituras ao mesmo tempo (timer e
+"Processar agora"). Manual: `scripts/processar_email_curriculos.py --agora`.
 
 ## Banco de Talentos
 

@@ -7,17 +7,27 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from .. import config, outlook_agenda
+from .. import config, email_curriculos, graph, outlook_agenda
 from ..auditoria import registrar_auditoria
 from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_libpq
 from ..config import DATABASE_URL
 from ..database import SessionLocal, engine, get_db
-from ..models import Recrutador
-from ..schemas import AgendaOutlookConfigOut, BackupOut, ParticipantesPadraoUpdate, RestaurarBackupInput, TipoReprovacaoCreate
+from ..models import Candidato, EmailImportacao, Recrutador
+from ..schemas import (
+    AgendaOutlookConfigOut,
+    BackupOut,
+    EmailCurriculosConfigIn,
+    EmailCurriculosConfigOut,
+    EmailCurriculosTesteIn,
+    EmailImportacaoOut,
+    ParticipantesPadraoUpdate,
+    RestaurarBackupInput,
+    TipoReprovacaoCreate,
+)
 from ..security import get_admin_atual, get_admin_sessao_curta, get_recrutador_atual
 from ..tipos_reprovacao import (
     listar_tipos_reprovacao,
@@ -113,6 +123,88 @@ def salvar_participantes_padrao_outlook(
     )
     db.commit()
     return _config_agenda_outlook(db)
+
+
+def _config_email_curriculos(db: Session) -> EmailCurriculosConfigOut:
+    return EmailCurriculosConfigOut(
+        **email_curriculos.obter_config(db),
+        intervalos_permitidos=list(email_curriculos.INTERVALOS_PERMITIDOS),
+        credenciais_configuradas=graph.credenciais_configuradas(),
+        ultima_execucao=email_curriculos.ultima_execucao(db),
+        ultimo_resultado=email_curriculos.ultimo_resultado(db),
+    )
+
+
+@router.get("/email-curriculos", response_model=EmailCurriculosConfigOut)
+def obter_config_email_curriculos(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    return _config_email_curriculos(db)
+
+
+@router.put("/email-curriculos", response_model=EmailCurriculosConfigOut)
+def salvar_config_email_curriculos(
+    payload: EmailCurriculosConfigIn,
+    db: Session = Depends(get_db),
+    admin: Recrutador = Depends(get_admin_atual),
+):
+    """A caixa configurada passa a ser tratada como canal autorizado de
+    recebimento de currículos (equivale à confirmação da importação manual)."""
+    try:
+        dados = email_curriculos.validar_config(payload.habilitado, payload.caixa, payload.pasta, payload.intervalo_min)
+    except ValueError as erro:
+        raise HTTPException(status_code=400, detail=str(erro))
+    email_curriculos.salvar_config(db, dados, admin.nome)
+    situacao = "habilitada" if dados["habilitado"] else "desabilitada"
+    registrar_auditoria(
+        db, "alterou importação de currículos por e-mail", "sistema", None,
+        f'Importação por e-mail {situacao}: caixa {dados["caixa"] or "-"}, pasta "{dados["pasta"] or "-"}", '
+        f'a cada {dados["intervalo_min"]} min.',
+        admin.nome,
+    )
+    db.commit()
+    return _config_email_curriculos(db)
+
+
+@router.post("/email-curriculos/testar")
+def testar_email_curriculos(payload: EmailCurriculosTesteIn, _admin: Recrutador = Depends(get_admin_atual)):
+    try:
+        dados = email_curriculos.validar_config(False, payload.caixa, payload.pasta, 15)
+        if not dados["caixa"] or not dados["pasta"]:
+            raise ValueError("Informe a caixa de e-mail e a pasta.")
+        return {"mensagem": email_curriculos.testar_conexao(dados["caixa"], dados["pasta"])}
+    except (ValueError, graph.GraphError) as erro:
+        raise HTTPException(status_code=400, detail=str(erro))
+
+
+@router.post("/email-curriculos/processar", status_code=202)
+def processar_email_curriculos_agora(
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    _admin: Recrutador = Depends(get_admin_atual),
+):
+    if not email_curriculos.obter_config(db)["habilitado"]:
+        raise HTTPException(status_code=400, detail="Habilite a importação por e-mail antes de processar.")
+    background_tasks.add_task(email_curriculos.processar_caixa, True)
+    return {"mensagem": "Leitura da caixa iniciada. O resultado aparece no histórico em alguns minutos."}
+
+
+@router.get("/email-curriculos/historico", response_model=list[EmailImportacaoOut])
+def historico_email_curriculos(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    linhas = (
+        db.query(EmailImportacao, Candidato.nome)
+        .outerjoin(Candidato, Candidato.id == EmailImportacao.candidato_id)
+        .order_by(EmailImportacao.processado_em.desc(), EmailImportacao.id.desc())
+        .limit(50)
+        .all()
+    )
+    return [
+        EmailImportacaoOut(
+            id=registro.id, recebido_em=registro.recebido_em, remetente=registro.remetente,
+            assunto=registro.assunto, anexo_nome=registro.anexo_nome, status=registro.status,
+            candidato_id=registro.candidato_id, candidato_nome=nome, erro=registro.erro,
+            tentativas=registro.tentativas, processado_em=registro.processado_em,
+        )
+        for registro, nome in linhas
+    ]
 
 
 @router.get("/backups", response_model=list[BackupOut])
