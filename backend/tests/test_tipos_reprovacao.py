@@ -69,3 +69,23 @@ def test_pipeline_exige_tipo_cadastrado_ao_reprovar(
 
     assert sem_tipo.status_code == 400
     assert invalido.status_code == 400
+
+
+def test_uso_dos_tipos_conta_candidaturas_reprovadas_e_e_so_do_admin(
+    client, criar_recrutador, token_recrutador, criar_vaga, criar_candidato, criar_candidatura, db_session
+):
+    vaga = criar_vaga()
+    for _ in range(2):
+        candidatura = criar_candidatura(criar_candidato(), vaga, status="reprovado")
+        candidatura.tipo_reprovacao = "Reprovação pela Diretoria"
+    db_session.commit()
+    admin = token_recrutador(criar_recrutador())
+    recrutador = token_recrutador(criar_recrutador(email="rec@teste.com", perfil="recrutador"))
+
+    uso = client.get("/api/sistema/tipos-reprovacao/uso", headers=admin).json()
+
+    assert uso == [
+        {"nome": "Reprovação pela Diretoria", "usos": 2},
+        {"nome": "Sem experiência na indústria de plástico", "usos": 0},
+    ]
+    assert client.get("/api/sistema/tipos-reprovacao/uso", headers=recrutador).status_code == 403
