@@ -291,6 +291,27 @@ class CandidatoExperiencia(Base):
     ordem = Column(Integer, nullable=False, default=0)
 
 
+class Alerta(Base):
+    """Aviso para o RH exibido no sino do cabeçalho do painel (app/alertas.py).
+    Fica pendente até alguém com permissão de editar o Banco de Talentos
+    marcar como resolvido. Ex.: candidatura recusada pelo site porque o
+    e-mail e o CPF informados não conferem com o cadastro existente."""
+
+    __tablename__ = "alertas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tipo = Column(String, nullable=False, index=True)
+    titulo = Column(String, nullable=False)
+    mensagem = Column(Text, nullable=False)
+    candidato_id = Column(Integer, ForeignKey("candidatos.id", ondelete="SET NULL"), nullable=True, index=True)
+    # JSON com dados de contato informados (nome, e-mail, telefone, vaga).
+    dados = Column(Text, nullable=True)
+    status = Column(String, nullable=False, default="pendente", index=True)  # pendente | resolvido
+    criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    resolvido_em = Column(DateTime, nullable=True)
+    resolvido_por = Column(String, nullable=True)
+
+
 class EmailImportacao(Base):
     """Um anexo (ou uma mensagem sem anexo válido) processado da caixa de
     seleção — histórico exibido em Configurações e base da idempotência

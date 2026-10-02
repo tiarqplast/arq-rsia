@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import CORS_ALLOWED_ORIGINS, SEED_DADOS_INICIAIS, TESTING
 from .database import Base, SessionLocal, engine
-from .routers import auditoria, auth, candidaturas, candidatos, entrevistas, ia, perfis_vaga, recrutadores, sistema, vagas
+from .routers import alertas, auditoria, auth, candidaturas, candidatos, entrevistas, ia, perfis_vaga, recrutadores, sistema, vagas
 from .seed import garantir_agenda_recrutador, seed_admin_ldap, seed_perfil_admin_if_empty, seed_perfis_vaga_if_empty, seed_recrutador_if_empty, seed_vagas_if_empty
 from .tipos_reprovacao import garantir_tipos_reprovacao_padrao
 
@@ -21,6 +21,7 @@ app.add_middleware(
 )
 
 app.include_router(vagas.router)
+app.include_router(alertas.router)
 app.include_router(auditoria.router)
 app.include_router(perfis_vaga.router)
 app.include_router(auth.router)
