@@ -232,10 +232,6 @@
   .list-card{padding:1.2rem 0;display:flex;flex-direction:column;min-height:0;flex:1;}
   .list-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 1.4rem 1rem;border-bottom:1px solid var(--line-soft);}
   #vagas-list,#recrutadores-list,#perfis-vaga-list{flex:1;min-height:0;overflow-y:auto;}
-  /* #view-recrutadores ainda usa o grid lado a lado (form + lista); em telas
-     estreitas ele empilha em coluna única e a lista deixa de ganhar altura
-     total por stretch — por isso só ali mantemos um teto de segurança. */
-  #recrutadores-list{max-height:60vh;}
   .list-head h2{font-size:1.05rem;}
   .filter-select{border:1px solid var(--line);border-radius:var(--radius-sm);padding:0.4rem 0.6rem;background:rgba(255,255,255,0.95);color:var(--ink-700);font-size:0.85rem;}
 
@@ -837,17 +833,109 @@
   .agenda-cal__tooltip__vaga{display:inline-block;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:700;border-radius:999px;padding:0.1rem 0.55rem;}
   @media (max-width:700px){.pipeline-toolbar__filters,.pipeline-toolbar__field{width:100%;}.pipeline-toolbar__field select,.pipeline-toolbar__field input{min-width:0;width:100%;}}
 
-  .access-profiles{margin-top:1.25rem;padding:1.25rem 1.4rem;}
-  .access-profiles__head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;}
-  .access-profiles__head p{font-size:.82rem;color:var(--ink-500);}
-  .permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem 1rem;margin:.8rem 0 1rem;}
-  .permission-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--line-soft);border-radius:8px;font-size:.82rem;}
-  .permission-actions{display:flex;gap:.5rem;align-items:center;white-space:nowrap;font-size:.75rem;color:var(--ink-500);}
-  .permission-actions label{display:flex;gap:.22rem;align-items:center;cursor:pointer;}
-  .access-profile-list{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem;}
-  .access-profile-chip{display:flex;align-items:center;gap:.45rem;padding:.4rem .65rem;border:1px solid var(--line-soft);border-radius:999px;font-size:.8rem;background:#fff;}
-  .access-profile-chip button{border:0;background:none;color:var(--brand-700);font:inherit;cursor:pointer;padding:0;}
-  @media (max-width:800px){.permission-grid{grid-template-columns:1fr;}}
+  /* Gerenciar usuários: console no estilo "Usuários e Computadores do AD" —
+     árvore à esquerda, barra de ferramentas, lista densa com seleção e
+     painel de propriedades. Fonte menor para caber mais linhas na tela. */
+  .ad-console .page-head{margin-bottom:.8rem;}
+  .ad-console .page-head h1{font-size:1.2rem;}
+  .ad-console .page-head p{font-size:.78rem;}
+  .ad-shell{flex:0 0 auto;display:grid;grid-template-columns:190px minmax(0,1fr);border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;font-size:.78rem;box-shadow:0 1px 3px rgba(15,23,42,.06);}
+  .ad-tree{display:flex;flex-direction:column;gap:1px;padding:.5rem .4rem;background:#f8fafc;border-right:1px solid var(--line-soft);}
+  .ad-tree__raiz{display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;font-weight:700;color:var(--ink-900);}
+  .ad-tree__item{display:flex;align-items:center;gap:.4rem;width:100%;padding:.3rem .45rem .3rem 1.2rem;border:1px solid transparent;border-radius:4px;background:none;font:inherit;color:var(--ink-700);text-align:left;cursor:pointer;}
+  .ad-tree__item:hover{background:#eef4fb;}
+  .ad-tree__item.is-ativo{background:#dbeafe;border-color:#bfdbfe;color:var(--brand-800);font-weight:600;}
+  .ad-tree__item svg,.ad-tree__raiz svg{flex-shrink:0;color:var(--brand-700);}
+  .ad-tree__conta{margin-left:auto;font-size:.68rem;color:var(--ink-500);font-weight:400;}
+  .ad-pane{display:flex;flex-direction:column;min-width:0;container-type:inline-size;}
+  .ad-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;padding:.4rem .5rem;border-bottom:1px solid var(--line-soft);background:#fbfcfd;}
+  .ad-toolbar__sep{width:1px;align-self:stretch;margin:0 .2rem;background:var(--line-soft);}
+  .ad-toolbar__dica{color:var(--ink-500);font-size:.72rem;margin-left:.3rem;}
+  .ad-tool{display:inline-flex;align-items:center;gap:.3rem;height:28px;padding:0 .6rem;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:.76rem;font-weight:500;color:var(--ink-700);cursor:pointer;white-space:nowrap;}
+  .ad-tool:hover:not(:disabled){background:#eef4fb;border-color:#93c5fd;}
+  .ad-tool:disabled{opacity:.45;cursor:default;}
+  .ad-tool svg{flex-shrink:0;color:var(--brand-700);}
+  .ad-tool--perigo:not(:disabled){color:var(--danger);}
+  .ad-tool--perigo svg{color:currentColor;}
+  .ad-tool--perigo:hover:not(:disabled){background:rgba(220,38,38,.06);border-color:rgba(220,38,38,.4);}
+  .ad-tool--primario{background:var(--brand-700);border-color:var(--brand-700);color:#fff;}
+  .ad-tool--primario:hover:not(:disabled){background:var(--brand-800);border-color:var(--brand-800);}
+  .ad-input{height:28px;padding:0 .5rem;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:.76rem;color:var(--ink-700);min-width:0;}
+  .ad-input:focus-visible,.ad-tool:focus-visible,.ad-tree__item:focus-visible{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 2px rgba(59,130,246,.2);}
+  .ad-toolbar__busca{flex:1 1 200px;max-width:320px;}
+  .ad-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;}
+  .ad-console #recrutadores-list,.ad-console #perfis-acesso-list{max-height:calc(100dvh - 250px);min-height:260px;overflow:auto;border-right:1px solid var(--line-soft);}
+  .ad-table{width:100%;border-collapse:collapse;font-size:.76rem;}
+  .ad-table th,.ad-table td{padding:.28rem .55rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;}
+  .ad-table thead th{position:sticky;top:0;z-index:1;background:#f3f4f6;border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);font-size:.7rem;font-weight:600;color:var(--ink-700);user-select:none;}
+  .ad-table thead th[data-ordenar]{cursor:pointer;}
+  .ad-table thead th[data-ordenar]:hover{background:#e8edf3;}
+  .ad-table thead th .ad-seta{margin-left:.25rem;color:var(--brand-700);font-size:.62rem;}
+  .ad-table tbody tr{cursor:default;border-bottom:1px solid #f1f5f9;}
+  .ad-table tbody tr:nth-child(even){background:#fafbfc;}
+  .ad-table tbody tr:hover{background:#eef4fb;}
+  .ad-table tbody tr.is-selecionado{background:#cce4fb;box-shadow:inset 2px 0 0 var(--brand-700);}
+  .ad-table tbody tr.is-inativo td{color:var(--neutral);}
+  .ad-table__nome{display:flex;align-items:center;gap:.4rem;font-weight:500;color:var(--ink-900);}
+  .ad-icone{position:relative;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#dbeafe;color:var(--brand-700);font-size:.6rem;font-weight:700;}
+  .ad-icone--admin{background:#fde68a;color:#92400e;}
+  .is-inativo .ad-icone{background:#e5e7eb;color:var(--neutral);}
+  .is-inativo .ad-icone::after{content:"";position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%236b7280'/%3E%3Cpath d='M2.5 4l2.5 3 2.5-3' stroke='%23fff' stroke-width='1.4' fill='none'/%3E%3C/svg%3E") center/9px no-repeat;}
+  .ad-tag{display:inline-block;padding:0 .4rem;border-radius:3px;font-size:.68rem;line-height:1.5;background:#f1f5f9;color:var(--ink-700);}
+  .ad-tag--ad{background:#e0f2fe;color:#075985;}
+  .ad-tag--ativo{background:#dcfce7;color:#166534;}
+  .ad-tag--inativo{background:#f3f4f6;color:var(--ink-500);}
+  .ad-tag--admin{background:#fef3c7;color:#92400e;}
+  .ad-vazio{padding:1.2rem;color:var(--ink-500);text-align:center;}
+  .ad-props{padding:.6rem .75rem;background:#fcfdfe;overflow-y:auto;max-height:calc(100dvh - 250px);}
+  .ad-props__head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-bottom:.4rem;margin-bottom:.55rem;border-bottom:1px solid var(--line-soft);}
+  .ad-props__head h2{font-size:.84rem;margin:0;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ad-props .form-error{font-size:.74rem;padding:.4rem .55rem;margin-bottom:.55rem;}
+  .ad-props__info{font-size:.7rem;color:var(--ink-500);margin:0;}
+  .ad-form{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .55rem;}
+  .ad-form__full{grid-column:1 / -1;}
+  .ad-form .field{gap:.15rem;margin:0;min-width:0;}
+  .ad-form .field label{font-size:.66rem;font-weight:600;letter-spacing:.02em;}
+  .ad-form .field input,.ad-form .field select{height:28px;padding:0 .5rem;font-size:.78rem;border-radius:4px;}
+  .ad-form .check-row{font-size:.76rem;margin:0;}
+  .ad-form__acoes{display:flex;justify-content:flex-end;gap:.35rem;padding-top:.35rem;border-top:1px solid var(--line-soft);margin-top:.15rem;}
+  .ad-permissoes{width:100%;border-collapse:collapse;font-size:.74rem;border:1px solid var(--line-soft);}
+  .ad-permissoes th,.ad-permissoes td{padding:.25rem .45rem;border-bottom:1px solid #f1f5f9;}
+  .ad-permissoes thead th{background:#f3f4f6;font-size:.68rem;font-weight:600;text-align:left;}
+  .ad-permissoes th:not(:first-child),.ad-permissoes td:not(:first-child){width:52px;text-align:center;}
+  .ad-permissoes input{margin:0;cursor:pointer;}
+  .ad-permissoes input:disabled{cursor:default;}
+  .ad-sub{display:none;font-size:.68rem;color:var(--ink-500);font-weight:400;overflow:hidden;text-overflow:ellipsis;}
+  /* A lista esconde colunas pela largura do painel (não da janela), já que
+     o menu lateral e o painel de propriedades mudam o espaço disponível. */
+  @container (max-width:760px){.ad-col-opcional{display:none;}}
+  @container (max-width:520px){
+    .ad-col-media{display:none;}
+    .ad-sub{display:block;}
+    .ad-table__nome{align-items:flex-start;}
+    .ad-table__nome > span:last-child{display:flex;flex-direction:column;min-width:0;}
+  }
+  .ad-statusbar{display:flex;justify-content:space-between;gap:1rem;padding:.25rem .6rem;border-top:1px solid var(--line-soft);background:#f8fafc;font-size:.7rem;color:var(--ink-500);}
+  @media (max-width:1150px){
+    .ad-body{grid-template-columns:1fr;}
+    .ad-console #recrutadores-list,.ad-console #perfis-acesso-list{max-height:55vh;min-height:200px;border-right:0;border-bottom:1px solid var(--line-soft);}
+    .ad-props{max-height:none;}
+  }
+  @media (max-width:1000px){
+    .ad-shell{grid-template-columns:1fr;}
+    .ad-tree{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line-soft);padding:.35rem;}
+    .ad-tree__raiz{display:none;}
+    .ad-tree__item{width:auto;padding:.3rem .55rem;white-space:nowrap;}
+  }
+  @media (max-width:760px){
+    .ad-toolbar__sep{display:none;}
+    .ad-toolbar__busca{flex-basis:100%;max-width:none;order:5;}
+    .ad-toolbar .ad-input:not(.ad-toolbar__busca){flex:1 1 40%;order:6;}
+    .ad-toolbar__dica{display:none;}
+    .ad-form{grid-template-columns:1fr;}
+    .ad-tool{height:34px;}
+    .ad-input,.ad-form .field input,.ad-form .field select{height:34px;font-size:.85rem;}
+  }
 
   /* ---- Banco de Talentos ---- */
   /* table-layout:fixed + colgroup (no HTML) dão a cada coluna uma largura
@@ -2700,72 +2788,85 @@ Vale Transporte para Boituva</textarea>
         </div>
       </dialog>
 
-      <div id="view-recrutadores" hidden>
+      <div id="view-recrutadores" class="ad-console" hidden>
         <div class="page-head">
           <h1>Gerenciar usuários<span class="dot"></span></h1>
           <p>Contas com acesso ao sistema — perfis e senhas (somente admin).</p>
         </div>
-        <div class="dash-grid">
-          <div class="card form-card">
-            <h2 id="recrutador-form-title">Novo usuário</h2>
-            <div id="recrutador-error" class="form-error" hidden></div>
-            <form id="recrutador-form">
-              <input type="hidden" id="recrutador-id">
-              <div class="field">
-                <label for="recrutador-nome">Nome *</label>
-                <input id="recrutador-nome" required>
-              </div>
-              <div class="field">
-                <label for="recrutador-email">E-mail *</label>
-                <input id="recrutador-email" type="email" required>
-              </div>
-              <div class="form-row">
-                <div class="field">
-                  <label for="recrutador-login">Login AD (opcional)</label>
-                  <input id="recrutador-login" placeholder="usuario.rede">
-                </div>
-                <div class="field">
-                  <label for="recrutador-perfil">Perfil</label>
-                  <select id="recrutador-perfil">
-                    <option value="admin">Admin</option>
-                  </select>
-                </div>
-              </div>
-              <div class="field">
-                <label for="recrutador-senha">Senha local (opcional se usar login AD)</label>
-                <input id="recrutador-senha" type="password" autocomplete="new-password" placeholder="deixe em branco para usar login do AD">
-              </div>
-              <label class="check-row">
-                <input type="checkbox" id="recrutador-ativo" checked>
-                Conta ativa
-              </label>
-              <div class="form-actions">
-                <button type="submit" class="btn btn--primary" id="btn-salvar-recrutador">Criar usuário</button>
-                <button type="button" class="btn btn--ghost" id="btn-cancelar-edicao-recrutador" hidden>Cancelar edição</button>
-              </div>
-            </form>
-          </div>
+        <div class="ad-shell">
+          <nav class="ad-tree" aria-label="Seções">
+            <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-building"/></svg>Arq RSIA</span>
+            <button type="button" class="ad-tree__item is-ativo" data-ad-secao="usuarios"><svg width="13" height="13" aria-hidden="true"><use href="#i-users"/></svg>Usuários<span class="ad-tree__conta" id="ad-conta-usuarios"></span></button>
+            <button type="button" class="ad-tree__item" data-ad-secao="perfis"><svg width="13" height="13" aria-hidden="true"><use href="#i-lock"/></svg>Perfis de acesso<span class="ad-tree__conta" id="ad-conta-perfis"></span></button>
+          </nav>
 
-          <div class="card list-card">
-            <div class="list-head">
-              <h2>Usuários cadastrados</h2>
+          <section class="ad-pane" data-ad-pane="usuarios">
+            <div class="ad-toolbar" role="toolbar" aria-label="Ações de usuários">
+              <button type="button" class="ad-tool" id="btn-ad-novo-usuario"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus"/></svg>Novo usuário</button>
+              <button type="button" class="ad-tool" id="btn-ad-alternar-ativo" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-lock"/></svg><span>Desativar</span></button>
+              <button type="button" class="ad-tool ad-tool--perigo" id="btn-ad-excluir-usuario" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-x"/></svg>Excluir</button>
+              <span class="ad-toolbar__sep" aria-hidden="true"></span>
+              <input type="search" class="ad-input ad-toolbar__busca" id="ad-busca-usuarios" placeholder="Localizar nome, e-mail ou login" aria-label="Localizar usuário">
+              <select class="ad-input" id="ad-filtro-status" aria-label="Filtrar por status">
+                <option value="">Todos os status</option><option value="ativo">Ativos</option><option value="inativo">Inativos</option>
+              </select>
+              <select class="ad-input" id="ad-filtro-perfil" aria-label="Filtrar por perfil"><option value="">Todos os perfis</option></select>
             </div>
-            <div id="recrutadores-list"></div>
-          </div>
+            <div class="ad-body">
+              <div class="ad-table-wrap" id="recrutadores-list"></div>
+              <aside class="ad-props" aria-labelledby="recrutador-form-title">
+                <div class="ad-props__head"><h2 id="recrutador-form-title">Novo usuário</h2></div>
+                <div id="recrutador-error" class="form-error" hidden></div>
+                <form id="recrutador-form" class="ad-form">
+                  <input type="hidden" id="recrutador-id">
+                  <div class="field ad-form__full"><label for="recrutador-nome">Nome *</label><input id="recrutador-nome" required></div>
+                  <div class="field ad-form__full"><label for="recrutador-email">E-mail *</label><input id="recrutador-email" type="email" required></div>
+                  <div class="field"><label for="recrutador-login">Login AD</label><input id="recrutador-login" placeholder="usuario.rede"></div>
+                  <div class="field"><label for="recrutador-perfil">Perfil</label><select id="recrutador-perfil"><option value="admin">Admin</option></select></div>
+                  <div class="field ad-form__full"><label for="recrutador-senha">Senha local</label><input id="recrutador-senha" type="password" autocomplete="new-password" placeholder="em branco = login do AD / manter a atual"></div>
+                  <label class="check-row ad-form__full"><input type="checkbox" id="recrutador-ativo" checked> Conta ativa</label>
+                  <p class="ad-props__info ad-form__full" id="recrutador-info" hidden></p>
+                  <div class="ad-form__acoes ad-form__full">
+                    <button type="button" class="ad-tool" id="btn-cancelar-edicao-recrutador" hidden>Cancelar</button>
+                    <button type="submit" class="ad-tool ad-tool--primario" id="btn-salvar-recrutador">Criar usuário</button>
+                  </div>
+                </form>
+              </aside>
+            </div>
+            <div class="ad-statusbar" id="ad-status-usuarios" aria-live="polite"></div>
+          </section>
+
+          <section class="ad-pane" data-ad-pane="perfis" hidden>
+            <div class="ad-toolbar" role="toolbar" aria-label="Ações de perfis">
+              <button type="button" class="ad-tool" id="btn-ad-novo-perfil"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus"/></svg>Novo perfil</button>
+              <span class="ad-toolbar__dica">Defina quais telas cada perfil pode visualizar ou editar.</span>
+            </div>
+            <div class="ad-body">
+              <div class="ad-table-wrap" id="perfis-acesso-list"></div>
+              <aside class="ad-props" aria-labelledby="perfil-acesso-form-title">
+                <div class="ad-props__head"><h2 id="perfil-acesso-form-title">Novo perfil</h2></div>
+                <div id="perfil-acesso-error" class="form-error" hidden></div>
+                <form id="perfil-acesso-form" class="ad-form">
+                  <input type="hidden" id="perfil-acesso-id">
+                  <div class="field ad-form__full"><label for="perfil-acesso-nome">Nome do perfil *</label><input id="perfil-acesso-nome" required placeholder="Ex.: Recrutador"></div>
+                  <div class="ad-form__full" id="perfil-acesso-permissoes"></div>
+                  <p class="ad-props__info ad-form__full" id="perfil-acesso-info" hidden>O perfil Admin tem acesso total e não pode ser alterado.</p>
+                  <div class="ad-form__acoes ad-form__full">
+                    <button type="button" class="ad-tool" id="btn-cancelar-perfil-acesso" hidden>Cancelar</button>
+                    <button type="submit" class="ad-tool ad-tool--primario" id="btn-salvar-perfil-acesso">Criar perfil</button>
+                  </div>
+                </form>
+              </aside>
+            </div>
+            <div class="ad-statusbar" id="ad-status-perfis" aria-live="polite"></div>
+          </section>
         </div>
-        <section class="card access-profiles">
-          <div class="access-profiles__head">
-            <div><h2 id="perfil-acesso-form-title">Perfis de acesso</h2><p>Defina quais telas cada perfil pode visualizar ou editar.</p></div>
-            <div id="perfil-acesso-error" class="form-error" hidden></div>
-          </div>
-          <form id="perfil-acesso-form">
-            <input type="hidden" id="perfil-acesso-id">
-            <div class="field" style="max-width:360px;"><label for="perfil-acesso-nome">Nome do perfil *</label><input id="perfil-acesso-nome" required placeholder="Ex.: Recrutador"></div>
-            <div class="permission-grid" id="perfil-acesso-permissoes"></div>
-            <div class="form-actions"><button type="submit" class="btn btn--primary" id="btn-salvar-perfil-acesso">Criar perfil</button><button type="button" class="btn btn--ghost" id="btn-cancelar-perfil-acesso" hidden>Cancelar edição</button></div>
-          </form>
-          <div class="access-profile-list" id="perfis-acesso-list"></div>
-        </section>
+        <div class="context-menu" id="ad-context-menu" role="menu" aria-label="Ações do usuário">
+          <button type="button" class="context-menu__item" data-ad-acao="propriedades" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-sliders"/></svg>Propriedades</button>
+          <button type="button" class="context-menu__item" data-ad-acao="senha" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-lock"/></svg>Redefinir senha local</button>
+          <button type="button" class="context-menu__item" data-ad-acao="alternar" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-refresh"/></svg><span>Desativar conta</span></button>
+          <button type="button" class="context-menu__item context-menu__item--perigo" data-ad-acao="excluir" role="menuitem"><svg width="15" height="15" aria-hidden="true"><use href="#i-x"/></svg>Excluir</button>
+        </div>
       </div>
     </main>
   </div>
@@ -2956,7 +3057,7 @@ Vale Transporte para Boituva</textarea>
     }
     if (nome === 'pipeline') carregarPipelineVagas();
     if (nome === 'agenda-entrevistas') carregarAgendaEntrevistas();
-    if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso();
+    if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso().then(carregarRecrutadores);
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var itemSubview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
       var ativo = item.getAttribute('data-nav') === nome && (itemSubview === null || itemSubview === subview);
@@ -8443,26 +8544,62 @@ Vale Transporte para Boituva</textarea>
     abrirAnaliseAderencia(analiseAderenciaContexto.candidaturaId, analiseAderenciaContexto.nomeCandidato, analiseAderenciaContexto.tituloVaga, true);
   });
 
-  // ---- Gestão de recrutadores (somente admin) ----
+  // ---- Gestão de usuários (somente admin) ----
+  // Console no estilo "Usuários e Computadores do AD": árvore com as seções,
+  // lista densa com seleção, ordenação, teclado e menu do botão direito, e o
+  // painel de propriedades do item selecionado.
   var TELAS_PERFIL_ACESSO = [
     ['dashboard', 'Dashboard'], ['vagas', 'Vagas cadastradas'], ['perfis_vaga', 'Cadastro e perfis de vaga'],
     ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos'],
     ['agenda_entrevistas', 'Agenda de entrevistas']
   ];
   var perfisAcessoCache = [];
+  var recrutadoresCache = [];
+  var recrutadorSelecionadoId = null;
+  var perfilSelecionadoId = null;
+  var ordenacaoUsuarios = { campo: 'nome', desc: false };
   var perfilAcessoForm = document.getElementById('perfil-acesso-form');
   var perfilAcessoPermissoes = document.getElementById('perfil-acesso-permissoes');
   var perfilAcessoError = document.getElementById('perfil-acesso-error');
+  var adContextMenu = document.getElementById('ad-context-menu');
+  var telaEstreitaAd = window.matchMedia('(max-width:1150px)');
 
-  function renderizarTogglesPerfil(permissoes) {
+  function mostrarSecaoAd(secao) {
+    document.querySelectorAll('[data-ad-secao]').forEach(function (item) {
+      var ativo = item.getAttribute('data-ad-secao') === secao;
+      item.classList.toggle('is-ativo', ativo);
+      if (ativo) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('[data-ad-pane]').forEach(function (pane) {
+      pane.hidden = pane.getAttribute('data-ad-pane') !== secao;
+    });
+  }
+  document.querySelectorAll('[data-ad-secao]').forEach(function (item) {
+    item.addEventListener('click', function () { mostrarSecaoAd(item.getAttribute('data-ad-secao')); });
+  });
+
+  function iniciaisAd(nome) {
+    var partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+    if (!partes.length) return '?';
+    return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+  }
+  function dataCurtaAd(valor) {
+    var data = valor ? new Date(valor) : null;
+    return data && !isNaN(data) ? data.toLocaleDateString('pt-BR') : '—';
+  }
+  function plural(n, singular, pluralTexto) { return n + ' ' + (n === 1 ? singular : pluralTexto); }
+
+  // ---- Perfis de acesso ----
+  function renderizarTogglesPerfil(permissoes, somenteLeitura) {
     permissoes = permissoes || {};
-    perfilAcessoPermissoes.innerHTML = TELAS_PERFIL_ACESSO.map(function (item) {
-      var nivel = permissoes[item[0]] || 'nenhum';
-      return '<div class="permission-row"><span>' + item[1] + '</span><span class="permission-actions">' +
-        '<label><input type="checkbox" data-permissao-ver="' + item[0] + '"' + (nivel !== 'nenhum' ? ' checked' : '') + '> Ver</label>' +
-        '<label><input type="checkbox" data-permissao-editar="' + item[0] + '"' + (nivel === 'editar' ? ' checked' : '') + '> Editar</label>' +
-      '</span></div>';
-    }).join('');
+    var bloqueio = somenteLeitura ? ' disabled' : '';
+    perfilAcessoPermissoes.innerHTML = '<table class="ad-permissoes"><thead><tr><th>Tela</th><th>Ver</th><th>Editar</th></tr></thead><tbody>' +
+      TELAS_PERFIL_ACESSO.map(function (item) {
+        var nivel = permissoes[item[0]] || 'nenhum';
+        return '<tr><td>' + item[1] + '</td>' +
+          '<td><input type="checkbox" data-permissao-ver="' + item[0] + '" aria-label="Ver ' + item[1] + '"' + (nivel !== 'nenhum' ? ' checked' : '') + bloqueio + '></td>' +
+          '<td><input type="checkbox" data-permissao-editar="' + item[0] + '" aria-label="Editar ' + item[1] + '"' + (nivel === 'editar' ? ' checked' : '') + bloqueio + '></td></tr>';
+      }).join('') + '</tbody></table>';
     perfilAcessoPermissoes.querySelectorAll('[data-permissao-editar]').forEach(function (input) {
       input.addEventListener('change', function () {
         if (input.checked) perfilAcessoPermissoes.querySelector('[data-permissao-ver="' + input.getAttribute('data-permissao-editar') + '"]').checked = true;
@@ -8488,22 +8625,74 @@ Vale Transporte para Boituva</textarea>
 
   function limparFormularioPerfilAcesso() {
     perfilAcessoForm.reset();
+    perfilSelecionadoId = null;
     document.getElementById('perfil-acesso-id').value = '';
-    document.getElementById('perfil-acesso-form-title').textContent = 'Perfis de acesso';
+    document.getElementById('perfil-acesso-nome').disabled = false;
+    document.getElementById('perfil-acesso-form-title').textContent = 'Novo perfil';
     document.getElementById('btn-salvar-perfil-acesso').textContent = 'Criar perfil';
+    document.getElementById('btn-salvar-perfil-acesso').hidden = false;
     document.getElementById('btn-cancelar-perfil-acesso').hidden = true;
+    document.getElementById('perfil-acesso-info').hidden = true;
     perfilAcessoError.hidden = true;
     renderizarTogglesPerfil();
+    renderizarTabelaPerfis();
   }
 
-  function preencherPerfilAcessoParaEdicao(perfil) {
-    document.getElementById('perfil-acesso-id').value = perfil.id;
+  function selecionarPerfilAcesso(perfil) {
+    var ehAdmin = perfil.codigo === 'admin';
+    var permissoes = perfil.permissoes;
+    if (ehAdmin) {
+      permissoes = {};
+      TELAS_PERFIL_ACESSO.forEach(function (t) { permissoes[t[0]] = 'editar'; });
+    }
+    perfilSelecionadoId = perfil.id;
+    document.getElementById('perfil-acesso-id').value = ehAdmin ? '' : perfil.id;
     document.getElementById('perfil-acesso-nome').value = perfil.nome;
-    document.getElementById('perfil-acesso-form-title').textContent = 'Editar perfil: ' + perfil.nome;
+    document.getElementById('perfil-acesso-nome').disabled = ehAdmin;
+    document.getElementById('perfil-acesso-form-title').textContent = 'Propriedades: ' + perfil.nome;
     document.getElementById('btn-salvar-perfil-acesso').textContent = 'Salvar permissões';
+    document.getElementById('btn-salvar-perfil-acesso').hidden = ehAdmin;
     document.getElementById('btn-cancelar-perfil-acesso').hidden = false;
-    renderizarTogglesPerfil(perfil.permissoes);
+    document.getElementById('perfil-acesso-info').hidden = !ehAdmin;
+    perfilAcessoError.hidden = true;
+    renderizarTogglesPerfil(permissoes, ehAdmin);
+    renderizarTabelaPerfis();
   }
+
+  function renderizarTabelaPerfis() {
+    var lista = document.getElementById('perfis-acesso-list');
+    var total = TELAS_PERFIL_ACESSO.length;
+    document.getElementById('ad-conta-perfis').textContent = perfisAcessoCache.length || '';
+    document.getElementById('ad-status-perfis').innerHTML = '<span>' + plural(perfisAcessoCache.length, 'perfil', 'perfis') + '</span>';
+    if (!perfisAcessoCache.length) {
+      lista.innerHTML = '<div class="ad-vazio">Nenhum perfil criado.</div>';
+      return;
+    }
+    lista.innerHTML = '<table class="ad-table"><thead><tr><th>Nome</th><th class="ad-col-opcional">Código</th><th>Pode ver</th><th>Pode editar</th><th>Usuários</th></tr></thead><tbody>' +
+      perfisAcessoCache.map(function (p) {
+        var ehAdmin = p.codigo === 'admin';
+        var ver = ehAdmin ? total : TELAS_PERFIL_ACESSO.filter(function (t) { return (p.permissoes[t[0]] || 'nenhum') !== 'nenhum'; }).length;
+        var editar = ehAdmin ? total : TELAS_PERFIL_ACESSO.filter(function (t) { return p.permissoes[t[0]] === 'editar'; }).length;
+        var usuarios = recrutadoresCache.filter(function (r) { return r.perfil === p.codigo; }).length;
+        return '<tr data-perfil-id="' + p.id + '"' + (p.id === perfilSelecionadoId ? ' class="is-selecionado"' : '') + '>' +
+          '<td><span class="ad-table__nome"><span class="ad-icone' + (ehAdmin ? ' ad-icone--admin' : '') + '"><svg width="10" height="10" aria-hidden="true"><use href="#i-lock"/></svg></span><span>' + escapeHtml(p.nome) + '</span></span></td>' +
+          '<td class="ad-col-opcional">' + escapeHtml(p.codigo) + '</td>' +
+          '<td>' + (ehAdmin ? 'Todas' : ver + ' de ' + total) + '</td>' +
+          '<td>' + (ehAdmin ? 'Todas' : editar + ' de ' + total) + '</td>' +
+          '<td>' + usuarios + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  document.getElementById('perfis-acesso-list').addEventListener('click', function (evt) {
+    var linha = evt.target.closest('tr[data-perfil-id]');
+    if (!linha) return;
+    var perfil = perfisAcessoCache.find(function (p) { return String(p.id) === linha.getAttribute('data-perfil-id'); });
+    if (perfil) selecionarPerfilAcesso(perfil);
+  });
+  document.getElementById('btn-ad-novo-perfil').addEventListener('click', function () {
+    limparFormularioPerfilAcesso();
+    document.getElementById('perfil-acesso-nome').focus();
+  });
 
   function carregarPerfisAcesso() {
     return apiFetch('/recrutadores/perfis-acesso').then(function (res) {
@@ -8511,22 +8700,18 @@ Vale Transporte para Boituva</textarea>
       return res.json();
     }).then(function (perfis) {
       perfisAcessoCache = perfis;
+      var opcoes = perfis.map(function (p) { return '<option value="' + escapeHtml(p.codigo) + '">' + escapeHtml(p.nome) + '</option>'; }).join('');
       var select = document.getElementById('recrutador-perfil');
       var selecionado = select.value;
-      select.innerHTML = perfis.map(function (p) { return '<option value="' + escapeHtml(p.codigo) + '">' + escapeHtml(p.nome) + '</option>'; }).join('');
+      select.innerHTML = opcoes;
       if (perfis.some(function (p) { return p.codigo === selecionado; })) select.value = selecionado;
-      var lista = document.getElementById('perfis-acesso-list');
-      lista.innerHTML = perfis.map(function (p) {
-        var resumo = TELAS_PERFIL_ACESSO.filter(function (t) { return p.permissoes[t[0]] !== 'nenhum'; }).length;
-        var editar = p.codigo === 'admin' ? '<span>Acesso total</span>' : '<button type="button" data-editar-perfil-acesso="' + p.id + '">Editar</button>';
-        return '<div class="access-profile-chip"><strong>' + escapeHtml(p.nome) + '</strong><span>' + resumo + ' telas</span>' + editar + '</div>';
-      }).join('') || '<span class="talent-table__vazio">Nenhum perfil criado.</span>';
-      lista.querySelectorAll('[data-editar-perfil-acesso]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var perfil = perfisAcessoCache.find(function (p) { return String(p.id) === btn.getAttribute('data-editar-perfil-acesso'); });
-          if (perfil) preencherPerfilAcessoParaEdicao(perfil);
-        });
-      });
+      var filtro = document.getElementById('ad-filtro-perfil');
+      var filtroAtual = filtro.value;
+      filtro.innerHTML = '<option value="">Todos os perfis</option>' + opcoes;
+      if (perfis.some(function (p) { return p.codigo === filtroAtual; })) filtro.value = filtroAtual;
+      if (!perfis.some(function (p) { return p.id === perfilSelecionadoId; })) perfilSelecionadoId = null;
+      renderizarTabelaPerfis();
+      if (recrutadoresCache.length) renderizarTabelaUsuarios();
     }).catch(function (err) {
       perfilAcessoError.textContent = err.message;
       perfilAcessoError.hidden = false;
@@ -8540,30 +8725,123 @@ Vale Transporte para Boituva</textarea>
     var payload = { nome: document.getElementById('perfil-acesso-nome').value.trim(), permissoes: permissoesDoFormulario() };
     apiFetch('/recrutadores/perfis-acesso' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) })
       .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao salvar perfil'); }); return res.json(); })
-      .then(function () { limparFormularioPerfilAcesso(); return carregarPerfisAcesso(); })
+      .then(function () { mostrarVagaToast(id ? 'Permissões salvas.' : 'Perfil criado.'); limparFormularioPerfilAcesso(); return carregarPerfisAcesso(); })
       .catch(function (err) { perfilAcessoError.textContent = err.message; perfilAcessoError.hidden = false; });
   });
   document.getElementById('btn-cancelar-perfil-acesso').addEventListener('click', limparFormularioPerfilAcesso);
   renderizarTogglesPerfil();
 
+  // ---- Usuários ----
   var recrutadorForm = document.getElementById('recrutador-form');
   var recrutadorError = document.getElementById('recrutador-error');
   var recrutadorFormTitle = document.getElementById('recrutador-form-title');
   var btnSalvarRecrutador = document.getElementById('btn-salvar-recrutador');
   var btnCancelarEdicaoRecrutador = document.getElementById('btn-cancelar-edicao-recrutador');
   var recrutadoresList = document.getElementById('recrutadores-list');
+  var btnAlternarAtivo = document.getElementById('btn-ad-alternar-ativo');
+  var btnExcluirUsuario = document.getElementById('btn-ad-excluir-usuario');
+  recrutadoresList.tabIndex = 0;
+  recrutadoresList.setAttribute('aria-label', 'Lista de usuários');
+
+  var COLUNAS_USUARIOS = [
+    ['nome', 'Nome', ''], ['email', 'E-mail', 'ad-col-media'], ['login', 'Login AD', 'ad-col-opcional'],
+    ['perfil', 'Perfil', ''], ['status', 'Status', ''], ['criado_em', 'Criado em', 'ad-col-opcional']
+  ];
+
+  function usuarioSelecionado() {
+    return recrutadoresCache.find(function (r) { return r.id === recrutadorSelecionadoId; }) || null;
+  }
+  function nomePerfilAcesso(codigo) {
+    var perfil = perfisAcessoCache.find(function (p) { return p.codigo === codigo; });
+    return perfil ? perfil.nome : codigo;
+  }
+  function valorOrdenacaoUsuario(r, campo) {
+    if (campo === 'perfil') return nomePerfilAcesso(r.perfil).toLowerCase();
+    if (campo === 'status') return r.ativo ? 0 : 1;
+    if (campo === 'criado_em') return r.criado_em || '';
+    return String(r[campo] || '').toLowerCase();
+  }
+  function usuariosFiltrados() {
+    var busca = document.getElementById('ad-busca-usuarios').value.trim().toLowerCase();
+    var status = document.getElementById('ad-filtro-status').value;
+    var perfil = document.getElementById('ad-filtro-perfil').value;
+    var campo = ordenacaoUsuarios.campo, sinal = ordenacaoUsuarios.desc ? -1 : 1;
+    return recrutadoresCache.filter(function (r) {
+      if (status && (status === 'ativo') !== r.ativo) return false;
+      if (perfil && r.perfil !== perfil) return false;
+      return !busca || [r.nome, r.email, r.login].some(function (v) { return String(v || '').toLowerCase().indexOf(busca) !== -1; });
+    }).sort(function (a, b) {
+      var va = valorOrdenacaoUsuario(a, campo), vb = valorOrdenacaoUsuario(b, campo);
+      if (va < vb) return -sinal;
+      if (va > vb) return sinal;
+      return a.nome.localeCompare(b.nome, 'pt-BR');
+    });
+  }
+
+  function renderizarTabelaUsuarios() {
+    var lista = usuariosFiltrados();
+    document.getElementById('ad-conta-usuarios').textContent = recrutadoresCache.length || '';
+    if (!recrutadoresCache.length) {
+      recrutadoresList.innerHTML = '<div class="ad-vazio">Nenhum usuário cadastrado.</div>';
+    } else if (!lista.length) {
+      recrutadoresList.innerHTML = '<div class="ad-vazio">Nenhum usuário encontrado com esses filtros.</div>';
+    } else {
+      recrutadoresList.innerHTML = '<table class="ad-table"><thead><tr>' +
+        COLUNAS_USUARIOS.map(function (col) {
+          var seta = ordenacaoUsuarios.campo === col[0] ? '<span class="ad-seta">' + (ordenacaoUsuarios.desc ? '▼' : '▲') + '</span>' : '';
+          var ordem = ordenacaoUsuarios.campo === col[0] ? (ordenacaoUsuarios.desc ? 'descending' : 'ascending') : 'none';
+          return '<th data-ordenar="' + col[0] + '" aria-sort="' + ordem + '"' + (col[2] ? ' class="' + col[2] + '"' : '') + '>' + col[1] + seta + '</th>';
+        }).join('') + '</tr></thead><tbody>' +
+        lista.map(function (r) {
+          var ehAdmin = r.perfil === 'admin';
+          var classes = (r.id === recrutadorSelecionadoId ? 'is-selecionado ' : '') + (r.ativo ? '' : 'is-inativo');
+          return '<tr data-recrutador-id="' + r.id + '"' + (classes.trim() ? ' class="' + classes.trim() + '"' : '') + '>' +
+            '<td title="' + escapeHtml(r.nome) + '"><span class="ad-table__nome"><span class="ad-icone' + (ehAdmin ? ' ad-icone--admin' : '') + '">' + escapeHtml(iniciaisAd(r.nome)) + '</span><span>' + escapeHtml(r.nome) + '<small class="ad-sub">' + escapeHtml(r.email) + '</small></span></span></td>' +
+            '<td class="ad-col-media" title="' + escapeHtml(r.email) + '">' + escapeHtml(r.email) + '</td>' +
+            '<td class="ad-col-opcional">' + (r.login ? '<span class="ad-tag ad-tag--ad">' + escapeHtml(r.login) + '</span>' : '<span class="ad-tag">Senha local</span>') + '</td>' +
+            '<td><span class="ad-tag' + (ehAdmin ? ' ad-tag--admin' : '') + '">' + escapeHtml(nomePerfilAcesso(r.perfil)) + '</span></td>' +
+            '<td><span class="ad-tag ad-tag--' + (r.ativo ? 'ativo">Ativo' : 'inativo">Inativo') + '</span></td>' +
+            '<td class="ad-col-opcional">' + dataCurtaAd(r.criado_em) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    atualizarEstadoUsuarios(lista.length);
+  }
+
+  function atualizarEstadoUsuarios(exibidos) {
+    var selecionado = usuarioSelecionado();
+    btnAlternarAtivo.disabled = !selecionado;
+    btnExcluirUsuario.disabled = !selecionado;
+    btnAlternarAtivo.querySelector('span').textContent = selecionado && !selecionado.ativo ? 'Ativar' : 'Desativar';
+    if (exibidos === undefined) exibidos = recrutadoresList.querySelectorAll('tr[data-recrutador-id]').length;
+    var ativos = recrutadoresCache.filter(function (r) { return r.ativo; }).length;
+    var resumo = plural(recrutadoresCache.length, 'usuário', 'usuários') + ' · ' + plural(ativos, 'ativo', 'ativos');
+    if (exibidos !== recrutadoresCache.length) resumo += ' · exibindo ' + exibidos;
+    document.getElementById('ad-status-usuarios').innerHTML = '<span>' + resumo + '</span>' +
+      (selecionado ? '<span>Selecionado: ' + escapeHtml(selecionado.nome) + '</span>' : '');
+  }
+
+  function marcarSelecaoUsuario() {
+    recrutadoresList.querySelectorAll('tr[data-recrutador-id]').forEach(function (linha) {
+      linha.classList.toggle('is-selecionado', linha.getAttribute('data-recrutador-id') === String(recrutadorSelecionadoId));
+    });
+    atualizarEstadoUsuarios();
+  }
 
   function limparFormularioRecrutador() {
     recrutadorForm.reset();
+    recrutadorSelecionadoId = null;
     document.getElementById('recrutador-id').value = '';
     document.getElementById('recrutador-ativo').checked = true;
+    document.getElementById('recrutador-info').hidden = true;
     recrutadorFormTitle.textContent = 'Novo usuário';
     btnSalvarRecrutador.textContent = 'Criar usuário';
     btnCancelarEdicaoRecrutador.hidden = true;
     recrutadorError.hidden = true;
+    marcarSelecaoUsuario();
   }
 
   function preencherRecrutadorParaEdicao(r) {
+    recrutadorSelecionadoId = r.id;
     document.getElementById('recrutador-id').value = r.id;
     document.getElementById('recrutador-nome').value = r.nome;
     document.getElementById('recrutador-email').value = r.email;
@@ -8571,12 +8849,128 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('recrutador-perfil').value = r.perfil;
     document.getElementById('recrutador-ativo').checked = r.ativo;
     document.getElementById('recrutador-senha').value = '';
-    recrutadorFormTitle.textContent = 'Editar usuário #' + r.id;
+    var info = document.getElementById('recrutador-info');
+    info.textContent = 'ID #' + r.id + ' · criado em ' + dataCurtaAd(r.criado_em) + (r.login ? ' · autentica pelo AD' : ' · autentica com senha local');
+    info.hidden = false;
+    recrutadorFormTitle.textContent = 'Propriedades: ' + r.nome;
     btnSalvarRecrutador.textContent = 'Salvar alterações';
     btnCancelarEdicaoRecrutador.hidden = false;
-    recrutadorForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    recrutadorError.hidden = true;
+    marcarSelecaoUsuario();
   }
 
+  function abrirPropriedadesUsuario(campo) {
+    if (telaEstreitaAd.matches) recrutadorForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById(campo || 'recrutador-nome').focus();
+  }
+
+  function selecionarUsuarioPorId(id) {
+    var r = recrutadoresCache.find(function (x) { return String(x.id) === String(id); });
+    if (r) preencherRecrutadorParaEdicao(r);
+    return r;
+  }
+
+  function alternarAtivoUsuario() {
+    var r = usuarioSelecionado();
+    if (!r) return;
+    apiFetch('/recrutadores/' + r.id, { method: 'PUT', body: JSON.stringify({ ativo: !r.ativo }) })
+      .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao alterar a conta'); }); return res.json(); })
+      .then(function () { mostrarVagaToast(r.ativo ? 'Conta desativada.' : 'Conta ativada.'); return carregarRecrutadores(); })
+      .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+  }
+
+  function excluirUsuarioSelecionado() {
+    var r = usuarioSelecionado();
+    if (!r) return;
+    pedirConfirmacaoExclusao('Excluir o usuário ' + r.nome + '? Essa ação não pode ser desfeita.', function () {
+      apiFetch('/recrutadores/' + r.id, { method: 'DELETE' }).then(function (res) {
+        if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir usuário'); });
+        limparFormularioRecrutador();
+        return carregarRecrutadores();
+      }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+    });
+  }
+
+  function fecharMenuContextoAd() { adContextMenu.classList.remove('is-open'); }
+  function abrirMenuContextoAd(x, y) {
+    var r = usuarioSelecionado();
+    if (!r) return;
+    adContextMenu.querySelector('[data-ad-acao="alternar"] span').textContent = r.ativo ? 'Desativar conta' : 'Ativar conta';
+    adContextMenu.classList.add('is-open');
+    var largura = adContextMenu.offsetWidth, altura = adContextMenu.offsetHeight;
+    adContextMenu.style.left = Math.max(4, Math.min(x, window.innerWidth - largura - 4)) + 'px';
+    adContextMenu.style.top = Math.max(4, Math.min(y, window.innerHeight - altura - 4)) + 'px';
+    var primeiro = adContextMenu.querySelector('.context-menu__item');
+    if (primeiro) primeiro.focus();
+  }
+  adContextMenu.addEventListener('click', function (evt) {
+    var item = evt.target.closest('[data-ad-acao]');
+    if (!item) return;
+    var acao = item.getAttribute('data-ad-acao');
+    fecharMenuContextoAd();
+    if (acao === 'propriedades') abrirPropriedadesUsuario();
+    if (acao === 'senha') abrirPropriedadesUsuario('recrutador-senha');
+    if (acao === 'alternar') alternarAtivoUsuario();
+    if (acao === 'excluir') excluirUsuarioSelecionado();
+  });
+  document.addEventListener('click', function (evt) { if (!adContextMenu.contains(evt.target)) fecharMenuContextoAd(); });
+  document.addEventListener('keydown', function (evt) { if (evt.key === 'Escape') fecharMenuContextoAd(); });
+  window.addEventListener('resize', fecharMenuContextoAd);
+  document.addEventListener('scroll', fecharMenuContextoAd, true);
+
+  recrutadoresList.addEventListener('click', function (evt) {
+    var cabecalho = evt.target.closest('th[data-ordenar]');
+    if (cabecalho) {
+      var campo = cabecalho.getAttribute('data-ordenar');
+      ordenacaoUsuarios = { campo: campo, desc: ordenacaoUsuarios.campo === campo ? !ordenacaoUsuarios.desc : false };
+      renderizarTabelaUsuarios();
+      return;
+    }
+    var linha = evt.target.closest('tr[data-recrutador-id]');
+    if (linha) selecionarUsuarioPorId(linha.getAttribute('data-recrutador-id'));
+  });
+  recrutadoresList.addEventListener('dblclick', function (evt) {
+    var linha = evt.target.closest('tr[data-recrutador-id]');
+    if (linha && selecionarUsuarioPorId(linha.getAttribute('data-recrutador-id'))) abrirPropriedadesUsuario();
+  });
+  recrutadoresList.addEventListener('contextmenu', function (evt) {
+    var linha = evt.target.closest('tr[data-recrutador-id]');
+    if (!linha) return;
+    evt.preventDefault();
+    selecionarUsuarioPorId(linha.getAttribute('data-recrutador-id'));
+    abrirMenuContextoAd(evt.clientX, evt.clientY);
+  });
+  recrutadoresList.addEventListener('keydown', function (evt) {
+    var linhas = Array.prototype.slice.call(recrutadoresList.querySelectorAll('tr[data-recrutador-id]'));
+    if (!linhas.length) return;
+    var atual = linhas.findIndex(function (l) { return l.getAttribute('data-recrutador-id') === String(recrutadorSelecionadoId); });
+    if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {
+      evt.preventDefault();
+      var proximo = atual === -1 ? 0 : Math.max(0, Math.min(linhas.length - 1, atual + (evt.key === 'ArrowDown' ? 1 : -1)));
+      selecionarUsuarioPorId(linhas[proximo].getAttribute('data-recrutador-id'));
+      linhas[proximo].scrollIntoView({ block: 'nearest' });
+    } else if (evt.key === 'Enter' && atual !== -1) {
+      evt.preventDefault();
+      abrirPropriedadesUsuario();
+    } else if (evt.key === 'Delete' && atual !== -1) {
+      evt.preventDefault();
+      excluirUsuarioSelecionado();
+    } else if ((evt.key === 'ContextMenu' || (evt.shiftKey && evt.key === 'F10')) && atual !== -1) {
+      evt.preventDefault();
+      var caixa = linhas[atual].getBoundingClientRect();
+      abrirMenuContextoAd(caixa.left + 40, caixa.bottom);
+    }
+  });
+
+  ['ad-busca-usuarios', 'ad-filtro-status', 'ad-filtro-perfil'].forEach(function (id) {
+    document.getElementById(id).addEventListener(id === 'ad-busca-usuarios' ? 'input' : 'change', renderizarTabelaUsuarios);
+  });
+  document.getElementById('btn-ad-novo-usuario').addEventListener('click', function () {
+    limparFormularioRecrutador();
+    abrirPropriedadesUsuario();
+  });
+  btnAlternarAtivo.addEventListener('click', alternarAtivoUsuario);
+  btnExcluirUsuario.addEventListener('click', excluirUsuarioSelecionado);
   btnCancelarEdicaoRecrutador.addEventListener('click', limparFormularioRecrutador);
 
   recrutadorForm.addEventListener('submit', function (evt) {
@@ -8601,9 +8995,10 @@ Vale Transporte para Boituva</textarea>
         if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao salvar usuário'); });
         return res.json();
       })
-      .then(function () {
-        limparFormularioRecrutador();
-        carregarRecrutadores();
+      .then(function (salvo) {
+        mostrarVagaToast(id ? 'Alterações salvas.' : 'Usuário criado.');
+        recrutadorSelecionadoId = salvo.id;
+        return carregarRecrutadores();
       })
       .catch(function (err) {
         recrutadorError.textContent = err.message;
@@ -8612,51 +9007,18 @@ Vale Transporte para Boituva</textarea>
   });
 
   function carregarRecrutadores() {
-    apiFetch('/recrutadores')
-      .then(function (res) { return res.json(); })
+    return apiFetch('/recrutadores')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar os usuários.'); return res.json(); })
       .then(function (recrutadores) {
-        if (!recrutadores.length) {
-          recrutadoresList.innerHTML = '<div class="empty-state">Nenhum usuário cadastrado.</div>';
-          return;
-        }
-        recrutadoresList.innerHTML = recrutadores.map(function (r) {
-          var perfil = perfisAcessoCache.find(function (p) { return p.codigo === r.perfil; });
-          var nomePerfil = perfil ? perfil.nome : r.perfil;
-          return '' +
-            '<div class="vaga-row">' +
-            '  <div class="vaga-row__body">' +
-            '    <div class="vaga-row__meta">' +
-            '      <span class="badge">' + (r.login ? 'AD: ' + escapeHtml(r.login) : 'Login local') + '</span>' +
-            '      <span class="badge ' + (r.perfil === 'admin' ? 'badge--admin' : '') + '">' + escapeHtml(nomePerfil) + '</span>' +
-            '      <span class="badge badge--status-' + (r.ativo ? 'aberta' : 'fechada') + '">' + (r.ativo ? 'Ativo' : 'Inativo') + '</span>' +
-            '    </div>' +
-            '    <h3>' + escapeHtml(r.nome) + '</h3>' +
-            '    <p>' + escapeHtml(r.email) + '</p>' +
-            '  </div>' +
-            '  <div class="vaga-row__actions">' +
-            '    <button type="button" class="btn btn--ghost btn--small" data-editar-recrutador="' + r.id + '">Editar</button>' +
-            '    <button type="button" class="btn btn--danger" data-excluir-recrutador="' + r.id + '">Excluir</button>' +
-            '  </div>' +
-            '</div>';
-        }).join('');
-
-        recrutadoresList.querySelectorAll('[data-editar-recrutador]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var r = recrutadores.find(function (x) { return String(x.id) === btn.getAttribute('data-editar-recrutador'); });
-            if (r) preencherRecrutadorParaEdicao(r);
-          });
-        });
-        recrutadoresList.querySelectorAll('[data-excluir-recrutador]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var id = btn.getAttribute('data-excluir-recrutador');
-            pedirConfirmacaoExclusao('Excluir este usuário? Essa ação não pode ser desfeita.', function () {
-              apiFetch('/recrutadores/' + id, { method: 'DELETE' }).then(function (res) {
-                if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir usuário'); });
-                carregarRecrutadores();
-              }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
-            });
-          });
-        });
+        recrutadoresCache = recrutadores;
+        var selecionado = usuarioSelecionado();
+        if (selecionado) preencherRecrutadorParaEdicao(selecionado);
+        else if (recrutadorSelecionadoId !== null) limparFormularioRecrutador();
+        renderizarTabelaUsuarios();
+        renderizarTabelaPerfis();
+      })
+      .catch(function (err) {
+        recrutadoresList.innerHTML = '<div class="ad-vazio">' + escapeHtml(err.message) + '</div>';
       });
   }
 
