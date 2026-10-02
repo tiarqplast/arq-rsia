@@ -23,6 +23,26 @@ def _serializar_perfil(perfil: PerfilAcesso) -> dict:
     return {"id": perfil.id, "codigo": perfil.codigo, "nome": perfil.nome, "permissoes": json.loads(perfil.permissoes), "criado_em": perfil.criado_em}
 
 
+_ROTULOS_TELAS = {
+    "dashboard": "Dashboard", "headcount": "Headcount", "vagas": "Cadastro de vagas e vagas cadastradas",
+    "perfis_vaga": "Cadastro de perfis de vaga", "pipeline": "Pipeline de contratações",
+    "banco_talentos": "Banco de talentos", "agenda_entrevistas": "Agenda de entrevistas",
+}
+
+
+def _resumo_permissoes(permissoes: dict) -> str:
+    com_acesso = [f"{_ROTULOS_TELAS.get(t, t)}: {n}" for t, n in sorted(permissoes.items()) if n != "nenhum"]
+    return "; ".join(com_acesso) or "nenhuma tela"
+
+
+def _mudancas_permissoes(antes: dict, depois: dict) -> list[str]:
+    return [
+        f"{_ROTULOS_TELAS.get(t, t)}: {antes.get(t, 'nenhum')} → {depois.get(t, 'nenhum')}"
+        for t in sorted(set(antes) | set(depois))
+        if antes.get(t, "nenhum") != depois.get(t, "nenhum")
+    ]
+
+
 def _validar_perfil(db: Session, codigo: str):
     if not db.query(PerfilAcesso).filter(PerfilAcesso.codigo == codigo).first():
         raise HTTPException(status_code=400, detail="Perfil inválido ou inexistente")
@@ -192,7 +212,7 @@ def listar_perfis_acesso(db: Session = Depends(get_db), _admin: Recrutador = Dep
 
 
 @perfis_router.post("", response_model=PerfilAcessoOut, status_code=201)
-def criar_perfil_acesso(payload: PerfilAcessoCreate, db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+def criar_perfil_acesso(payload: PerfilAcessoCreate, db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
     nome = payload.nome.strip()
     codigo = _codigo_perfil(nome)
     if not codigo:
@@ -202,28 +222,45 @@ def criar_perfil_acesso(payload: PerfilAcessoCreate, db: Session = Depends(get_d
     permissoes = _aplicar_permissoes_minimas(codigo, _validar_permissoes(payload.permissoes))
     perfil = PerfilAcesso(codigo=codigo, nome=nome, permissoes=json.dumps(permissoes))
     db.add(perfil)
+    db.flush()
+    registrar_auditoria(
+        db, "criou perfil de acesso", "perfil_acesso", perfil.id,
+        f'Criou o perfil de acesso "{nome}" (código: {codigo}). Permissões: {_resumo_permissoes(permissoes)}.',
+        admin.nome,
+    )
     db.commit()
     db.refresh(perfil)
     return _serializar_perfil(perfil)
 
 
 @perfis_router.put("/{perfil_id}", response_model=PerfilAcessoOut)
-def atualizar_perfil_acesso(perfil_id: int, payload: PerfilAcessoUpdate, db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+def atualizar_perfil_acesso(perfil_id: int, payload: PerfilAcessoUpdate, db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
     perfil = db.get(PerfilAcesso, perfil_id)
     if not perfil:
         raise HTTPException(status_code=404, detail="Perfil não encontrado")
     if perfil.codigo == "admin":
         raise HTTPException(status_code=400, detail="O perfil Admin é fixo e não pode ser alterado")
+    mudancas = []
     if payload.nome is not None:
         nome = payload.nome.strip()
         if not nome:
             raise HTTPException(status_code=400, detail="Informe um nome de perfil válido")
         if db.query(PerfilAcesso).filter(PerfilAcesso.nome == nome, PerfilAcesso.id != perfil_id).first():
             raise HTTPException(status_code=409, detail="Já existe um perfil com esse nome")
+        if nome != perfil.nome:
+            mudancas.append(f'nome: "{perfil.nome}" → "{nome}"')
         perfil.nome = nome
     if payload.permissoes is not None:
         permissoes = _aplicar_permissoes_minimas(perfil.codigo, _validar_permissoes(payload.permissoes))
+        mudancas.extend(_mudancas_permissoes(json.loads(perfil.permissoes), permissoes))
         perfil.permissoes = json.dumps(permissoes)
+    # O painel reenvia nome e permissões juntos; salvar sem alterar nada não vira evento.
+    if mudancas:
+        registrar_auditoria(
+            db, "editou perfil de acesso", "perfil_acesso", perfil.id,
+            f'Editou o perfil de acesso "{perfil.nome}": {"; ".join(mudancas)}.',
+            admin.nome,
+        )
     db.commit()
     db.refresh(perfil)
     return _serializar_perfil(perfil)
