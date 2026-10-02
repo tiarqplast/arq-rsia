@@ -136,3 +136,24 @@ def test_lista_de_usuarios_mostra_o_ultimo_login(client, db_session, criar_recru
 
     assert usuarios[usuario.id]["ultimo_acesso"] == login.criado_em.isoformat()
     assert usuarios[admin.id]["ultimo_acesso"] is None
+
+
+def test_exclusao_de_usuario_fica_registrada_na_auditoria(client, db_session, criar_recrutador, token_recrutador):
+    admin = criar_recrutador(email="admin@teste.com", nome="Admin Teste")
+    usuario = criar_recrutador(email="sai@teste.com", nome="Usuário Que Sai", perfil="recrutador")
+    usuario_id = usuario.id
+
+    assert client.delete(f"/api/recrutadores/{usuario_id}", headers=token_recrutador(admin)).status_code == 204
+
+    evento = db_session.query(AuditoriaEvento).filter_by(acao="excluiu usuário").one()
+    assert evento.entidade == "usuario"
+    assert evento.entidade_id == usuario_id
+    assert evento.responsavel == "Admin Teste"
+    assert "Usuário Que Sai" in evento.descricao and "sai@teste.com" in evento.descricao
+
+
+def test_exclusao_recusada_nao_registra_auditoria(client, db_session, criar_recrutador, token_recrutador):
+    admin = criar_recrutador(email="admin@teste.com")
+
+    assert client.delete(f"/api/recrutadores/{admin.id}", headers=token_recrutador(admin)).status_code == 400
+    assert db_session.query(AuditoriaEvento).filter_by(acao="excluiu usuário").count() == 0

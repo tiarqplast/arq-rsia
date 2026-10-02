@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from ..auditoria import registrar_auditoria
 from ..database import get_db
 from ..models import AuditoriaEvento, PerfilAcesso, Recrutador
 from ..schemas import PerfilAcessoCreate, PerfilAcessoOut, PerfilAcessoUpdate, RecrutadorCreate, RecrutadorOut, RecrutadorUpdate
@@ -147,6 +148,13 @@ def remover_recrutador(
     if recrutador.perfil == "admin" and _admins_ativos_restantes(db, recrutador.id) == 0:
         raise HTTPException(status_code=400, detail="Não é possível excluir o último administrador")
 
+    registrar_auditoria(
+        db, "excluiu usuário", "usuario", recrutador.id,
+        f'Excluiu o usuário #{recrutador.id} "{recrutador.nome}" ({recrutador.email}; '
+        f'login AD: {recrutador.login or "nenhum"}; perfil: {recrutador.perfil}; '
+        f'{"ativo" if recrutador.ativo else "inativo"}).',
+        admin.nome,
+    )
     db.delete(recrutador)
     db.commit()
 
