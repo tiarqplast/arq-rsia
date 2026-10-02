@@ -116,3 +116,27 @@ def test_sem_vagas_nem_perfis_nao_lista_perfis_de_vaga(client, criar_recrutador,
     headers = token_recrutador(criar_recrutador(perfil="sem_vagas"))
 
     assert client.get("/api/perfis-vaga", headers=headers).status_code == 403
+
+
+def test_criacao_e_edicao_de_perfil_de_acesso_ficam_na_auditoria(client, db_session, criar_recrutador, token_recrutador):
+    from app.models import AuditoriaEvento
+
+    admin = token_recrutador(criar_recrutador(nome="Admin Teste"))
+    criado = client.post("/api/recrutadores/perfis-acesso", headers=admin, json={
+        "nome": "Cadastros", "permissoes": {"vagas": "editar", "perfis_vaga": "editar", "pipeline": "visualizar"},
+    }).json()
+
+    criacao = db_session.query(AuditoriaEvento).filter_by(acao="criou perfil de acesso").one()
+    assert (criacao.entidade, criacao.entidade_id, criacao.responsavel) == ("perfil_acesso", criado["id"], "Admin Teste")
+    assert "Cadastro de perfis de vaga: editar" in criacao.descricao
+
+    # Reenviar sem mudanças não gera evento.
+    url = f"/api/recrutadores/perfis-acesso/{criado['id']}"
+    client.put(url, headers=admin, json={"nome": "Cadastros", "permissoes": criado["permissoes"]})
+    assert db_session.query(AuditoriaEvento).filter_by(acao="editou perfil de acesso").count() == 0
+
+    client.put(url, headers=admin, json={"nome": "Cadastro RH", "permissoes": {**criado["permissoes"], "perfis_vaga": "visualizar"}})
+    edicao = db_session.query(AuditoriaEvento).filter_by(acao="editou perfil de acesso").one()
+    assert edicao.entidade_id == criado["id"] and edicao.responsavel == "Admin Teste"
+    assert 'nome: "Cadastros" → "Cadastro RH"' in edicao.descricao
+    assert "Cadastro de perfis de vaga: editar → visualizar" in edicao.descricao
