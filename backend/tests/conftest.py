@@ -293,3 +293,13 @@ def data_futura_iso():
         return (datetime.utcnow() - timedelta(hours=3) + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%S")
 
     return _gerar
+
+
+@pytest.fixture(autouse=True)
+def _isolar_verificacoes_de_alertas(monkeypatch, tmp_path):
+    """O sino confere o backup atrasado na pasta real de backups e só a cada
+    2 minutos; nos testes, a pasta é vazia e a verificação começa do zero."""
+    from app import alertas, backup
+
+    monkeypatch.setattr(backup, "DESTINO", tmp_path / "backups-isolados")
+    monkeypatch.setitem(alertas._ultima_verificacao, "em", 0.0)

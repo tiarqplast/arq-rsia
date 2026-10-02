@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import outlook_agenda
 from ..config import CURRICULOS_DIR
+from ..alertas import TIPO_ADERENCIA_FALHA, criar_alerta, resolver_automaticamente
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado, serializar_configuracao
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
@@ -726,12 +727,31 @@ def processar_proxima_analise_iaap() -> bool:
             _validar_transicao_status(cand.status, "analisados_iaap", permitir_iaap_automatico=True); mudou = cand.status != "analisados_iaap"; cand.status = "analisados_iaap"
             if mudou: sessao.add(CandidaturaHistorico(candidatura_id=cand.id, status=cand.status, alterado_por=job.solicitado_por))
         except HTTPException: pass
+        resolver_automaticamente(sessao, TIPO_ADERENCIA_FALHA, f"candidatura:{cand.id}", "análise concluída")
         job.status = "concluida"; job.concluido_em = datetime.utcnow(); sessao.commit(); return True
     except Exception as erro:
         if 'job' in locals() and job:
-            job.status = "falha"; job.erro = str(getattr(erro, 'detail', erro)); job.concluido_em = datetime.utcnow(); sessao.commit()
+            sessao.rollback()
+            job.status = "falha"; job.erro = str(getattr(erro, 'detail', erro)); job.concluido_em = datetime.utcnow()
+            _alertar_falha_aderencia(sessao, job)
+            sessao.commit()
         return True
     finally: sessao.close()
+
+
+def _alertar_falha_aderencia(sessao: Session, job: AnaliseIAAPJob) -> None:
+    candidatura = sessao.get(Candidatura, job.candidatura_id)
+    candidato = sessao.get(Candidato, candidatura.candidato_id) if candidatura else None
+    vaga = sessao.get(Vaga, candidatura.vaga_id) if candidatura else None
+    if not candidato or not vaga:
+        return
+    criar_alerta(
+        sessao, TIPO_ADERENCIA_FALHA, f"Análise de aderência com falha: {candidato.nome}",
+        f"A IAAP não concluiu a análise pedida por {job.solicitado_por or 'um recrutador'}. No Pipeline da vaga, "
+        "clique com o botão direito no card do candidato e use \"Reanalisar aderência (IAAP)\".",
+        candidato_id=candidato.id, chave=f"candidatura:{candidatura.id}",
+        dados={"motivo": job.erro, "vaga": f"{vaga.codigo} · {vaga.titulo}" if vaga.codigo else vaga.titulo},
+    )
 
 
 def recuperar_analises_iaap_interrompidas() -> int:

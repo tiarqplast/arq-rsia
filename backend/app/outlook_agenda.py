@@ -23,6 +23,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from . import config, graph
+from .alertas import TIPO_OUTLOOK_FALHA, criar_alerta, resolver_automaticamente
 from .auditoria import registrar_auditoria
 from .database import SessionLocal
 from .models import Candidato, Candidatura, ConfiguracaoSistema, Entrevista, Recrutador, Vaga
@@ -325,6 +326,7 @@ def sincronizar_entrevista(entrevista_id: int, responsavel: str | None = None) -
                 entrevista.outlook_status = "sincronizado"
             entrevista.outlook_erro = None
             entrevista.outlook_sincronizado_em = datetime.utcnow()
+            resolver_automaticamente(sessao, TIPO_OUTLOOK_FALHA, f"entrevista:{entrevista.id}", "sincronizado com o Outlook")
             if acao:
                 registrar_auditoria(
                     sessao, acao, "entrevista", entrevista.id,
@@ -334,6 +336,15 @@ def sincronizar_entrevista(entrevista_id: int, responsavel: str | None = None) -
         except OutlookAgendaError as erro:
             entrevista.outlook_status = "erro"
             entrevista.outlook_erro = str(erro)
+            cancelando = not _evento_deve_existir(entrevista, candidatura)
+            criar_alerta(
+                sessao, TIPO_OUTLOOK_FALHA, f"Entrevista fora do Outlook: {candidato.nome}",
+                f"O {'cancelamento' if cancelando else 'convite'} da entrevista de "
+                f"{entrevista.data_hora.strftime('%d/%m/%Y às %H:%M')} não chegou à agenda de {organizador}. "
+                "Na Agenda de Entrevistas, abra a entrevista e use \"Tentar novamente no Outlook\".",
+                candidato_id=candidato.id, chave=f"entrevista:{entrevista.id}",
+                dados={"motivo": str(erro), "vaga": f"{vaga.codigo} · {vaga.titulo}" if vaga.codigo else vaga.titulo},
+            )
             registrar_auditoria(
                 sessao, "falha ao sincronizar com o Outlook", "entrevista", entrevista.id, str(erro), responsavel,
             )
