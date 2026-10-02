@@ -1,8 +1,8 @@
 [Unit]
-Description=Agenda o backup diário do Arq RSIA
+Description=Verifica a cada 5 minutos se chegou um horário do backup; dias, horários e retenção vêm de Configurações › Backup (Arq RSIA)
 
 [Timer]
-OnCalendar=*-*-* 02:15:00
+OnCalendar=*:0/5
 Persistent=true
 
 [Install]

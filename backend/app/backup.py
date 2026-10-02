@@ -29,15 +29,16 @@ def caminho_livre(pasta: Path) -> Path:
     return pasta / f"arq-rsia-{momento:%Y%m%d-%H%M%S}.dump"
 
 
-def criar_backup() -> Path:
-    """Gera um novo dump, valida e aplica a retenção."""
+def criar_backup(retencao_dias: int | None = None) -> Path:
+    """Gera um novo dump, valida e aplica a retenção (a do agendamento salvo
+    em Configurações, quando informada; senão BACKUP_RETENCAO_DIAS)."""
     if not DATABASE_URL.startswith("postgresql"):
         raise RuntimeError("Backup exige PostgreSQL; nenhuma cópia gerada.")
     DESTINO.mkdir(mode=0o700, parents=True, exist_ok=True)
     arquivo = caminho_livre(DESTINO)
     subprocess.run(["pg_dump", "--format=custom", "--no-owner", "--file", str(arquivo), url_libpq(DATABASE_URL)], check=True)
     subprocess.run(["pg_restore", "--list", str(arquivo)], stdout=subprocess.DEVNULL, check=True)
-    limite = datetime.utcnow() - timedelta(days=RETENCAO_DIAS)
+    limite = datetime.utcnow() - timedelta(days=retencao_dias or RETENCAO_DIAS)
     for antigo in DESTINO.glob("arq-rsia-*.dump"):
         if antigo != arquivo and datetime.utcfromtimestamp(antigo.stat().st_mtime) < limite:
             antigo.unlink()
