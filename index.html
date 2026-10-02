@@ -354,21 +354,6 @@
   .config-backup__nome code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .config-backup__selo{flex:0 0 auto;font-size:.66rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:#dcfce7;color:#166534;}
   .config-backup__acoes{display:flex;gap:.4rem;justify-content:flex-end;}
-  .email-cv__campos{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) 9rem;gap:.8rem;align-items:end;}
-  .email-cv__campos .field{margin:0;}
-  .email-cv__campos .field input,.email-cv__campos .field select{height:2.6rem;box-sizing:border-box;}
-  .email-cv__habilitar{display:flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:600;color:var(--ink-800);padding-bottom:.55rem;white-space:nowrap;}
-  .email-cv__aviso{font-size:.76rem;color:var(--ink-500);margin:.8rem 0 0;line-height:1.45;}
-  .email-cv__teste{margin-top:.8rem;font-size:.82rem;}
-  .email-cv__historico .config-backups__cabecalho,.email-cv__linha{grid-template-columns:8rem minmax(0,1.6fr) minmax(0,1fr) 7.5rem minmax(0,1.4fr);}
-  .email-cv__linha{display:grid;gap:1rem;align-items:center;padding:.6rem 1.3rem;border-bottom:1px solid var(--line-soft);font-size:.8rem;color:var(--ink-700);}
-  .email-cv__linha small{display:block;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .email-cv__linha > span{min-width:0;overflow:hidden;text-overflow:ellipsis;}
-  .email-cv__status{display:inline-block;padding:.1rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;}
-  .email-cv__status--importado,.email-cv__status--atualizado{background:#dcfce7;color:#166534;}
-  .email-cv__status--pendente{background:#e0ecf8;color:var(--brand-800);}
-  .email-cv__status--erro{background:#fee2e2;color:#991b1b;}
-  .email-cv__status--ignorado{background:var(--line-soft);color:var(--ink-700);}
 
   @media(max-width:1100px){
     .config-grid{grid-template-columns:1fr;}
@@ -386,8 +371,6 @@
     .config-backup{grid-template-columns:auto 1fr;gap:.3rem .8rem;}
     .config-backup__nome{grid-column:1/-1;}
     .config-backup__acoes{grid-column:1/-1;justify-content:flex-start;}
-    .email-cv__campos{grid-template-columns:1fr;}
-    .email-cv__linha{grid-template-columns:1fr;gap:.2rem;}
   }
 
   /* Dashboard compacto para notebooks: mantém métricas, filtros e os quatro
@@ -927,6 +910,17 @@
   .ad-props .form-error{font-size:.74rem;padding:.4rem .55rem;margin-bottom:.55rem;}
   .ad-props__info{font-size:.7rem;color:var(--ink-500);margin:0;}
   .ad-props__descricao{font-size:.76rem;line-height:1.45;color:var(--ink-700);margin:0;}
+  .ad-detalhes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3rem .7rem;margin:0;font-size:.76rem;}
+  .ad-detalhes dt{color:var(--ink-500);}
+  .ad-detalhes dd{margin:0;color:var(--ink-900);overflow-wrap:anywhere;}
+  .ad-detalhes dd a{color:var(--brand-700);}
+  .ad-detalhes__motivo{grid-column:1 / -1;margin-top:.3rem;padding:.45rem .55rem;border-radius:6px;background:#fef2f2;color:#991b1b;line-height:1.4;}
+  .ad-situacao td:first-child{color:var(--ink-500);width:34%;}
+  .ad-situacao td{white-space:normal;}
+  .ad-situacao__aviso{margin:.8rem .7rem;font-size:.72rem;line-height:1.45;color:var(--ink-500);}
+  .ad-props__ok{font-size:.74rem;padding:.4rem .55rem;margin-bottom:.55rem;}
+  .ad-tag--erro{background:#fee2e2;color:#991b1b;}
+  .ad-tag--pendente{background:#e0ecf8;color:var(--brand-800);}
   .ad-perfis{margin:0;padding:.45rem .6rem .5rem;border:1px solid var(--line-soft);border-radius:6px;}
   .ad-perfis legend{padding:0 .3rem;font-size:.66rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-500);}
   .ad-perfis .check-row{font-size:.76rem;margin:.15rem 0;}
@@ -1344,6 +1338,10 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
             <span class="app-nav__label">Configurações</span>
           </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="email" id="nav-item-config-email" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-mail"/></svg>
+            <span class="app-nav__label">Currículos por e-mail</span>
+          </button>
           <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="alertas" id="nav-item-config-alertas" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg>
             <span class="app-nav__label">Alertas</span>
@@ -1442,7 +1440,7 @@
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Convites do Outlook</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
-            <button type="button" class="config-resumo__item" id="config-resumo-email-cv" data-config-ir="config-card-email-cv">
+            <button type="button" class="config-resumo__item" id="config-resumo-email-cv" data-config-subtela="email">
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Currículos por e-mail</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
@@ -1504,47 +1502,6 @@
               </form>
             </section>
 
-            <section class="card config-card config-card--largo" id="config-card-email-cv">
-              <header class="config-card__head">
-                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
-                <div class="config-card__titulo">
-                  <h2>Currículos por e-mail</h2>
-                  <p>Lê uma pasta da caixa de seleção e importa cada currículo anexado (PDF ou DOCX) para o Banco de Talentos, com o mesmo fluxo da importação manual. Os candidatos entram marcados para revisão; as mensagens vão para as subpastas "Processados" ou "Com erro".</p>
-                </div>
-                <div class="config-card__acoes">
-                  <button type="button" class="btn btn--ghost btn--small" id="btn-testar-email-cv">Testar conexão</button>
-                  <button type="button" class="btn btn--ghost btn--small" id="btn-processar-email-cv">Processar agora</button>
-                </div>
-              </header>
-              <form class="config-card__corpo" id="config-email-cv-form">
-                <div class="email-cv__campos">
-                  <label class="email-cv__habilitar"><input type="checkbox" id="email-cv-habilitado"> Habilitada</label>
-                  <div class="field">
-                    <label for="email-cv-caixa">Caixa de e-mail</label>
-                    <input type="email" id="email-cv-caixa" maxlength="200" placeholder="selecao@arqplast.com.br">
-                  </div>
-                  <div class="field">
-                    <label for="email-cv-pasta">Pasta</label>
-                    <input id="email-cv-pasta" maxlength="200" placeholder="Currículos ou Caixa de Entrada/Currículos">
-                  </div>
-                  <div class="field">
-                    <label for="email-cv-intervalo">Ler a cada</label>
-                    <select id="email-cv-intervalo"></select>
-                  </div>
-                </div>
-                <p class="email-cv__aviso">Ao habilitar, esta caixa passa a ser tratada como canal autorizado de recebimento de currículos para fins de recrutamento, como a confirmação feita na importação manual.</p>
-                <div id="email-cv-teste" class="email-cv__teste form-ok" hidden></div>
-                <div id="email-cv-erro" class="form-error email-cv__teste" hidden></div>
-                <div class="config-card__rodape">
-                  <span class="config-card__nota" id="email-cv-nota"></span>
-                  <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-email-cv">Salvar</button>
-                </div>
-              </form>
-              <div class="email-cv__historico">
-                <div class="config-backups__cabecalho" aria-hidden="true"><span>Processado em</span><span>Mensagem</span><span>Anexo</span><span>Situação</span><span>Candidato / motivo</span></div>
-                <div id="email-cv-historico" class="config-backups"></div>
-              </div>
-            </section>
 
             <section class="card config-card config-card--largo" id="config-card-backup">
               <header class="config-card__head">
@@ -1564,6 +1521,75 @@
               <div id="backups-erro" class="form-error config-card__erro" hidden></div>
               <div class="config-backups__cabecalho" aria-hidden="true"><span>Arquivo</span><span>Criado em</span><span>Tamanho</span><span></span></div>
               <div id="backups-lista" class="config-backups"></div>
+            </section>
+          </div>
+        </div>
+        <div id="subview-config-email" class="ad-console" hidden>
+          <div class="page-head">
+            <h1>Currículos por e-mail<span class="dot"></span></h1>
+            <p>Lê uma pasta da caixa de seleção e importa cada currículo anexado (PDF ou DOCX) para o Banco de Talentos, com o mesmo fluxo da importação manual.</p>
+          </div>
+          <div class="ad-shell">
+            <nav class="ad-tree" aria-label="Seções">
+              <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-mail"/></svg><span id="email-cv-raiz">Caixa de seleção</span></span>
+              <button type="button" class="ad-tree__item is-ativo" data-email-secao="historico"><svg width="13" height="13" aria-hidden="true"><use href="#i-list"/></svg>Histórico<span class="ad-tree__conta" id="email-cv-conta"></span></button>
+              <button type="button" class="ad-tree__item" data-email-secao="configuracao"><svg width="13" height="13" aria-hidden="true"><use href="#i-sliders"/></svg>Configuração</button>
+            </nav>
+
+            <section class="ad-pane" data-email-pane="historico">
+              <div class="ad-toolbar" role="toolbar" aria-label="Ações do histórico">
+                <button type="button" class="ad-tool" data-email-cv-processar><svg width="13" height="13" aria-hidden="true"><use href="#i-refresh"/></svg>Processar agora</button>
+                <button type="button" class="ad-tool" id="btn-email-cv-abrir" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-users"/></svg>Abrir cadastro</button>
+                <span class="ad-toolbar__sep" aria-hidden="true"></span>
+                <input type="search" class="ad-input ad-toolbar__busca" id="email-cv-busca" placeholder="Localizar remetente, assunto, anexo ou candidato" aria-label="Localizar no histórico">
+                <select class="ad-input" id="email-cv-filtro" aria-label="Filtrar por situação">
+                  <option value="">Todas as situações</option>
+                  <option value="importado">Importado</option>
+                  <option value="atualizado">Currículo atualizado</option>
+                  <option value="pendente">Nova tentativa</option>
+                  <option value="erro">Com erro</option>
+                  <option value="ignorado">Ignorado</option>
+                </select>
+              </div>
+              <div class="ad-body">
+                <div class="ad-table-wrap" id="email-cv-historico" tabindex="0" aria-label="Histórico de e-mails processados"></div>
+                <aside class="ad-props" aria-labelledby="email-cv-detalhe-titulo">
+                  <div class="ad-props__head"><h2 id="email-cv-detalhe-titulo">Detalhes</h2></div>
+                  <p class="ad-props__info" id="email-cv-detalhe-vazio">Selecione um e-mail na lista para ver os detalhes.</p>
+                  <dl class="ad-detalhes" id="email-cv-detalhe" hidden></dl>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="email-cv-status-historico" aria-live="polite"></div>
+            </section>
+
+            <section class="ad-pane" data-email-pane="configuracao" hidden>
+              <div class="ad-toolbar" role="toolbar" aria-label="Ações da configuração">
+                <button type="button" class="ad-tool" id="btn-testar-email-cv"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Testar conexão</button>
+                <button type="button" class="ad-tool" data-email-cv-processar><svg width="13" height="13" aria-hidden="true"><use href="#i-refresh"/></svg>Processar agora</button>
+              </div>
+              <div class="ad-body">
+                <div class="ad-table-wrap ad-situacao">
+                  <table class="ad-table"><thead><tr><th>Situação da leitura</th><th></th></tr></thead><tbody id="email-cv-situacao"></tbody></table>
+                  <p class="ad-situacao__aviso">Ao habilitar, esta caixa passa a ser tratada como canal autorizado de recebimento de currículos para fins de recrutamento, como a confirmação feita na importação manual. Os candidatos entram marcados para revisão; as mensagens vão para as subpastas "Processados" ou "Com erro".</p>
+                </div>
+                <aside class="ad-props" aria-labelledby="email-cv-form-titulo">
+                  <div class="ad-props__head"><h2 id="email-cv-form-titulo">Propriedades da caixa</h2></div>
+                  <div id="email-cv-erro" class="form-error" hidden></div>
+                  <div id="email-cv-teste" class="form-ok ad-props__ok" hidden></div>
+                  <form id="config-email-cv-form" class="ad-form">
+                    <label class="check-row ad-form__full"><input type="checkbox" id="email-cv-habilitado"> Leitura habilitada</label>
+                    <div class="field ad-form__full"><label for="email-cv-caixa">Caixa de e-mail</label><input type="email" id="email-cv-caixa" maxlength="200" placeholder="selecao@arqplast.com.br"></div>
+                    <div class="field ad-form__full"><label for="email-cv-pasta">Pasta</label><input id="email-cv-pasta" maxlength="200" placeholder="Currículos ou Caixa de Entrada/Currículos"></div>
+                    <div class="field ad-form__full"><label for="email-cv-intervalo">Ler a cada</label><select id="email-cv-intervalo"></select></div>
+                    <p class="ad-props__info ad-form__full" id="email-cv-nota"></p>
+                    <div class="ad-form__acoes ad-form__full">
+                      <button type="button" class="ad-tool" id="btn-cancelar-email-cv">Cancelar</button>
+                      <button type="submit" class="ad-tool ad-tool--primario" id="btn-salvar-email-cv">Salvar</button>
+                    </div>
+                  </form>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="email-cv-status-config" aria-live="polite"></div>
             </section>
           </div>
         </div>
@@ -3122,7 +3148,7 @@ Vale Transporte para Boituva</textarea>
       aderencia_falha: ['pipeline', null, 'Abrir pipeline', podeVerTela('pipeline')],
       backup_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin'],
       sharepoint_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin'],
-      caixa_email_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin']
+      caixa_email_falha: ['configuracoes', 'email', 'Abrir currículos por e-mail', perfilAtual === 'admin']
     };
     alertasLista.innerHTML = alertas.map(function (a) {
       var dados = Object.keys(rotulos).filter(function (k) { return a.dados && a.dados[k]; }).map(function (k) {
@@ -3314,8 +3340,10 @@ Vale Transporte para Boituva</textarea>
     if (nome === 'configuracoes') {
       document.getElementById('subview-config-geral').hidden = subview !== 'geral';
       document.getElementById('subview-config-alertas').hidden = subview !== 'alertas';
+      document.getElementById('subview-config-email').hidden = subview !== 'email';
       if (subview === 'alertas') carregarConfigAlertas();
-      else { carregarBackups(); carregarEmailCurriculos(); carregarStatusSharepoint(); }
+      else if (subview === 'email') carregarEmailCurriculos(true);
+      else { carregarBackups(); carregarEmailCurriculos(false); carregarStatusSharepoint(); }
     }
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
@@ -3619,8 +3647,15 @@ Vale Transporte para Boituva</textarea>
   });
 
   // ---- Currículos por e-mail (Configurações) ----
+  // ---- Configurações › Currículos por e-mail (somente admin) ----
+  // Console igual ao de Alertas: Histórico (lista + detalhes) e
+  // Configuração (situação da leitura + propriedades da caixa).
   var emailCvConfig = null;
+  var emailCvHistorico = [];
+  var emailCvSelecionado = null;
   var EMAIL_CV_STATUS = { importado: 'Importado', atualizado: 'Currículo atualizado', pendente: 'Nova tentativa', erro: 'Com erro', ignorado: 'Ignorado' };
+  var EMAIL_CV_TAG = { importado: 'ativo', atualizado: 'ativo', pendente: 'pendente', erro: 'erro', ignorado: 'inativo' };
+  var emailCvLista = document.getElementById('email-cv-historico');
 
   function mostrarErroEmailCv(mensagem) {
     var el = document.getElementById('email-cv-erro');
@@ -3634,6 +3669,29 @@ Vale Transporte para Boituva</textarea>
     return res.json();
   }
 
+  function resumoRodadaEmailCv(r) {
+    if (!r) return '—';
+    if (r.erro) return 'Falhou: ' + r.erro;
+    return r.mensagens + (r.mensagens === 1 ? ' mensagem' : ' mensagens') +
+      (r.processados ? ', ' + r.processados + ' processada(s)' : '') +
+      (r.com_erro ? ', ' + r.com_erro + ' com erro' : '') +
+      (r.pendentes ? ', ' + r.pendentes + ' para nova tentativa' : '');
+  }
+
+  function mostrarSecaoEmailCv(secao) {
+    document.querySelectorAll('[data-email-secao]').forEach(function (item) {
+      var ativo = item.getAttribute('data-email-secao') === secao;
+      item.classList.toggle('is-ativo', ativo);
+      if (ativo) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('[data-email-pane]').forEach(function (pane) {
+      pane.hidden = pane.getAttribute('data-email-pane') !== secao;
+    });
+  }
+  document.querySelectorAll('[data-email-secao]').forEach(function (item) {
+    item.addEventListener('click', function () { mostrarSecaoEmailCv(item.getAttribute('data-email-secao')); });
+  });
+
   function preencherEmailCv(cfg) {
     emailCvConfig = cfg;
     document.getElementById('email-cv-habilitado').checked = cfg.habilitado;
@@ -3644,52 +3702,104 @@ Vale Transporte para Boituva</textarea>
       return '<option value="' + min + '">' + (min < 60 ? min + ' minutos' : '1 hora') + '</option>';
     }).join('');
     select.value = String(cfg.intervalo_min);
-    var nota = !cfg.credenciais_configuradas ? 'Credenciais do Microsoft Graph não configuradas no servidor.'
-      : cfg.ultima_execucao ? 'Última leitura: ' + formatarDataHoraISO(cfg.ultima_execucao) + resumoRodadaEmailCv(cfg.ultimo_resultado)
-      : 'Ainda não houve leitura da caixa.';
-    document.getElementById('email-cv-nota').textContent = nota;
-    document.getElementById('btn-processar-email-cv').disabled = !cfg.habilitado;
+    document.getElementById('email-cv-nota').textContent = cfg.credenciais_configuradas
+      ? 'O sistema cria sozinho as subpastas "Processados" e "Com erro" dentro da pasta.'
+      : 'Credenciais do Microsoft Graph não configuradas no servidor.';
+    document.getElementById('email-cv-raiz').textContent = cfg.caixa || 'Caixa de seleção';
+    var r = cfg.ultimo_resultado;
+    var linhas = [
+      ['Situação', '<span class="ad-tag ad-tag--' + (!cfg.habilitado ? 'inativo">Desligada' : r && r.erro ? 'erro">Com falha' : 'ativo">Ativa') + '</span>'],
+      ['Caixa', escapeHtml(cfg.caixa || '—')],
+      ['Pasta', escapeHtml(cfg.pasta || '—')],
+      ['Intervalo', cfg.intervalo_min < 60 ? cfg.intervalo_min + ' minutos' : '1 hora'],
+      ['Última leitura', cfg.ultima_execucao ? formatarDataHoraISO(cfg.ultima_execucao) : 'Ainda não houve leitura'],
+      ['Resultado', escapeHtml(resumoRodadaEmailCv(r))],
+      ['Credenciais do Graph', cfg.credenciais_configuradas ? 'Configuradas' : '<span class="ad-tag ad-tag--erro">Não configuradas</span>']
+    ];
+    document.getElementById('email-cv-situacao').innerHTML = linhas.map(function (l) {
+      return '<tr><td>' + l[0] + '</td><td>' + l[1] + '</td></tr>';
+    }).join('');
+    document.getElementById('email-cv-status-config').innerHTML = '<span>' + (cfg.habilitado ? 'Leitura habilitada' : 'Leitura desligada') +
+      (cfg.ultima_execucao ? ' · última em ' + formatarDataHoraISO(cfg.ultima_execucao) : '') + '</span>';
+    document.querySelectorAll('[data-email-cv-processar]').forEach(function (b) { b.disabled = !cfg.habilitado; });
     atualizarResumoConfiguracoes();
   }
 
-  function resumoRodadaEmailCv(r) {
-    if (!r) return '';
-    if (r.erro) return ' — falhou: ' + r.erro;
-    return ' — ' + r.mensagens + (r.mensagens === 1 ? ' mensagem' : ' mensagens') +
-      (r.processados ? ', ' + r.processados + ' processada(s)' : '') +
-      (r.com_erro ? ', ' + r.com_erro + ' com erro' : '') +
-      (r.pendentes ? ', ' + r.pendentes + ' para nova tentativa' : '');
+  function emailCvItemSelecionado() {
+    return emailCvHistorico.find(function (i) { return i.id === emailCvSelecionado; }) || null;
   }
 
-  function renderizarHistoricoEmailCv(itens) {
-    var lista = document.getElementById('email-cv-historico');
-    if (!itens.length) {
-      lista.innerHTML = '<div class="empty-state">Nenhum e-mail processado ainda.</div>';
-      return;
-    }
-    lista.innerHTML = itens.map(function (i) {
-      var candidato = i.candidato_id
-        ? '<a href="#" data-email-cv-candidato="' + i.candidato_id + '">' + escapeHtml(i.candidato_nome || ('ID ' + i.candidato_id)) + '</a>'
-        : '';
-      return '<div class="email-cv__linha">' +
-        '<span>' + formatarDataHoraISO(i.processado_em) + '</span>' +
-        '<span title="' + escapeHtml(i.assunto || '') + '">' + escapeHtml(i.remetente || '—') + '<small>' + escapeHtml(i.assunto || '(sem assunto)') + '</small></span>' +
-        '<span title="' + escapeHtml(i.anexo_nome) + '">' + escapeHtml(i.anexo_nome || '—') + '</span>' +
-        '<span><span class="email-cv__status email-cv__status--' + escapeHtml(i.status) + '">' + escapeHtml(EMAIL_CV_STATUS[i.status] || i.status) + '</span></span>' +
-        '<span title="' + escapeHtml(i.erro || '') + '">' + candidato + (i.erro ? '<small>' + escapeHtml(i.erro) + '</small>' : '') + '</span>' +
-      '</div>';
-    }).join('');
+  function renderizarHistoricoEmailCv() {
+    var busca = document.getElementById('email-cv-busca').value.trim().toLowerCase();
+    var situacao = document.getElementById('email-cv-filtro').value;
+    var itens = emailCvHistorico.filter(function (i) {
+      if (situacao && i.status !== situacao) return false;
+      return !busca || [i.remetente, i.assunto, i.anexo_nome, i.candidato_nome, i.erro].some(function (v) {
+        return String(v || '').toLowerCase().indexOf(busca) !== -1;
+      });
+    });
+    document.getElementById('email-cv-conta').textContent = emailCvHistorico.length || '';
+    emailCvLista.innerHTML = !emailCvHistorico.length ? '<div class="ad-vazio">Nenhum e-mail processado ainda.</div>'
+      : !itens.length ? '<div class="ad-vazio">Nenhum e-mail encontrado com esses filtros.</div>'
+      : '<table class="ad-table"><thead><tr><th>Processado em</th><th>Remetente</th><th class="ad-col-opcional">Anexo</th><th>Situação</th><th class="ad-col-media">Candidato / motivo</th></tr></thead><tbody>' +
+        itens.map(function (i) {
+          return '<tr data-email-cv-id="' + i.id + '"' + (i.id === emailCvSelecionado ? ' class="is-selecionado"' : '') + '>' +
+            '<td>' + formatarDataHoraISO(i.processado_em) + '</td>' +
+            '<td title="' + escapeHtml(i.assunto || '') + '"><span class="ad-table__nome"><span>' + escapeHtml(i.remetente || '—') + '<small class="ad-sub">' + escapeHtml(i.assunto || '(sem assunto)') + '</small></span></span></td>' +
+            '<td class="ad-col-opcional" title="' + escapeHtml(i.anexo_nome || '') + '">' + escapeHtml(i.anexo_nome || '—') + '</td>' +
+            '<td><span class="ad-tag ad-tag--' + (EMAIL_CV_TAG[i.status] || 'inativo') + '">' + escapeHtml(EMAIL_CV_STATUS[i.status] || i.status) + '</span></td>' +
+            '<td class="ad-col-media" title="' + escapeHtml(i.erro || i.candidato_nome || '') + '">' + escapeHtml(i.candidato_nome || i.erro || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    var erros = emailCvHistorico.filter(function (i) { return i.status === 'erro'; }).length;
+    var selecionado = emailCvItemSelecionado();
+    document.getElementById('email-cv-status-historico').innerHTML = '<span>' + plural(emailCvHistorico.length, 'registro', 'registros') +
+      (erros ? ' · ' + plural(erros, 'com erro', 'com erro') : '') + (itens.length !== emailCvHistorico.length ? ' · exibindo ' + itens.length : '') + '</span>' +
+      (selecionado ? '<span>Selecionado: ' + escapeHtml(selecionado.anexo_nome || selecionado.assunto || 'e-mail') + '</span>' : '');
+    document.getElementById('btn-email-cv-abrir').disabled = !(selecionado && selecionado.candidato_id);
   }
 
-  function carregarEmailCurriculos() {
+  function preencherDetalheEmailCv() {
+    var i = emailCvItemSelecionado();
+    var dl = document.getElementById('email-cv-detalhe');
+    document.getElementById('email-cv-detalhe-vazio').hidden = !!i;
+    dl.hidden = !i;
+    document.getElementById('email-cv-detalhe-titulo').textContent = i ? (i.anexo_nome || i.assunto || 'E-mail') : 'Detalhes';
+    if (!i) return;
+    var campos = [
+      ['Situação', '<span class="ad-tag ad-tag--' + (EMAIL_CV_TAG[i.status] || 'inativo') + '">' + escapeHtml(EMAIL_CV_STATUS[i.status] || i.status) + '</span>'],
+      ['Remetente', escapeHtml(i.remetente || '—')],
+      ['Assunto', escapeHtml(i.assunto || '(sem assunto)')],
+      ['Anexo', escapeHtml(i.anexo_nome || '—')],
+      ['Recebido em', i.recebido_em ? formatarDataHoraISO(i.recebido_em) : '—'],
+      ['Processado em', formatarDataHoraISO(i.processado_em)],
+      ['Tentativas', String(i.tentativas || 1)],
+      ['Candidato', i.candidato_id ? '<a href="#" data-email-cv-candidato="' + i.candidato_id + '">' + escapeHtml(i.candidato_nome || ('ID ' + i.candidato_id)) + '</a>' : '—']
+    ];
+    dl.innerHTML = campos.map(function (c) { return '<dt>' + c[0] + '</dt><dd>' + c[1] + '</dd>'; }).join('') +
+      (i.erro ? '<dd class="ad-detalhes__motivo">' + escapeHtml(i.erro) + '</dd>' : '');
+  }
+
+  function selecionarEmailCv(id) {
+    emailCvSelecionado = id;
+    preencherDetalheEmailCv();
+    renderizarHistoricoEmailCv();
+  }
+
+  function carregarEmailCurriculos(comHistorico) {
     apiFetch('/sistema/email-curriculos')
       .then(function (res) { return lerRespostaEmailCv(res, 'Não foi possível carregar a configuração.'); })
       .then(preencherEmailCv)
       .catch(function (erro) { mostrarErroEmailCv(erro.message); });
-    apiFetch('/sistema/email-curriculos/historico')
+    if (!comHistorico) return;
+    apiFetch('/sistema/email-curriculos/historico?limite=200')
       .then(function (res) { return lerRespostaEmailCv(res, 'Não foi possível carregar o histórico.'); })
-      .then(renderizarHistoricoEmailCv)
-      .catch(function (erro) { mostrarErroEmailCv(erro.message); });
+      .then(function (itens) {
+        emailCvHistorico = itens;
+        if (!emailCvItemSelecionado()) emailCvSelecionado = null;
+        preencherDetalheEmailCv();
+        renderizarHistoricoEmailCv();
+      })
+      .catch(function (erro) { emailCvLista.innerHTML = '<div class="ad-vazio">' + escapeHtml(erro.message) + '</div>'; });
   }
 
   document.getElementById('config-email-cv-form').addEventListener('submit', function (evt) {
@@ -3711,6 +3821,11 @@ Vale Transporte para Boituva</textarea>
       .catch(function (erro) { mostrarErroEmailCv(erro.message); })
       .finally(function () { botao.disabled = false; });
   });
+  document.getElementById('btn-cancelar-email-cv').addEventListener('click', function () {
+    mostrarErroEmailCv('');
+    document.getElementById('email-cv-teste').hidden = true;
+    if (emailCvConfig) preencherEmailCv(emailCvConfig);
+  });
 
   document.getElementById('btn-testar-email-cv').addEventListener('click', function () {
     mostrarErroEmailCv('');
@@ -3727,28 +3842,62 @@ Vale Transporte para Boituva</textarea>
       .finally(function () { botao.disabled = false; });
   });
 
-  document.getElementById('btn-processar-email-cv').addEventListener('click', function () {
-    mostrarErroEmailCv('');
-    var botao = this;
-    botao.disabled = true;
-    apiFetch('/sistema/email-curriculos/processar', { method: 'POST' })
-      .then(function (res) { return lerRespostaEmailCv(res, 'Não foi possível iniciar a leitura.'); })
-      .then(function (r) {
-        mostrarVagaToast(r.mensagem);
-        // A leitura roda em segundo plano; atualiza o histórico em seguida.
-        setTimeout(carregarEmailCurriculos, 20000);
-      })
-      .catch(function (erro) { mostrarErroEmailCv(erro.message); })
-      .finally(function () { botao.disabled = false; });
+  document.querySelectorAll('[data-email-cv-processar]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+      mostrarErroEmailCv('');
+      botao.disabled = true;
+      apiFetch('/sistema/email-curriculos/processar', { method: 'POST' })
+        .then(function (res) { return lerRespostaEmailCv(res, 'Não foi possível iniciar a leitura.'); })
+        .then(function (r) {
+          mostrarVagaToast(r.mensagem);
+          // A leitura roda em segundo plano; atualiza o histórico em seguida.
+          setTimeout(function () { carregarEmailCurriculos(true); }, 20000);
+        })
+        .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); })
+        .finally(function () { botao.disabled = !(emailCvConfig && emailCvConfig.habilitado); });
+    });
   });
 
-  document.getElementById('email-cv-historico').addEventListener('click', function (evt) {
+  document.getElementById('email-cv-busca').addEventListener('input', renderizarHistoricoEmailCv);
+  document.getElementById('email-cv-filtro').addEventListener('change', renderizarHistoricoEmailCv);
+  emailCvLista.addEventListener('click', function (evt) {
+    var linha = evt.target.closest('tr[data-email-cv-id]');
+    if (linha) selecionarEmailCv(Number(linha.getAttribute('data-email-cv-id')));
+  });
+  emailCvLista.addEventListener('dblclick', function (evt) {
+    var linha = evt.target.closest('tr[data-email-cv-id]');
+    var item = linha && emailCvHistorico.find(function (i) { return String(i.id) === linha.getAttribute('data-email-cv-id'); });
+    if (item && item.candidato_id) abrirCandidatoDetalhePorId(item.candidato_id);
+  });
+  emailCvLista.addEventListener('keydown', function (evt) {
+    var linhas = Array.prototype.slice.call(emailCvLista.querySelectorAll('tr[data-email-cv-id]'));
+    if (!linhas.length) return;
+    var atual = linhas.findIndex(function (l) { return l.getAttribute('data-email-cv-id') === String(emailCvSelecionado); });
+    if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {
+      evt.preventDefault();
+      var proximo = atual === -1 ? 0 : Math.max(0, Math.min(linhas.length - 1, atual + (evt.key === 'ArrowDown' ? 1 : -1)));
+      selecionarEmailCv(Number(linhas[proximo].getAttribute('data-email-cv-id')));
+      emailCvLista.querySelector('tr[data-email-cv-id="' + emailCvSelecionado + '"]').scrollIntoView({ block: 'nearest' });
+    } else if (evt.key === 'Enter' && emailCvItemSelecionado() && emailCvItemSelecionado().candidato_id) {
+      evt.preventDefault();
+      abrirCandidatoDetalhePorId(emailCvItemSelecionado().candidato_id);
+    }
+  });
+  document.getElementById('btn-email-cv-abrir').addEventListener('click', function () {
+    var item = emailCvItemSelecionado();
+    if (item && item.candidato_id) abrirCandidatoDetalhePorId(item.candidato_id);
+  });
+  document.getElementById('email-cv-detalhe').addEventListener('click', function (evt) {
     var link = evt.target.closest('[data-email-cv-candidato]');
     if (!link) return;
     evt.preventDefault();
     abrirCandidatoDetalhePorId(Number(link.getAttribute('data-email-cv-candidato')));
   });
 
+
+  document.querySelectorAll('[data-config-subtela]').forEach(function (botao) {
+    botao.addEventListener('click', function () { mostrarView('configuracoes', botao.getAttribute('data-config-subtela')); });
+  });
   document.querySelectorAll('[data-config-ir]').forEach(function (botao) {
     botao.addEventListener('click', function () {
       var cartao = document.getElementById(botao.getAttribute('data-config-ir'));
@@ -4014,6 +4163,7 @@ Vale Transporte para Boituva</textarea>
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
     document.getElementById('nav-item-config-alertas').hidden = perfilAtual !== 'admin';
+    document.getElementById('nav-item-config-email').hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfigAgendaOutlook();
