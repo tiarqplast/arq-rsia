@@ -193,6 +193,9 @@ class RecrutadorOut(BaseModel):
     ativo: bool
     criado_em: datetime
     permissoes: Dict[str, str] = {}
+    # Último login (Auditoria). A sessão expira em JWT_EXP_MINUTES (8 h), então
+    # quem usa o sistema faz login ao menos uma vez por dia.
+    ultimo_acesso: Optional[datetime] = None
 
     class Config:
         from_attributes = True
