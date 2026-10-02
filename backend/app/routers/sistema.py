@@ -264,7 +264,7 @@ class AgendamentoBackupIn(BaseModel):
 
 def _agendamento_backup(db: Session) -> dict:
     cfg = backup_agendamento.obter(db)
-    ultima = backup_agendamento.ultima_execucao(db)
+    ultima = backup_agendamento.execucao_registrada(db)
     return {
         **cfg,
         "dias_semana": backup_agendamento.DIAS_SEMANA,

@@ -132,6 +132,12 @@ def ultima_execucao(db: Session) -> Optional[datetime]:
     return datetime.utcfromtimestamp(backups[-1].stat().st_mtime) - timedelta(hours=3)
 
 
+def execucao_registrada(db: Session) -> Optional[datetime]:
+    """Só a última execução feita pelo agendador (sem o backup de referência)."""
+    valor = _ler(db, CHAVE_ULTIMA_EXECUCAO)
+    return datetime.fromisoformat(valor) if valor else None
+
+
 def deve_executar(db: Session, agora: Optional[datetime] = None) -> Optional[datetime]:
     """O horário agendado ainda não atendido, ou None se não for hora."""
     previsto = ultimo_horario_previsto(obter(db), agora)
