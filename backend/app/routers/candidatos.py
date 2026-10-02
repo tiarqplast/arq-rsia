@@ -11,6 +11,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..alertas import TIPO_CANDIDATURA_RECUSADA, criar_alerta
 from ..auditoria import registrar_auditoria
 from .. import busca_talentos
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado
@@ -209,6 +210,17 @@ def cadastro(
             f'cadastro #{existente.id} "{existente.nome}". Nenhum dado foi alterado. Dados informados: '
             f'nome "{nome}", e-mail {email}, telefone {telefone or "não informado"}.',
             "Site de vagas",
+        )
+        vaga = db.get(Vaga, vaga_id) if vaga_id else None
+        criar_alerta(
+            db, TIPO_CANDIDATURA_RECUSADA,
+            f"Candidatura recusada: {nome}",
+            f'O e-mail e o CPF informados no site não conferem com o cadastro de "{existente.nome}". '
+            "Nada foi alterado. Confira com a pessoa e, se for o mesmo candidato, atualize o cadastro "
+            "(por exemplo, um e-mail novo) para que ele consiga se candidatar.",
+            candidato_id=existente.id,
+            dados={"nome": nome, "email": email, "telefone": telefone,
+                   "vaga": (f"{vaga.codigo} · {vaga.titulo}" if vaga and vaga.codigo else vaga.titulo if vaga else None)},
         )
         db.commit()
         raise HTTPException(

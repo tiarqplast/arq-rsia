@@ -152,7 +152,39 @@
   .app-navbar__brand strong{display:block;font-size:1rem;letter-spacing:-0.01em;}
   .app-navbar__brand span{display:block;font-size:0.72rem;color:rgba(255,255,255,0.62);}
   .app-navbar__user{margin-left:auto;display:flex;align-items:center;gap:0.9rem;}
-  .app-navbar__user span{font-size:0.88rem;color:rgba(255,255,255,0.9);}
+  .app-navbar__user > span{font-size:0.88rem;color:rgba(255,255,255,0.9);}
+  /* Sino de alertas do cabeçalho (app/alertas.py) */
+  .alertas{position:relative;}
+  .alertas__sino{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(255,255,255,.07);color:#fff;cursor:pointer;}
+  .alertas__sino:hover,.alertas__sino[aria-expanded="true"]{background:rgba(255,255,255,.16);}
+  .alertas__sino:focus-visible{outline:2px solid var(--brand-300);outline-offset:2px;}
+  .alertas__sino.tem-pendentes svg{animation:alertas-balanco 1.2s ease-in-out 2;}
+  @keyframes alertas-balanco{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+  @media (prefers-reduced-motion:reduce){.alertas__sino.tem-pendentes svg{animation:none;}}
+  .alertas__contador{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger);color:#fff;font-size:.66rem;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--nav-bg);}
+  .alertas__painel{position:absolute;right:0;top:calc(100% + 10px);z-index:1500;width:min(400px,calc(100vw - 24px));max-height:min(560px,calc(100dvh - 90px));display:flex;flex-direction:column;background:#fff;color:var(--ink-700);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 48px rgba(15,23,42,.25);overflow:hidden;}
+  .alertas__topo{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;border-bottom:1px solid var(--line-soft);}
+  .alertas__topo strong{font-size:.9rem;color:var(--ink-900);}
+  .alertas__abas{display:flex;gap:2px;padding:2px;background:#f1f5f9;border-radius:6px;}
+  .alertas__abas button{border:0;background:none;padding:.25rem .6rem;border-radius:5px;font:inherit;font-size:.74rem;color:var(--ink-500);cursor:pointer;}
+  .alertas__abas button.is-ativo{background:#fff;color:var(--ink-900);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.1);}
+  .alertas__lista{overflow-y:auto;}
+  .alertas__vazio{padding:1.6rem 1rem;text-align:center;font-size:.8rem;color:var(--ink-500);}
+  .alerta-item{padding:.7rem .85rem;border-bottom:1px solid var(--line-soft);font-size:.78rem;}
+  .alerta-item:last-child{border-bottom:0;}
+  .alerta-item__cabeca{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;}
+  .alerta-item__titulo{font-weight:600;color:var(--ink-900);}
+  .alerta-item__quando{flex-shrink:0;font-size:.68rem;color:var(--ink-500);}
+  .alerta-item p{margin:.3rem 0;line-height:1.4;}
+  .alerta-item__dados{display:grid;grid-template-columns:auto 1fr;gap:.1rem .5rem;margin:.35rem 0 .5rem;padding:.4rem .55rem;background:#f8fafc;border-radius:6px;font-size:.74rem;}
+  .alerta-item__dados dt{color:var(--ink-500);}
+  .alerta-item__dados dd{margin:0;color:var(--ink-900);overflow-wrap:anywhere;}
+  .alerta-item__acoes{display:flex;gap:.4rem;flex-wrap:wrap;}
+  .alerta-item__acoes button{height:28px;padding:0 .65rem;border:1px solid var(--line);border-radius:5px;background:#fff;font:inherit;font-size:.74rem;color:var(--ink-700);cursor:pointer;}
+  .alerta-item__acoes button:hover{background:#eef4fb;border-color:#93c5fd;}
+  .alerta-item__acoes button.is-primario{background:var(--brand-700);border-color:var(--brand-700);color:#fff;}
+  .alerta-item__acoes button.is-primario:hover{background:var(--brand-800);}
+  .alerta-item__resolvido{font-size:.7rem;color:var(--success-strong);}
   .llm-selector{display:flex;align-items:center;gap:.4rem;padding:.22rem .35rem .22rem .55rem;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.07);}
   .llm-selector span{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,.62);}
   .llm-selector select{border:0;outline:0;background:transparent;color:#fff;font-size:.75rem;font-weight:600;padding:.15rem .2rem;cursor:pointer;}
@@ -1243,6 +1275,7 @@
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
 <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="16" y="4" width="5" height="16" rx="1.5"/></symbol>
 <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M11 6.5 12 5.5a4 4 0 0 1 5.66 5.66L16.5 12.3"/><path d="M13 17.5 12 18.5a4 4 0 0 1-5.66-5.66L7.5 11.7"/></symbol>
@@ -1302,6 +1335,22 @@
           <option value="secundario">Modelo secundário</option>
         </select>
       </label>
+      <div class="alertas" id="alertas" hidden>
+        <button type="button" class="alertas__sino" id="btn-alertas" aria-haspopup="dialog" aria-expanded="false" aria-controls="alertas-painel" title="Alertas">
+          <svg width="19" height="19" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span class="alertas__contador" id="alertas-contador" hidden></span>
+        </button>
+        <div class="alertas__painel" id="alertas-painel" role="dialog" aria-label="Alertas" hidden>
+          <div class="alertas__topo">
+            <strong>Alertas</strong>
+            <div class="alertas__abas" role="tablist">
+              <button type="button" role="tab" class="is-ativo" aria-selected="true" data-alertas-aba="pendente">Pendentes</button>
+              <button type="button" role="tab" aria-selected="false" data-alertas-aba="resolvido">Resolvidos</button>
+            </div>
+          </div>
+          <div class="alertas__lista" id="alertas-lista"></div>
+        </div>
+      </div>
       <span id="user-nome"></span>
       <button type="button" class="btn btn--navbar btn--small" id="btn-sair">Sair</button>
     </div>
@@ -3087,6 +3136,126 @@ Vale Transporte para Boituva</textarea>
       .catch(function () { llmModeSelect.disabled = true; });
   }
 
+  // ---- Sino de alertas (pendências para o RH, ex.: candidatura recusada) ----
+  var alertasEl = document.getElementById('alertas');
+  var btnAlertas = document.getElementById('btn-alertas');
+  var alertasPainel = document.getElementById('alertas-painel');
+  var alertasLista = document.getElementById('alertas-lista');
+  var alertasContador = document.getElementById('alertas-contador');
+  var alertasAba = 'pendente';
+  var alertasPendentesAnterior = null;
+  var alertasIntervalo = null;
+
+  function podeVerAlertas() {
+    return perfilAtual === 'admin' || ['visualizar', 'editar'].indexOf(permissoesAtuais.banco_talentos) !== -1;
+  }
+
+  function atualizarContadorAlertas(pendentes) {
+    alertasContador.hidden = !pendentes;
+    alertasContador.textContent = pendentes > 99 ? '99+' : String(pendentes);
+    btnAlertas.title = pendentes ? plural(pendentes, 'alerta pendente', 'alertas pendentes') : 'Nenhum alerta pendente';
+    btnAlertas.setAttribute('aria-label', btnAlertas.title);
+    if (alertasPendentesAnterior !== null && pendentes > alertasPendentesAnterior) {
+      btnAlertas.classList.remove('tem-pendentes');
+      void btnAlertas.offsetWidth;
+    }
+    btnAlertas.classList.toggle('tem-pendentes', pendentes > 0 && (alertasPendentesAnterior === null || pendentes > alertasPendentesAnterior));
+    alertasPendentesAnterior = pendentes;
+  }
+
+  function renderizarAlertas(alertas) {
+    if (!alertas.length) {
+      alertasLista.innerHTML = '<div class="alertas__vazio">' + (alertasAba === 'pendente' ? 'Nenhum alerta pendente.' : 'Nenhum alerta resolvido.') + '</div>';
+      return;
+    }
+    var podeResolver = podeEditarTela('banco_talentos') || perfilAtual === 'admin';
+    var rotulos = { nome: 'Nome', email: 'E-mail', telefone: 'Telefone', vaga: 'Vaga' };
+    alertasLista.innerHTML = alertas.map(function (a) {
+      var dados = Object.keys(rotulos).filter(function (k) { return a.dados && a.dados[k]; }).map(function (k) {
+        return '<dt>' + rotulos[k] + '</dt><dd>' + escapeHtml(a.dados[k]) + '</dd>';
+      }).join('');
+      var acoes = (a.candidato_id ? '<button type="button" data-alerta-abrir="' + a.candidato_id + '">Abrir cadastro</button>' : '') +
+        (a.status === 'pendente' && podeResolver ? '<button type="button" class="is-primario" data-alerta-resolver="' + a.id + '">Marcar como resolvido</button>' : '');
+      return '<div class="alerta-item">' +
+        '<div class="alerta-item__cabeca"><span class="alerta-item__titulo">' + escapeHtml(a.titulo) + '</span>' +
+        '<span class="alerta-item__quando">' + formatarDataHoraISO(a.criado_em) + '</span></div>' +
+        '<p>' + escapeHtml(a.mensagem) + '</p>' +
+        (dados ? '<dl class="alerta-item__dados">' + dados + '</dl>' : '') +
+        (a.status === 'resolvido' ? '<div class="alerta-item__resolvido">Resolvido por ' + escapeHtml(a.resolvido_por || '—') + ' em ' + formatarDataHoraISO(a.resolvido_em) + '</div>' : '') +
+        (acoes ? '<div class="alerta-item__acoes">' + acoes + '</div>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function carregarAlertas() {
+    if (!podeVerAlertas() || dashboard.hidden) return Promise.resolve();
+    return apiFetch('/alertas?status=' + alertasAba)
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar os alertas.'); return res.json(); })
+      .then(function (dados) {
+        atualizarContadorAlertas(dados.pendentes);
+        if (!alertasPainel.hidden) renderizarAlertas(dados.alertas);
+      })
+      .catch(function (err) {
+        if (!alertasPainel.hidden) alertasLista.innerHTML = '<div class="alertas__vazio">' + escapeHtml(err.message) + '</div>';
+      });
+  }
+
+  function abrirPainelAlertas(abrir) {
+    alertasPainel.hidden = !abrir;
+    btnAlertas.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    if (abrir) {
+      alertasLista.innerHTML = '<div class="alertas__vazio">Carregando…</div>';
+      carregarAlertas();
+    }
+  }
+
+  function iniciarAlertas() {
+    alertasEl.hidden = !podeVerAlertas();
+    alertasPendentesAnterior = null;
+    abrirPainelAlertas(false);
+    if (alertasEl.hidden) return;
+    carregarAlertas();
+    // Novas candidaturas recusadas chegam pelo site a qualquer momento.
+    if (!alertasIntervalo) alertasIntervalo = setInterval(carregarAlertas, 60000);
+  }
+
+  btnAlertas.addEventListener('click', function (evt) {
+    evt.stopPropagation();
+    abrirPainelAlertas(alertasPainel.hidden);
+  });
+  alertasPainel.addEventListener('click', function (evt) {
+    evt.stopPropagation();
+    var aba = evt.target.closest('[data-alertas-aba]');
+    if (aba) {
+      alertasAba = aba.getAttribute('data-alertas-aba');
+      alertasPainel.querySelectorAll('[data-alertas-aba]').forEach(function (b) {
+        var ativa = b === aba;
+        b.classList.toggle('is-ativo', ativa);
+        b.setAttribute('aria-selected', ativa ? 'true' : 'false');
+      });
+      abrirPainelAlertas(true);
+      return;
+    }
+    var abrir = evt.target.closest('[data-alerta-abrir]');
+    if (abrir) {
+      abrirPainelAlertas(false);
+      abrirCandidatoDetalhePorId(abrir.getAttribute('data-alerta-abrir'));
+      return;
+    }
+    var resolver = evt.target.closest('[data-alerta-resolver]');
+    if (resolver) {
+      resolver.disabled = true;
+      apiFetch('/alertas/' + resolver.getAttribute('data-alerta-resolver') + '/resolver', { method: 'POST' })
+        .then(function (res) { if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível resolver o alerta.'); }); })
+        .then(function () { mostrarVagaToast('Alerta marcado como resolvido.'); return carregarAlertas(); })
+        .catch(function (err) { resolver.disabled = false; mostrarVagaToast(err.message, 'error'); });
+    }
+  });
+  document.addEventListener('click', function () { if (!alertasPainel.hidden) abrirPainelAlertas(false); });
+  document.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Escape' && !alertasPainel.hidden) { abrirPainelAlertas(false); btnAlertas.focus(); }
+  });
+
   var perfilAtual = null;
   var permissoesAtuais = {};
   // Ver/Editar já são bloqueados no backend — isso só evita que quem tem
@@ -3887,6 +4056,7 @@ Vale Transporte para Boituva</textarea>
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfigAgendaOutlook();
     carregarConfiguracaoIA();
+    iniciarAlertas();
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
