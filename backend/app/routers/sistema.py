@@ -188,12 +188,14 @@ def processar_email_curriculos_agora(
 
 
 @router.get("/email-curriculos/historico", response_model=list[EmailImportacaoOut])
-def historico_email_curriculos(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+def historico_email_curriculos(
+    limite: int = 50, db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual),
+):
     linhas = (
         db.query(EmailImportacao, Candidato.nome)
         .outerjoin(Candidato, Candidato.id == EmailImportacao.candidato_id)
         .order_by(EmailImportacao.processado_em.desc(), EmailImportacao.id.desc())
-        .limit(50)
+        .limit(max(1, min(limite, 500)))
         .all()
     )
     return [
