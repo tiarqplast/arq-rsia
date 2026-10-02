@@ -35,7 +35,7 @@ from email_validator import EmailNotValidError, validate_email
 from sqlalchemy.orm import Session
 
 from . import config, graph
-from .alertas import TIPO_EMAIL_CURRICULO_ERRO, criar_alerta
+from .alertas import TIPO_CAIXA_EMAIL_FALHA, TIPO_EMAIL_CURRICULO_ERRO, criar_alerta, resolver_automaticamente
 from .auditoria import registrar_auditoria
 from .dados_candidato import DadoInvalido, normalizar_dados_pessoais
 from .database import SessionLocal
@@ -552,4 +552,12 @@ def _rodada(sessao: Session, cfg: dict) -> dict:
         sessao.rollback()
         resultado["erro"] = str(erro)
         print(f"[email-curriculos] {erro}")
+        criar_alerta(
+            sessao, TIPO_CAIXA_EMAIL_FALHA, "A leitura da caixa de currículos falhou",
+            f"Os currículos enviados para {caixa} não estão sendo importados. Confira a pasta e a permissão do "
+            "app no Microsoft 365 e use \"Testar conexão\" em Configurações › Currículos por e-mail.",
+            chave="caixa", dados={"motivo": str(erro)},
+        )
+    else:
+        resolver_automaticamente(sessao, TIPO_CAIXA_EMAIL_FALHA, "caixa", "leitura normalizada")
     return resultado

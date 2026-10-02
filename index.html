@@ -896,7 +896,7 @@
   .ad-input:focus-visible,.ad-tool:focus-visible,.ad-tree__item:focus-visible{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 2px rgba(59,130,246,.2);}
   .ad-toolbar__busca{flex:1 1 200px;max-width:320px;}
   .ad-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;}
-  .ad-console #recrutadores-list,.ad-console #perfis-acesso-list{max-height:calc(100dvh - 250px);min-height:260px;overflow:auto;border-right:1px solid var(--line-soft);}
+  .ad-console #recrutadores-list,.ad-console #perfis-acesso-list,.ad-console #alertas-config-lista{max-height:calc(100dvh - 250px);min-height:260px;overflow:auto;border-right:1px solid var(--line-soft);}
   .ad-table{width:100%;border-collapse:collapse;font-size:.76rem;}
   .ad-table th,.ad-table td{padding:.28rem .55rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;}
   .ad-table thead th{position:sticky;top:0;z-index:1;background:#f3f4f6;border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);font-size:.7rem;font-weight:600;color:var(--ink-700);user-select:none;}
@@ -926,6 +926,10 @@
   .ad-props__head h2{font-size:.84rem;margin:0;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ad-props .form-error{font-size:.74rem;padding:.4rem .55rem;margin-bottom:.55rem;}
   .ad-props__info{font-size:.7rem;color:var(--ink-500);margin:0;}
+  .ad-props__descricao{font-size:.76rem;line-height:1.45;color:var(--ink-700);margin:0;}
+  .ad-perfis{margin:0;padding:.45rem .6rem .5rem;border:1px solid var(--line-soft);border-radius:6px;}
+  .ad-perfis legend{padding:0 .3rem;font-size:.66rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-500);}
+  .ad-perfis .check-row{font-size:.76rem;margin:.15rem 0;}
   .ad-form{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .55rem;}
   .ad-form__full{grid-column:1 / -1;}
   .ad-form .field{gap:.15rem;margin:0;min-width:0;}
@@ -952,7 +956,7 @@
   .ad-statusbar{display:flex;justify-content:space-between;gap:1rem;padding:.25rem .6rem;border-top:1px solid var(--line-soft);background:#f8fafc;font-size:.7rem;color:var(--ink-500);}
   @media (max-width:1150px){
     .ad-body{grid-template-columns:1fr;}
-    .ad-console #recrutadores-list,.ad-console #perfis-acesso-list{max-height:55vh;min-height:200px;border-right:0;border-bottom:1px solid var(--line-soft);}
+    .ad-console #recrutadores-list,.ad-console #perfis-acesso-list,.ad-console #alertas-config-lista{max-height:55vh;min-height:200px;border-right:0;border-bottom:1px solid var(--line-soft);}
     .ad-props{max-height:none;}
   }
   @media (max-width:1000px){
@@ -1408,9 +1412,13 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-users"/></svg>
             <span class="app-nav__label">Gerenciar usuários</span>
           </button>
-          <button type="button" class="app-nav__item" data-nav="configuracoes" id="nav-item-configuracoes" hidden>
+          <button type="button" class="app-nav__item" data-nav="configuracoes" data-subview-config="geral" id="nav-item-configuracoes" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
             <span class="app-nav__label">Configurações</span>
+          </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="alertas" id="nav-item-config-alertas" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg>
+            <span class="app-nav__label">Alertas</span>
           </button>
           <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-eye"/></svg>
@@ -1533,140 +1541,188 @@
       </div>
 
       <div id="view-configuracoes" hidden>
-        <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Parâmetros administrativos, integrações, backup e restauração do sistema.</p></div>
+        <div id="subview-config-geral">
+          <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Parâmetros administrativos, integrações, backup e restauração do sistema.</p></div>
 
-        <div class="config-resumo" aria-label="Resumo das configurações">
-          <button type="button" class="config-resumo__item" id="config-resumo-backup" data-config-ir="config-card-backup">
-            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
-            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Último backup</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
-          </button>
-          <button type="button" class="config-resumo__item" id="config-resumo-outlook" data-config-ir="config-card-outlook">
-            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
-            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Convites do Outlook</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
-          </button>
-          <button type="button" class="config-resumo__item" id="config-resumo-email-cv" data-config-ir="config-card-email-cv">
-            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
-            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Currículos por e-mail</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
-          </button>
-          <button type="button" class="config-resumo__item" id="config-resumo-reprovacao" data-config-ir="config-card-reprovacao">
-            <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
-            <span class="config-resumo__texto"><span class="config-resumo__rotulo">Tipos de reprovação</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
-          </button>
-        </div>
+          <div class="config-resumo" aria-label="Resumo das configurações">
+            <button type="button" class="config-resumo__item" id="config-resumo-backup" data-config-ir="config-card-backup">
+              <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
+              <span class="config-resumo__texto"><span class="config-resumo__rotulo">Último backup</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+            </button>
+            <button type="button" class="config-resumo__item" id="config-resumo-outlook" data-config-ir="config-card-outlook">
+              <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
+              <span class="config-resumo__texto"><span class="config-resumo__rotulo">Convites do Outlook</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+            </button>
+            <button type="button" class="config-resumo__item" id="config-resumo-email-cv" data-config-ir="config-card-email-cv">
+              <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
+              <span class="config-resumo__texto"><span class="config-resumo__rotulo">Currículos por e-mail</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+            </button>
+            <button type="button" class="config-resumo__item" id="config-resumo-reprovacao" data-config-ir="config-card-reprovacao">
+              <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
+              <span class="config-resumo__texto"><span class="config-resumo__rotulo">Tipos de reprovação</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
+            </button>
+          </div>
 
-        <div class="config-grid">
-          <section class="card config-card" id="config-card-reprovacao">
-            <header class="config-card__head">
-              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
-              <div class="config-card__titulo">
-                <h2>Tipos de reprovação</h2>
-                <p>Opções do modal de reprovação. As classificações já usadas continuam preservadas no histórico dos candidatos.</p>
-              </div>
-            </header>
-            <div class="config-card__corpo">
-              <form class="config-inline-form" id="tipo-reprovacao-form">
-                <div class="field">
-                  <label for="tipo-reprovacao-nome">Novo tipo</label>
-                  <input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required>
+          <div class="config-grid">
+            <section class="card config-card" id="config-card-reprovacao">
+              <header class="config-card__head">
+                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
+                <div class="config-card__titulo">
+                  <h2>Tipos de reprovação</h2>
+                  <p>Opções do modal de reprovação. As classificações já usadas continuam preservadas no histórico dos candidatos.</p>
                 </div>
-                <button type="submit" class="btn btn--primary btn--small" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
-              </form>
-              <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
-              <div id="tipos-reprovacao-lista" class="config-chips"></div>
-            </div>
-          </section>
-
-          <section class="card config-card" id="config-card-outlook">
-            <header class="config-card__head">
-              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
-              <div class="config-card__titulo">
-                <h2>Convites do Outlook</h2>
-                <p>A entrevista vai para a agenda de quem agendou. Estes participantes (ex.: diretoria) já vêm marcados em cada agendamento; o candidato não é convidado.</p>
-              </div>
-              <span class="outlook-status" id="config-outlook-situacao"></span>
-            </header>
-            <form class="config-card__corpo" id="config-outlook-form">
-              <div class="outlook-convite" id="config-outlook-participantes" data-outlook-convite>
-                <label class="outlook-convite__toggle" hidden><input type="checkbox" data-outlook-enviar checked></label>
-                <div data-outlook-participantes-wrap>
-                  <span class="outlook-convite__rotulo">Participantes padrão</span>
-                  <div class="outlook-chips" data-outlook-chips></div>
-                  <div class="outlook-convite__add">
-                    <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante padrão">
-                    <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+              </header>
+              <div class="config-card__corpo">
+                <form class="config-inline-form" id="tipo-reprovacao-form">
+                  <div class="field">
+                    <label for="tipo-reprovacao-nome">Novo tipo</label>
+                    <input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required>
                   </div>
-                  <p class="outlook-convite__dica" data-outlook-dica>Somente e-mails internos. Pressione Enter para adicionar.</p>
-                </div>
+                  <button type="submit" class="btn btn--primary btn--small" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
+                </form>
+                <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
+                <div id="tipos-reprovacao-lista" class="config-chips"></div>
               </div>
-              <div id="config-outlook-erro" class="form-error" hidden></div>
-              <div class="config-card__rodape">
-                <span class="config-card__nota" id="config-outlook-nota"></span>
-                <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-config-outlook">Salvar participantes</button>
-              </div>
-            </form>
-          </section>
+            </section>
 
-          <section class="card config-card config-card--largo" id="config-card-email-cv">
-            <header class="config-card__head">
-              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
-              <div class="config-card__titulo">
-                <h2>Currículos por e-mail</h2>
-                <p>Lê uma pasta da caixa de seleção e importa cada currículo anexado (PDF ou DOCX) para o Banco de Talentos, com o mesmo fluxo da importação manual. Os candidatos entram marcados para revisão; as mensagens vão para as subpastas "Processados" ou "Com erro".</p>
-              </div>
-              <div class="config-card__acoes">
-                <button type="button" class="btn btn--ghost btn--small" id="btn-testar-email-cv">Testar conexão</button>
-                <button type="button" class="btn btn--ghost btn--small" id="btn-processar-email-cv">Processar agora</button>
-              </div>
-            </header>
-            <form class="config-card__corpo" id="config-email-cv-form">
-              <div class="email-cv__campos">
-                <label class="email-cv__habilitar"><input type="checkbox" id="email-cv-habilitado"> Habilitada</label>
-                <div class="field">
-                  <label for="email-cv-caixa">Caixa de e-mail</label>
-                  <input type="email" id="email-cv-caixa" maxlength="200" placeholder="selecao@arqplast.com.br">
+            <section class="card config-card" id="config-card-outlook">
+              <header class="config-card__head">
+                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
+                <div class="config-card__titulo">
+                  <h2>Convites do Outlook</h2>
+                  <p>A entrevista vai para a agenda de quem agendou. Estes participantes (ex.: diretoria) já vêm marcados em cada agendamento; o candidato não é convidado.</p>
                 </div>
-                <div class="field">
-                  <label for="email-cv-pasta">Pasta</label>
-                  <input id="email-cv-pasta" maxlength="200" placeholder="Currículos ou Caixa de Entrada/Currículos">
+                <span class="outlook-status" id="config-outlook-situacao"></span>
+              </header>
+              <form class="config-card__corpo" id="config-outlook-form">
+                <div class="outlook-convite" id="config-outlook-participantes" data-outlook-convite>
+                  <label class="outlook-convite__toggle" hidden><input type="checkbox" data-outlook-enviar checked></label>
+                  <div data-outlook-participantes-wrap>
+                    <span class="outlook-convite__rotulo">Participantes padrão</span>
+                    <div class="outlook-chips" data-outlook-chips></div>
+                    <div class="outlook-convite__add">
+                      <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante padrão">
+                      <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+                    </div>
+                    <p class="outlook-convite__dica" data-outlook-dica>Somente e-mails internos. Pressione Enter para adicionar.</p>
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="email-cv-intervalo">Ler a cada</label>
-                  <select id="email-cv-intervalo"></select>
+                <div id="config-outlook-erro" class="form-error" hidden></div>
+                <div class="config-card__rodape">
+                  <span class="config-card__nota" id="config-outlook-nota"></span>
+                  <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-config-outlook">Salvar participantes</button>
                 </div>
-              </div>
-              <p class="email-cv__aviso">Ao habilitar, esta caixa passa a ser tratada como canal autorizado de recebimento de currículos para fins de recrutamento, como a confirmação feita na importação manual.</p>
-              <div id="email-cv-teste" class="email-cv__teste form-ok" hidden></div>
-              <div id="email-cv-erro" class="form-error email-cv__teste" hidden></div>
-              <div class="config-card__rodape">
-                <span class="config-card__nota" id="email-cv-nota"></span>
-                <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-email-cv">Salvar</button>
-              </div>
-            </form>
-            <div class="email-cv__historico">
-              <div class="config-backups__cabecalho" aria-hidden="true"><span>Processado em</span><span>Mensagem</span><span>Anexo</span><span>Situação</span><span>Candidato / motivo</span></div>
-              <div id="email-cv-historico" class="config-backups"></div>
-            </div>
-          </section>
+              </form>
+            </section>
 
-          <section class="card config-card config-card--largo" id="config-card-backup">
-            <header class="config-card__head">
-              <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
-              <div class="config-card__titulo">
-                <h2>Backup do banco de dados</h2>
-                <p>Automático todo dia às 02:15, com retenção de 30 dias. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar".</p>
+            <section class="card config-card config-card--largo" id="config-card-email-cv">
+              <header class="config-card__head">
+                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
+                <div class="config-card__titulo">
+                  <h2>Currículos por e-mail</h2>
+                  <p>Lê uma pasta da caixa de seleção e importa cada currículo anexado (PDF ou DOCX) para o Banco de Talentos, com o mesmo fluxo da importação manual. Os candidatos entram marcados para revisão; as mensagens vão para as subpastas "Processados" ou "Com erro".</p>
+                </div>
+                <div class="config-card__acoes">
+                  <button type="button" class="btn btn--ghost btn--small" id="btn-testar-email-cv">Testar conexão</button>
+                  <button type="button" class="btn btn--ghost btn--small" id="btn-processar-email-cv">Processar agora</button>
+                </div>
+              </header>
+              <form class="config-card__corpo" id="config-email-cv-form">
+                <div class="email-cv__campos">
+                  <label class="email-cv__habilitar"><input type="checkbox" id="email-cv-habilitado"> Habilitada</label>
+                  <div class="field">
+                    <label for="email-cv-caixa">Caixa de e-mail</label>
+                    <input type="email" id="email-cv-caixa" maxlength="200" placeholder="selecao@arqplast.com.br">
+                  </div>
+                  <div class="field">
+                    <label for="email-cv-pasta">Pasta</label>
+                    <input id="email-cv-pasta" maxlength="200" placeholder="Currículos ou Caixa de Entrada/Currículos">
+                  </div>
+                  <div class="field">
+                    <label for="email-cv-intervalo">Ler a cada</label>
+                    <select id="email-cv-intervalo"></select>
+                  </div>
+                </div>
+                <p class="email-cv__aviso">Ao habilitar, esta caixa passa a ser tratada como canal autorizado de recebimento de currículos para fins de recrutamento, como a confirmação feita na importação manual.</p>
+                <div id="email-cv-teste" class="email-cv__teste form-ok" hidden></div>
+                <div id="email-cv-erro" class="form-error email-cv__teste" hidden></div>
+                <div class="config-card__rodape">
+                  <span class="config-card__nota" id="email-cv-nota"></span>
+                  <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-email-cv">Salvar</button>
+                </div>
+              </form>
+              <div class="email-cv__historico">
+                <div class="config-backups__cabecalho" aria-hidden="true"><span>Processado em</span><span>Mensagem</span><span>Anexo</span><span>Situação</span><span>Candidato / motivo</span></div>
+                <div id="email-cv-historico" class="config-backups"></div>
               </div>
-              <div class="config-card__acoes">
-                <button type="button" class="btn btn--ghost btn--small" id="btn-enviar-sharepoint" hidden>Enviar ao SharePoint agora</button>
-                <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
-                <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
+            </section>
+
+            <section class="card config-card config-card--largo" id="config-card-backup">
+              <header class="config-card__head">
+                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
+                <div class="config-card__titulo">
+                  <h2>Backup do banco de dados</h2>
+                  <p>Automático todo dia às 02:15, com retenção de 30 dias. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar".</p>
+                </div>
+                <div class="config-card__acoes">
+                  <button type="button" class="btn btn--ghost btn--small" id="btn-enviar-sharepoint" hidden>Enviar ao SharePoint agora</button>
+                  <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
+                  <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
+                </div>
+                <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
+              </header>
+              <p class="config-card__nota" id="sharepoint-status" style="margin:.8rem 1.3rem 0;" hidden></p>
+              <div id="backups-erro" class="form-error config-card__erro" hidden></div>
+              <div class="config-backups__cabecalho" aria-hidden="true"><span>Arquivo</span><span>Criado em</span><span>Tamanho</span><span></span></div>
+              <div id="backups-lista" class="config-backups"></div>
+            </section>
+          </div>
+        </div>
+        <div id="subview-config-alertas" class="ad-console" hidden>
+          <div class="page-head">
+            <h1>Alertas<span class="dot"></span></h1>
+            <p>Avisos do sino no cabeçalho — ative ou desative cada alerta e escolha os perfis que o recebem.</p>
+          </div>
+          <div class="ad-shell">
+            <nav class="ad-tree" aria-label="Grupos de alertas">
+              <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-bell"/></svg>Alertas</span>
+              <button type="button" class="ad-tree__item is-ativo" data-alerta-grupo=""><svg width="13" height="13" aria-hidden="true"><use href="#i-list"/></svg>Todos<span class="ad-tree__conta" data-alerta-grupo-conta=""></span></button>
+              <button type="button" class="ad-tree__item" data-alerta-grupo="Processo seletivo"><svg width="13" height="13" aria-hidden="true"><use href="#i-users"/></svg>Processo seletivo<span class="ad-tree__conta" data-alerta-grupo-conta="Processo seletivo"></span></button>
+              <button type="button" class="ad-tree__item" data-alerta-grupo="Rotinas do sistema"><svg width="13" height="13" aria-hidden="true"><use href="#i-refresh"/></svg>Rotinas do sistema<span class="ad-tree__conta" data-alerta-grupo-conta="Rotinas do sistema"></span></button>
+            </nav>
+            <section class="ad-pane">
+              <div class="ad-toolbar" role="toolbar" aria-label="Ações de alertas">
+                <button type="button" class="ad-tool" id="btn-alerta-alternar" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-bell"/></svg><span>Desativar</span></button>
+                <span class="ad-toolbar__sep" aria-hidden="true"></span>
+                <input type="search" class="ad-input ad-toolbar__busca" id="alertas-config-busca" placeholder="Localizar alerta" aria-label="Localizar alerta">
+                <select class="ad-input" id="alertas-config-filtro" aria-label="Filtrar por situação">
+                  <option value="">Todas as situações</option><option value="ativo">Ativos</option><option value="inativo">Inativos</option>
+                </select>
               </div>
-              <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
-            </header>
-            <p class="config-card__nota" id="sharepoint-status" style="margin:.8rem 1.3rem 0;" hidden></p>
-            <div id="backups-erro" class="form-error config-card__erro" hidden></div>
-            <div class="config-backups__cabecalho" aria-hidden="true"><span>Arquivo</span><span>Criado em</span><span>Tamanho</span><span></span></div>
-            <div id="backups-lista" class="config-backups"></div>
-          </section>
+              <div class="ad-body">
+                <div class="ad-table-wrap" id="alertas-config-lista" tabindex="0" aria-label="Lista de alertas"></div>
+                <aside class="ad-props" aria-labelledby="alerta-config-titulo">
+                  <div class="ad-props__head"><h2 id="alerta-config-titulo">Propriedades</h2></div>
+                  <div id="alerta-config-erro" class="form-error" hidden></div>
+                  <p class="ad-props__info" id="alerta-config-vazio">Selecione um alerta na lista para ver e alterar as propriedades.</p>
+                  <form id="alerta-config-form" class="ad-form" hidden>
+                    <p class="ad-props__descricao ad-form__full" id="alerta-config-descricao"></p>
+                    <label class="check-row ad-form__full"><input type="checkbox" id="alerta-config-ativo"> Alerta ativo</label>
+                    <fieldset class="ad-form__full ad-perfis">
+                      <legend>Perfis que recebem</legend>
+                      <div id="alerta-config-perfis"></div>
+                    </fieldset>
+                    <p class="ad-props__info ad-form__full" id="alerta-config-info"></p>
+                    <div class="ad-form__acoes ad-form__full">
+                      <button type="button" class="ad-tool" id="btn-alerta-config-cancelar">Cancelar</button>
+                      <button type="submit" class="ad-tool ad-tool--primario" id="btn-alerta-config-salvar">Salvar</button>
+                    </div>
+                  </form>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="alertas-config-status" aria-live="polite"></div>
+            </section>
+          </div>
         </div>
       </div>
 
@@ -3146,10 +3202,6 @@ Vale Transporte para Boituva</textarea>
   var alertasPendentesAnterior = null;
   var alertasIntervalo = null;
 
-  function podeVerAlertas() {
-    return perfilAtual === 'admin' || ['visualizar', 'editar'].indexOf(permissoesAtuais.banco_talentos) !== -1;
-  }
-
   function atualizarContadorAlertas(pendentes) {
     alertasContador.hidden = !pendentes;
     alertasContador.textContent = pendentes > 99 ? '99+' : String(pendentes);
@@ -3168,19 +3220,29 @@ Vale Transporte para Boituva</textarea>
       alertasLista.innerHTML = '<div class="alertas__vazio">' + (alertasAba === 'pendente' ? 'Nenhum alerta pendente.' : 'Nenhum alerta resolvido.') + '</div>';
       return;
     }
-    var podeResolver = podeEditarTela('banco_talentos') || perfilAtual === 'admin';
     var rotulos = {
-      motivo: 'Motivo', remetente: 'Remetente', assunto: 'Assunto', anexo: 'Anexo',
-      nome: 'Nome', email: 'E-mail', telefone: 'Telefone', vaga: 'Vaga'
+      motivo: 'Motivo', vaga: 'Vaga', entrevistador: 'Entrevistador', remetente: 'Remetente', assunto: 'Assunto',
+      anexo: 'Anexo', nome: 'Nome', email: 'E-mail', telefone: 'Telefone', ultimo_backup: 'Último backup'
     };
-    var podeImportar = podeEditarTela('banco_talentos') || perfilAtual === 'admin';
+    var podeVerTela = function (tela) { return perfilAtual === 'admin' || ['visualizar', 'editar'].indexOf(permissoesAtuais[tela]) !== -1; };
+    // Atalho de cada tipo para a tela onde o problema é tratado.
+    var ATALHOS = {
+      email_curriculo_erro: ['banco-talentos', 'importar', 'Importar currículo', podeEditarTela('banco_talentos') || perfilAtual === 'admin'],
+      entrevista_sem_resultado: ['agenda-entrevistas', null, 'Abrir agenda', podeVerTela('agenda_entrevistas')],
+      outlook_falha: ['agenda-entrevistas', null, 'Abrir agenda', podeVerTela('agenda_entrevistas')],
+      aderencia_falha: ['pipeline', null, 'Abrir pipeline', podeVerTela('pipeline')],
+      backup_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin'],
+      sharepoint_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin'],
+      caixa_email_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin']
+    };
     alertasLista.innerHTML = alertas.map(function (a) {
       var dados = Object.keys(rotulos).filter(function (k) { return a.dados && a.dados[k]; }).map(function (k) {
         return '<dt>' + rotulos[k] + '</dt><dd>' + escapeHtml(a.dados[k]) + '</dd>';
       }).join('');
-      var acoes = (a.candidato_id ? '<button type="button" data-alerta-abrir="' + a.candidato_id + '">Abrir cadastro</button>' : '') +
-        (a.tipo === 'email_curriculo_erro' && a.status === 'pendente' && podeImportar ? '<button type="button" data-alerta-importar>Importar currículo</button>' : '') +
-        (a.status === 'pendente' && podeResolver ? '<button type="button" class="is-primario" data-alerta-resolver="' + a.id + '">Marcar como resolvido</button>' : '');
+      var atalho = ATALHOS[a.tipo];
+      var acoes = (a.candidato_id && podeVerTela('banco_talentos') ? '<button type="button" data-alerta-abrir="' + a.candidato_id + '">Abrir cadastro</button>' : '') +
+        (atalho && atalho[3] && a.status === 'pendente' ? '<button type="button" data-alerta-ir="' + atalho[0] + '" data-alerta-subview="' + (atalho[1] || '') + '">' + atalho[2] + '</button>' : '') +
+        (a.status === 'pendente' ? '<button type="button" class="is-primario" data-alerta-resolver="' + a.id + '">Marcar como resolvido</button>' : '');
       return '<div class="alerta-item">' +
         '<div class="alerta-item__cabeca"><span class="alerta-item__titulo">' + escapeHtml(a.titulo) + '</span>' +
         '<span class="alerta-item__quando">' + formatarDataHoraISO(a.criado_em) + '</span></div>' +
@@ -3193,10 +3255,13 @@ Vale Transporte para Boituva</textarea>
   }
 
   function carregarAlertas() {
-    if (!podeVerAlertas() || dashboard.hidden) return Promise.resolve();
+    if (dashboard.hidden) return Promise.resolve();
     return apiFetch('/alertas?status=' + alertasAba)
       .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar os alertas.'); return res.json(); })
       .then(function (dados) {
+        // O perfil pode deixar de receber (ou passar a receber) pela tela de configuração.
+        alertasEl.hidden = !dados.recebe;
+        if (!dados.recebe) abrirPainelAlertas(false);
         atualizarContadorAlertas(dados.pendentes);
         if (!alertasPainel.hidden) renderizarAlertas(dados.alertas);
       })
@@ -3215,10 +3280,9 @@ Vale Transporte para Boituva</textarea>
   }
 
   function iniciarAlertas() {
-    alertasEl.hidden = !podeVerAlertas();
+    alertasEl.hidden = true;
     alertasPendentesAnterior = null;
     abrirPainelAlertas(false);
-    if (alertasEl.hidden) return;
     carregarAlertas();
     // Novas candidaturas recusadas chegam pelo site a qualquer momento.
     if (!alertasIntervalo) alertasIntervalo = setInterval(carregarAlertas, 60000);
@@ -3247,9 +3311,10 @@ Vale Transporte para Boituva</textarea>
       abrirCandidatoDetalhePorId(abrir.getAttribute('data-alerta-abrir'));
       return;
     }
-    if (evt.target.closest('[data-alerta-importar]')) {
+    var ir = evt.target.closest('[data-alerta-ir]');
+    if (ir) {
       abrirPainelAlertas(false);
-      mostrarView('banco-talentos', 'importar');
+      mostrarView(ir.getAttribute('data-alerta-ir'), ir.getAttribute('data-alerta-subview') || undefined);
       return;
     }
     var resolver = evt.target.closest('[data-alerta-resolver]');
@@ -3329,7 +3394,7 @@ Vale Transporte para Boituva</textarea>
   });
 
   function mostrarView(nome, subview) {
-    subview = subview || (nome === 'banco-talentos' ? 'lista' : 'form');
+    subview = subview || (nome === 'banco-talentos' ? 'lista' : nome === 'configuracoes' ? 'geral' : 'form');
     if (nome === 'banco-talentos' && subview === 'importar' && !podeEditarTela('banco_talentos')) subview = 'lista';
     dashboard.classList.toggle('dashboard--dashboard-view', nome === 'dashboard');
     document.querySelector('.app-main').classList.toggle('app-main--dashboard', nome === 'dashboard');
@@ -3359,19 +3424,24 @@ Vale Transporte para Boituva</textarea>
     if (nome === 'agenda-entrevistas') carregarAgendaEntrevistas();
     if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso().then(carregarRecrutadores);
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
-      var itemSubview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
+      var itemSubview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco') || item.getAttribute('data-subview-config');
       var ativo = item.getAttribute('data-nav') === nome && (itemSubview === null || itemSubview === subview);
       item.classList.toggle('app-nav__item--active', ativo);
     });
     if (nome === 'dashboard') carregarDashboard();
     if (nome === 'auditoria') carregarAuditoria();
-    if (nome === 'configuracoes') { carregarBackups(); carregarEmailCurriculos(); carregarStatusSharepoint(); }
+    if (nome === 'configuracoes') {
+      document.getElementById('subview-config-geral').hidden = subview !== 'geral';
+      document.getElementById('subview-config-alertas').hidden = subview !== 'alertas';
+      if (subview === 'alertas') carregarConfigAlertas();
+      else { carregarBackups(); carregarEmailCurriculos(); carregarStatusSharepoint(); }
+    }
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
 
   document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
     item.addEventListener('click', function () {
-      mostrarView(item.getAttribute('data-nav'), item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco'));
+      mostrarView(item.getAttribute('data-nav'), item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco') || item.getAttribute('data-subview-config'));
     });
   });
 
@@ -4062,6 +4132,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
+    document.getElementById('nav-item-config-alertas').hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfigAgendaOutlook();
@@ -4070,7 +4141,7 @@ Vale Transporte para Boituva</textarea>
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
-      var subview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco');
+      var subview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco') || item.getAttribute('data-subview-config');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
         (tela === 'vagas-lista' ? 'vagas' : tela.replace(/-/g, '_'));
       if (TELAS_SO_ADMIN.indexOf(tela) === -1) {
@@ -9877,6 +9948,143 @@ Vale Transporte para Boituva</textarea>
         recrutadoresList.innerHTML = '<div class="ad-vazio">' + escapeHtml(err.message) + '</div>';
       });
   }
+
+  // ---- Configurações › Alertas (somente admin) ----
+  // Mesmo console de Gerenciar usuários: grupos à esquerda, lista com
+  // seleção e painel de propriedades (ativo + perfis que recebem).
+  var alertasConfig = { tipos: [], perfis: [], grupo: '', selecionado: null };
+  var alertasConfigLista = document.getElementById('alertas-config-lista');
+  var alertaConfigForm = document.getElementById('alerta-config-form');
+  var alertaConfigErro = document.getElementById('alerta-config-erro');
+  var btnAlertaAlternar = document.getElementById('btn-alerta-alternar');
+
+  function nomesPerfis(codigos) {
+    return codigos.map(function (c) {
+      var p = alertasConfig.perfis.find(function (x) { return x.codigo === c; });
+      return p ? p.nome : c;
+    }).join(', ') || 'Nenhum';
+  }
+
+  function alertaSelecionado() {
+    return alertasConfig.tipos.find(function (t) { return t.tipo === alertasConfig.selecionado; }) || null;
+  }
+
+  function renderizarConfigAlertas() {
+    var busca = document.getElementById('alertas-config-busca').value.trim().toLowerCase();
+    var situacao = document.getElementById('alertas-config-filtro').value;
+    var lista = alertasConfig.tipos.filter(function (t) {
+      if (alertasConfig.grupo && t.grupo !== alertasConfig.grupo) return false;
+      if (situacao && (situacao === 'ativo') !== t.ativo) return false;
+      return !busca || (t.nome + ' ' + t.descricao).toLowerCase().indexOf(busca) !== -1;
+    });
+    document.querySelectorAll('[data-alerta-grupo-conta]').forEach(function (el) {
+      var grupo = el.getAttribute('data-alerta-grupo-conta');
+      el.textContent = alertasConfig.tipos.filter(function (t) { return !grupo || t.grupo === grupo; }).length || '';
+    });
+    alertasConfigLista.innerHTML = !lista.length
+      ? '<div class="ad-vazio">Nenhum alerta encontrado.</div>'
+      : '<table class="ad-table"><thead><tr><th>Alerta</th><th class="ad-col-opcional">Grupo</th><th>Situação</th><th class="ad-col-media">Perfis que recebem</th><th class="ad-col-opcional">Pendentes</th></tr></thead><tbody>' +
+        lista.map(function (t) {
+          return '<tr data-alerta-tipo="' + t.tipo + '" class="' + (t.tipo === alertasConfig.selecionado ? 'is-selecionado ' : '') + (t.ativo ? '' : 'is-inativo') + '">' +
+            '<td title="' + escapeHtml(t.descricao) + '"><span class="ad-table__nome"><span class="ad-icone' + (t.grupo === 'Rotinas do sistema' ? ' ad-icone--admin' : '') + '"><svg width="10" height="10" aria-hidden="true"><use href="#i-bell"/></svg></span><span>' + escapeHtml(t.nome) + '<small class="ad-sub">' + escapeHtml(nomesPerfis(t.perfis)) + '</small></span></span></td>' +
+            '<td class="ad-col-opcional">' + escapeHtml(t.grupo) + '</td>' +
+            '<td><span class="ad-tag ad-tag--' + (t.ativo ? 'ativo">Ativo' : 'inativo">Inativo') + '</span></td>' +
+            '<td class="ad-col-media" title="' + escapeHtml(nomesPerfis(t.perfis)) + '">' + escapeHtml(nomesPerfis(t.perfis)) + '</td>' +
+            '<td class="ad-col-opcional">' + (t.pendentes || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    var ativos = alertasConfig.tipos.filter(function (t) { return t.ativo; }).length;
+    var selecionado = alertaSelecionado();
+    document.getElementById('alertas-config-status').innerHTML = '<span>' + plural(alertasConfig.tipos.length, 'alerta', 'alertas') + ' · ' + plural(ativos, 'ativo', 'ativos') +
+      (lista.length !== alertasConfig.tipos.length ? ' · exibindo ' + lista.length : '') + '</span>' +
+      (selecionado ? '<span>Selecionado: ' + escapeHtml(selecionado.nome) + '</span>' : '');
+    btnAlertaAlternar.disabled = !selecionado;
+    btnAlertaAlternar.querySelector('span').textContent = selecionado && !selecionado.ativo ? 'Ativar' : 'Desativar';
+  }
+
+  function preencherPropriedadesAlerta() {
+    var t = alertaSelecionado();
+    alertaConfigErro.hidden = true;
+    document.getElementById('alerta-config-vazio').hidden = !!t;
+    alertaConfigForm.hidden = !t;
+    document.getElementById('alerta-config-titulo').textContent = t ? 'Propriedades: ' + t.nome : 'Propriedades';
+    if (!t) return;
+    document.getElementById('alerta-config-descricao').textContent = t.descricao;
+    document.getElementById('alerta-config-ativo').checked = t.ativo;
+    document.getElementById('alerta-config-perfis').innerHTML = alertasConfig.perfis.map(function (p) {
+      return '<label class="check-row"><input type="checkbox" data-alerta-perfil="' + escapeHtml(p.codigo) + '"' + (t.perfis.indexOf(p.codigo) !== -1 ? ' checked' : '') + '> ' + escapeHtml(p.nome) + '</label>';
+    }).join('');
+    document.getElementById('alerta-config-info').textContent = t.grupo + ' · ' + (t.pendentes ? plural(t.pendentes, 'alerta pendente', 'alertas pendentes') : 'nenhum pendente') +
+      (t.personalizado ? '' : ' · perfis no padrão do sistema');
+  }
+
+  function selecionarAlertaConfig(tipo) {
+    alertasConfig.selecionado = tipo;
+    preencherPropriedadesAlerta();
+    renderizarConfigAlertas();
+  }
+
+  function carregarConfigAlertas() {
+    return apiFetch('/alertas/configuracao')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar os alertas.'); return res.json(); })
+      .then(function (dados) {
+        alertasConfig.tipos = dados.tipos;
+        alertasConfig.perfis = dados.perfis;
+        if (!alertaSelecionado()) alertasConfig.selecionado = null;
+        preencherPropriedadesAlerta();
+        renderizarConfigAlertas();
+      })
+      .catch(function (err) { alertasConfigLista.innerHTML = '<div class="ad-vazio">' + escapeHtml(err.message) + '</div>'; });
+  }
+
+  function salvarConfigAlerta(tipo, ativo, perfis) {
+    alertaConfigErro.hidden = true;
+    return apiFetch('/alertas/configuracao/' + tipo, { method: 'PUT', body: JSON.stringify({ ativo: ativo, perfis: perfis }) })
+      .then(function (res) { if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível salvar o alerta.'); }); })
+      .then(function () {
+        mostrarVagaToast('Alerta atualizado.');
+        carregarAlertas();  // o sino de quem está logado reflete na hora
+        return carregarConfigAlertas();
+      })
+      .catch(function (err) { alertaConfigErro.textContent = err.message; alertaConfigErro.hidden = false; });
+  }
+
+  alertaConfigForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var t = alertaSelecionado();
+    if (!t) return;
+    var perfis = Array.prototype.map.call(document.querySelectorAll('[data-alerta-perfil]:checked'), function (c) { return c.getAttribute('data-alerta-perfil'); });
+    salvarConfigAlerta(t.tipo, document.getElementById('alerta-config-ativo').checked, perfis);
+  });
+  document.getElementById('btn-alerta-config-cancelar').addEventListener('click', preencherPropriedadesAlerta);
+  btnAlertaAlternar.addEventListener('click', function () {
+    var t = alertaSelecionado();
+    if (t) salvarConfigAlerta(t.tipo, !t.ativo, t.perfis);
+  });
+  document.querySelectorAll('[data-alerta-grupo]').forEach(function (item) {
+    item.addEventListener('click', function () {
+      alertasConfig.grupo = item.getAttribute('data-alerta-grupo');
+      document.querySelectorAll('[data-alerta-grupo]').forEach(function (b) {
+        b.classList.toggle('is-ativo', b === item);
+        if (b === item) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      });
+      renderizarConfigAlertas();
+    });
+  });
+  document.getElementById('alertas-config-busca').addEventListener('input', renderizarConfigAlertas);
+  document.getElementById('alertas-config-filtro').addEventListener('change', renderizarConfigAlertas);
+  alertasConfigLista.addEventListener('click', function (evt) {
+    var linha = evt.target.closest('tr[data-alerta-tipo]');
+    if (linha) selecionarAlertaConfig(linha.getAttribute('data-alerta-tipo'));
+  });
+  alertasConfigLista.addEventListener('keydown', function (evt) {
+    var linhas = Array.prototype.slice.call(alertasConfigLista.querySelectorAll('tr[data-alerta-tipo]'));
+    if (!linhas.length || (evt.key !== 'ArrowDown' && evt.key !== 'ArrowUp')) return;
+    evt.preventDefault();
+    var atual = linhas.findIndex(function (l) { return l.getAttribute('data-alerta-tipo') === alertasConfig.selecionado; });
+    var proximo = atual === -1 ? 0 : Math.max(0, Math.min(linhas.length - 1, atual + (evt.key === 'ArrowDown' ? 1 : -1)));
+    selecionarAlertaConfig(linhas[proximo].getAttribute('data-alerta-tipo'));
+    alertasConfigLista.querySelector('tr[data-alerta-tipo="' + alertasConfig.selecionado + '"]').scrollIntoView({ block: 'nearest' });
+  });
 
   // ---- Sessão existente ----
   if (getToken()) {

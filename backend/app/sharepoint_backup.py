@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import config, graph
+from .alertas import TIPO_SHAREPOINT_FALHA, criar_alerta, resolver_automaticamente
 from .backup import DESTINO as BACKUPS_DIR
 from .database import SessionLocal
 from .models import ConfiguracaoSistema
@@ -146,6 +147,15 @@ def sincronizar() -> dict:
         resultado["erro"] = str(erro)
     sessao = SessionLocal()
     try:
+        if resultado["erro"]:
+            criar_alerta(
+                sessao, TIPO_SHAREPOINT_FALHA, "A cópia para o SharePoint falhou",
+                "Os backups e currículos de hoje podem não ter cópia fora do servidor. Confira o motivo e use "
+                "\"Enviar ao SharePoint agora\" em Configurações › Backup.",
+                chave="sharepoint", dados={"motivo": resultado["erro"]},
+            )
+        else:
+            resolver_automaticamente(sessao, TIPO_SHAREPOINT_FALHA, "sharepoint", "cópia concluída")
         registro = sessao.get(ConfiguracaoSistema, CHAVE_ULTIMO_ENVIO)
         valor = json.dumps(resultado, ensure_ascii=False)
         if registro:

@@ -225,6 +225,8 @@ def test_falha_do_graph_nao_impede_o_agendamento_e_pode_ser_repetida(
     entrevista = _mover_para_entrevista(client, admin_headers, candidatura.id, data_futura_iso())
     assert entrevista["outlook_status"] == "erro"
     assert "Sem permissão" in entrevista["outlook_erro"]
+    alertas = client.get("/api/alertas", headers=admin_headers).json()
+    assert [a["tipo"] for a in alertas["alertas"]] == ["outlook_falha"]
 
     graph_fake["falhar"] = None
     resposta = client.post(f"/api/entrevistas/{entrevista['id']}/outlook/sincronizar", headers=admin_headers)
@@ -232,6 +234,8 @@ def test_falha_do_graph_nao_impede_o_agendamento_e_pode_ser_repetida(
     atual = client.get("/api/entrevistas", headers=admin_headers).json()[0]
     assert atual["outlook_status"] == "sincronizado"
     assert atual["outlook_erro"] is None
+    # Sincronizou: o alerta se resolve sozinho.
+    assert client.get("/api/alertas", headers=admin_headers).json()["pendentes"] == 0
 
 
 def test_evento_excluido_no_outlook_e_recriado_ao_reagendar(

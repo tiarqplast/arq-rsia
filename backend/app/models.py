@@ -292,10 +292,10 @@ class CandidatoExperiencia(Base):
 
 
 class Alerta(Base):
-    """Aviso para o RH exibido no sino do cabeçalho do painel (app/alertas.py).
-    Fica pendente até alguém com permissão de editar o Banco de Talentos
-    marcar como resolvido. Ex.: candidatura recusada pelo site porque o
-    e-mail e o CPF informados não conferem com o cadastro existente."""
+    """Aviso exibido no sino do cabeçalho do painel (app/alertas.py). Cada
+    tipo tem a lista de perfis que o recebem (Configurações › Alertas); fica
+    pendente até alguém que o recebe marcar como resolvido, ou até o sistema
+    resolver sozinho quando o problema deixa de existir."""
 
     __tablename__ = "alertas"
 
@@ -304,8 +304,11 @@ class Alerta(Base):
     titulo = Column(String, nullable=False)
     mensagem = Column(Text, nullable=False)
     candidato_id = Column(Integer, ForeignKey("candidatos.id", ondelete="SET NULL"), nullable=True, index=True)
-    # JSON com dados de contato informados (nome, e-mail, telefone, vaga).
+    # JSON com os detalhes exibidos no sino (contato, motivo, vaga…).
     dados = Column(Text, nullable=True)
+    # Identifica a ocorrência (ex.: "entrevista:12", "backup") para não repetir
+    # um alerta ainda pendente e para resolvê-lo sozinho quando o problema some.
+    chave = Column(String, nullable=True, index=True)
     status = Column(String, nullable=False, default="pendente", index=True)  # pendente | resolvido
     criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     resolvido_em = Column(DateTime, nullable=True)
