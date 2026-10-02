@@ -128,13 +128,16 @@ def permissoes_recrutador(db: Session, recrutador: Recrutador) -> dict:
     return resultado
 
 
-def exigir_permissao(tela: str, editar: bool = False):
+def exigir_permissao(tela: str, editar: bool = False, ou: tuple[str, ...] = ()):
+    """`ou`: outras telas que também liberam o acesso (ex.: a lista de perfis
+    de vaga serve ao cadastro de vagas, mesmo sem acesso à tela de perfis)."""
     def verificar(
         recrutador: Recrutador = Depends(get_recrutador_atual),
         db: Session = Depends(get_db),
     ) -> Recrutador:
-        nivel = permissoes_recrutador(db, recrutador).get(tela, "nenhum")
-        permitido = nivel == "editar" if editar else nivel in {"visualizar", "editar"}
+        permissoes = permissoes_recrutador(db, recrutador)
+        niveis = [permissoes.get(t, "nenhum") for t in (tela, *ou)]
+        permitido = any(n == "editar" if editar else n in {"visualizar", "editar"} for n in niveis)
         if not permitido:
             acao = "editar" if editar else "visualizar"
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Seu perfil não tem permissão para {acao} esta tela.")

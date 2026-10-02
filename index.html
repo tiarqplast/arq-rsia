@@ -5524,7 +5524,7 @@ Vale Transporte para Boituva</textarea>
 
   function carregarPerfisVaga() {
     return apiFetch('/perfis-vaga')
-      .then(function (res) { return res.json(); })
+      .then(function (res) { return res.ok ? res.json() : []; })
       .then(function (perfis) {
         perfisVagaCache = perfis;
         popularSeletorPerfisVaga();
@@ -8551,7 +8551,7 @@ Vale Transporte para Boituva</textarea>
   // lista densa com seleção, ordenação, teclado e menu do botão direito, e o
   // painel de propriedades do item selecionado.
   var TELAS_PERFIL_ACESSO = [
-    ['dashboard', 'Dashboard'], ['vagas', 'Vagas cadastradas'], ['perfis_vaga', 'Cadastro e perfis de vaga'],
+    ['dashboard', 'Dashboard'], ['vagas', 'Cadastro de vagas e vagas cadastradas'], ['perfis_vaga', 'Cadastro de perfis de vaga'],
     ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos'],
     ['agenda_entrevistas', 'Agenda de entrevistas']
   ];

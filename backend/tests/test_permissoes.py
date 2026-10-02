@@ -97,3 +97,22 @@ def test_admin_pode_configurar_permissao_da_agenda(client, db_session, criar_rec
 
     assert resposta.status_code == 200
     assert resposta.json()["permissoes"]["agenda_entrevistas"] == "visualizar"
+
+
+def test_cadastro_de_vagas_lista_perfis_de_vaga_sem_poder_cadastra_los(
+    client, criar_recrutador, criar_perfil_acesso, token_recrutador
+):
+    # Quem cadastra vagas usa os perfis para preencher a vaga, mas o cadastro
+    # de perfis é uma permissão separada.
+    criar_perfil_acesso("so_vagas", vagas="editar", perfis_vaga="nenhum")
+    headers = token_recrutador(criar_recrutador(perfil="so_vagas"))
+
+    assert client.get("/api/perfis-vaga", headers=headers).status_code == 200
+    assert client.post("/api/perfis-vaga", json={"titulo": "Perfil", "descricao": "desc"}, headers=headers).status_code == 403
+
+
+def test_sem_vagas_nem_perfis_nao_lista_perfis_de_vaga(client, criar_recrutador, criar_perfil_acesso, token_recrutador):
+    criar_perfil_acesso("sem_vagas", vagas="nenhum", perfis_vaga="nenhum")
+    headers = token_recrutador(criar_recrutador(perfil="sem_vagas"))
+
+    assert client.get("/api/perfis-vaga", headers=headers).status_code == 403
