@@ -322,7 +322,7 @@ ambiente de desenvolvimento e chega à produção só pelo `deploy/deploy.sh`.
 | Serviços | `arq-rsia-dev-api`, `arq-rsia-dev-site` | `arq-rsia-api`, `arq-rsia-site` |
 | Banco | `arq_rsia_dev` (role `arq_rsia_dev_app`) | `arq_rsia` (role `arq_rsia_app`) |
 | Python | `backend/.venv` próprio | Python do sistema (`/usr/bin/python3`) |
-| Backup agendado | não | diário às 02:15 |
+| Backup agendado | não | conforme Configurações › Backup (padrão: diário às 02:15) |
 | Reprocessamento do índice da busca | não | diário às 03:00 |
 | Leitura da caixa de currículos | não | a cada 5 min (intervalo efetivo em Configurações) |
 | Cópia no SharePoint (backups + currículos) | não | diária às 02:45 |
@@ -455,9 +455,16 @@ Em produção está configurado com a origem real do painel/site de vagas.
 ### Backup e restauração
 
 `backend/scripts/backup_postgres.py` (lógica em `backend/app/backup.py`) gera
-dump PostgreSQL em formato custom, valida-o com `pg_restore --list` e mantém
-30 dias em `backend/backups/` (diretório ignorado pelo Git). As unidades em
-`deploy/` agendam a rotina para 02:15 diariamente.
+dump PostgreSQL em formato custom, valida-o com `pg_restore --list` e aplica a
+retenção em `backend/backups/` (diretório ignorado pelo Git).
+
+**Agendamento.** Dias da semana, horários e retenção (padrão: todo dia às
+02:15, 30 dias) são definidos em Configurações › Backup › Agendamento e
+guardados no banco (`backend/app/backup_agendamento.py`). O timer
+`deploy/arq-rsia-backup.timer` só verifica a cada 5 minutos, rodando
+`backup_postgres.py --agendado`, que gera o backup quando chega um horário
+ainda não atendido (inclusive um perdido com o servidor desligado). Sem
+`--agendado`, o script gera o backup na hora.
 
 **Cópia no SharePoint.** Às 02:45, depois do backup local, o timer
 `deploy/arq-rsia-sharepoint.timer` roda `scripts/enviar_sharepoint.py`

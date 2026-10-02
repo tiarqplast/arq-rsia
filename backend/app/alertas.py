@@ -55,7 +55,7 @@ TIPOS = {
     },
     TIPO_BACKUP_FALHA: {
         "nome": "Backup diário com falha", "grupo": GRUPO_ROTINAS, "tela": None,
-        "descricao": "O backup do banco de dados falhou ou não roda há mais de 26 horas.",
+        "descricao": "O backup do banco de dados falhou ou não foi gerado no horário agendado.",
     },
     TIPO_SHAREPOINT_FALHA: {
         "nome": "Cópia para o SharePoint com falha", "grupo": GRUPO_ROTINAS, "tela": None,
@@ -68,7 +68,7 @@ TIPOS = {
 }
 
 CHAVE_CONFIGURACAO = "alertas.configuracao"
-BACKUP_ATRASADO_HORAS = 26
+BACKUP_TOLERANCIA_HORAS = 2
 ENTREVISTA_SEM_RESULTADO_HORAS = 24
 
 
@@ -212,17 +212,22 @@ def _verificar_entrevistas_sem_resultado(db: Session) -> None:
 
 
 def _verificar_backup_atrasado(db: Session) -> None:
+    from . import backup_agendamento
     from .backup import DESTINO
 
     backups = sorted(DESTINO.glob("arq-rsia-*.dump"), key=lambda p: p.stat().st_mtime) if DESTINO.exists() else []
     if not backups:
         return  # ambiente sem backup automático
-    ultimo = datetime.fromtimestamp(backups[-1].stat().st_mtime)
-    if datetime.now() - ultimo > timedelta(hours=BACKUP_ATRASADO_HORAS):
+    previsto = backup_agendamento.ultimo_horario_previsto(backup_agendamento.obter(db))
+    if previsto is None or backup_agendamento.agora_local() - previsto < timedelta(hours=BACKUP_TOLERANCIA_HORAS):
+        return  # agendamento desligado, ou ainda dentro da folga para o horário
+    ultimo = datetime.utcfromtimestamp(backups[-1].stat().st_mtime) - timedelta(hours=3)
+    if ultimo < previsto:
         criar_alerta(
-            db, TIPO_BACKUP_FALHA, "O backup diário não está rodando",
-            f"O último backup do banco é de {ultimo.strftime('%d/%m/%Y às %H:%M')}. Confira o serviço "
-            "arq-rsia-backup no servidor ou gere um backup em Configurações.",
+            db, TIPO_BACKUP_FALHA, "O backup agendado não foi gerado",
+            f"O backup agendado para {previsto.strftime('%d/%m/%Y às %H:%M')} não foi gerado; o último é de "
+            f"{ultimo.strftime('%d/%m/%Y às %H:%M')}. Confira o serviço arq-rsia-backup no servidor ou gere um "
+            "backup em Configurações › Backup.",
             chave="backup", dados={"ultimo_backup": backups[-1].name},
         )
 

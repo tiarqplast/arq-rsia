@@ -887,6 +887,10 @@
   .ad-outlook .outlook-convite__add .ad-input{flex:1;min-width:0;}
   .ad-outlook .outlook-convite__dica{font-size:.7rem;margin:.3rem 0 0;}
   .ad-tipo-detalhe{margin-top:.8rem;padding-top:.6rem;border-top:1px solid var(--line-soft);}
+  .ad-dias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.1rem .6rem;}
+  .ad-dias .check-row{font-size:.76rem;margin:.1rem 0;}
+  .ad-horario-add{display:flex;gap:.35rem;margin-top:.4rem;}
+  .ad-horario-add .ad-input{flex:1;min-width:0;}
   .ad-perfis{margin:0;padding:.45rem .6rem .5rem;border:1px solid var(--line-soft);border-radius:6px;}
   .ad-perfis legend{padding:0 .3rem;font-size:.66rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-500);}
   .ad-perfis .check-row{font-size:.76rem;margin:.15rem 0;}
@@ -1643,6 +1647,7 @@
             <nav class="ad-tree" aria-label="Seções">
               <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-archive"/></svg><span>Banco de dados</span></span>
               <button type="button" class="ad-tree__item is-ativo" data-backup-secao="backups"><svg width="13" height="13" aria-hidden="true"><use href="#i-archive"/></svg>Backups<span class="ad-tree__conta" id="backups-conta"></span></button>
+              <button type="button" class="ad-tree__item" data-backup-secao="agendamento"><svg width="13" height="13" aria-hidden="true"><use href="#i-clock"/></svg>Agendamento</button>
               <button type="button" class="ad-tree__item" data-backup-secao="sharepoint"><svg width="13" height="13" aria-hidden="true"><use href="#i-link"/></svg>Cópia no SharePoint</button>
             </nav>
 
@@ -1664,10 +1669,47 @@
                   <div class="ad-props__head"><h2 id="backup-detalhe-titulo">Detalhes</h2></div>
                   <p class="ad-props__info" id="backup-detalhe-vazio">Selecione um backup na lista para baixar ou restaurar.</p>
                   <dl class="ad-detalhes" id="backup-detalhe" hidden></dl>
-                  <p class="ad-props__descricao ad-backup__politica">Automático todo dia às 02:15, com retenção de 30 dias no servidor. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar", que antes gera uma cópia de segurança do estado atual.</p>
+                  <p class="ad-props__descricao ad-backup__politica">Automático conforme o Agendamento (na árvore à esquerda). "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar", que antes gera uma cópia de segurança do estado atual.</p>
                 </aside>
               </div>
               <div class="ad-statusbar" id="backups-status" aria-live="polite"></div>
+            </section>
+
+            <section class="ad-pane" data-backup-pane="agendamento" hidden>
+              <div class="ad-toolbar" role="toolbar" aria-label="Agendamento">
+                <span class="ad-toolbar__dica" id="agendamento-backup-dica"></span>
+              </div>
+              <div class="ad-body">
+                <div class="ad-table-wrap ad-situacao">
+                  <table class="ad-table"><thead><tr><th>Agendamento ativo</th><th></th></tr></thead><tbody id="agendamento-backup-situacao"></tbody></table>
+                </div>
+                <aside class="ad-props" aria-labelledby="agendamento-backup-titulo">
+                  <div class="ad-props__head"><h2 id="agendamento-backup-titulo">Agendar backups</h2></div>
+                  <div id="agendamento-backup-erro" class="form-error" hidden></div>
+                  <form id="agendamento-backup-form" class="ad-form">
+                    <label class="check-row ad-form__full"><input type="checkbox" id="agendamento-backup-habilitado"> Backup automático ativo</label>
+                    <fieldset class="ad-form__full ad-perfis">
+                      <legend>Dias da semana</legend>
+                      <div class="ad-dias" id="agendamento-backup-dias"></div>
+                    </fieldset>
+                    <fieldset class="ad-form__full ad-perfis">
+                      <legend>Horários</legend>
+                      <div class="outlook-chips" id="agendamento-backup-horarios"></div>
+                      <div class="ad-horario-add">
+                        <input type="time" class="ad-input" id="agendamento-backup-novo-horario" aria-label="Novo horário">
+                        <button type="button" class="ad-tool" id="btn-agendamento-backup-adicionar">Adicionar</button>
+                      </div>
+                    </fieldset>
+                    <div class="field ad-form__full"><label for="agendamento-backup-retencao">Guardar backups por</label><select id="agendamento-backup-retencao"></select></div>
+                    <p class="ad-props__info ad-form__full">Horário de Brasília. Um horário perdido (servidor desligado) é executado assim que o servidor voltar.</p>
+                    <div class="ad-form__acoes ad-form__full">
+                      <button type="button" class="ad-tool" id="btn-agendamento-backup-cancelar">Cancelar</button>
+                      <button type="submit" class="ad-tool ad-tool--primario" id="btn-agendamento-backup-salvar">Salvar agendamento</button>
+                    </div>
+                  </form>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="agendamento-backup-status" aria-live="polite"></div>
             </section>
 
             <section class="ad-pane" data-backup-pane="sharepoint" hidden>
@@ -3528,7 +3570,7 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('view-configuracoes').classList.toggle('is-console', subview !== 'geral');
       if (subview === 'alertas') carregarConfigAlertas();
       else if (subview === 'email') carregarEmailCurriculos(true);
-      else if (subview === 'backup') { carregarBackups(); carregarStatusSharepoint(); }
+      else if (subview === 'backup') { carregarBackups(); carregarStatusSharepoint(); carregarAgendamentoBackup(); }
       else if (subview === 'outlook') carregarConfigAgendaOutlook();
       else if (subview === 'reprovacao') carregarTiposReprovacaoConfiguracao();
       else { carregarBackups(); carregarEmailCurriculos(false); }
@@ -4321,6 +4363,122 @@ Vale Transporte para Boituva</textarea>
       });
       document.querySelectorAll('[data-backup-pane]').forEach(function (pane) { pane.hidden = pane.getAttribute('data-backup-pane') !== secao; });
     });
+  });
+
+  // ---- Configurações › Backup › Agendamento ----
+  var agendamentoBackup = null;
+  var agendamentoHorarios = [];
+
+  function formatarDataHoraLocal(iso) {
+    // Horários do agendamento já vêm no fuso de Boituva (sem "Z").
+    var d = new Date(iso);
+    return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' às ' +
+      d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function descreverDias(dias, nomes) {
+    if (dias.length === 7) return 'Todos os dias';
+    if (dias.join() === '0,1,2,3,4') return 'Dias úteis (segunda a sexta)';
+    return dias.map(function (d) { return nomes[d]; }).join(', ') || 'Nenhum';
+  }
+
+  function renderizarHorariosAgendamento() {
+    document.getElementById('agendamento-backup-horarios').innerHTML = agendamentoHorarios.length
+      ? agendamentoHorarios.map(function (h, i) {
+          return '<span class="outlook-chip">' + h + '<button type="button" data-remover-horario="' + i + '" aria-label="Remover ' + h + '">×</button></span>';
+        }).join('')
+      : '<span class="outlook-chips__vazio">Nenhum horário.</span>';
+  }
+
+  function preencherAgendamentoBackup(cfg) {
+    agendamentoBackup = cfg;
+    document.getElementById('agendamento-backup-erro').hidden = true;
+    document.getElementById('agendamento-backup-habilitado').checked = cfg.habilitado;
+    document.getElementById('agendamento-backup-dias').innerHTML = cfg.dias_semana.map(function (nome, i) {
+      return '<label class="check-row"><input type="checkbox" data-dia-backup="' + i + '"' + (cfg.dias.indexOf(i) !== -1 ? ' checked' : '') + '> ' + nome + '</label>';
+    }).join('');
+    agendamentoHorarios = cfg.horarios.slice();
+    renderizarHorariosAgendamento();
+    var retencao = document.getElementById('agendamento-backup-retencao');
+    retencao.innerHTML = cfg.retencoes_permitidas.map(function (d) { return '<option value="' + d + '">' + d + ' dias</option>'; }).join('');
+    retencao.value = String(cfg.retencao_dias);
+
+    var v = cfg.verificador;
+    var verificador = !v.instalado ? '<span class="ad-tag ad-tag--inativo">Não instalado neste servidor</span>'
+      : v.ativo ? '<span class="ad-tag ad-tag--ativo">Ativo</span> ' + (v.calendario === '*:0/5' || v.calendario === '*-*-* *:00/5:00' ? 'verifica a cada 5 minutos' : escapeHtml(v.calendario || ''))
+      : '<span class="ad-tag ad-tag--erro">Parado</span> o backup automático não vai rodar';
+    var linhas = [
+      ['Situação', cfg.habilitado ? '<span class="ad-tag ad-tag--ativo">Ativo</span>' : '<span class="ad-tag ad-tag--inativo">Desativado</span>'],
+      ['Dias', escapeHtml(descreverDias(cfg.dias, cfg.dias_semana))],
+      ['Horários', escapeHtml(cfg.horarios.join(', ') || '—')],
+      ['Retenção no servidor', cfg.retencao_dias + ' dias'],
+      ['Próximas execuções', cfg.proximas_execucoes.length ? cfg.proximas_execucoes.map(formatarDataHoraLocal).join('<br>') : '—'],
+      ['Última execução agendada', cfg.ultima_execucao ? formatarDataHoraLocal(cfg.ultima_execucao) : '—'],
+      ['Agendador do servidor', verificador],
+      ['Cópia no SharePoint', cfg.sharepoint_horario ? 'Todo dia às ' + cfg.sharepoint_horario + ', envia os backups ainda não enviados' : 'Não configurada']
+    ];
+    document.getElementById('agendamento-backup-situacao').innerHTML = linhas.map(function (l) {
+      return '<tr><td>' + l[0] + '</td><td>' + l[1] + '</td></tr>';
+    }).join('');
+    document.getElementById('agendamento-backup-dica').textContent = cfg.habilitado
+      ? descreverDias(cfg.dias, cfg.dias_semana) + ' às ' + cfg.horarios.join(', ') + ' · guarda ' + cfg.retencao_dias + ' dias'
+      : 'Backup automático desativado — só os backups feitos manualmente serão gerados.';
+    document.getElementById('agendamento-backup-status').innerHTML = '<span>' + (cfg.proximas_execucoes.length
+      ? 'Próximo backup: ' + formatarDataHoraLocal(cfg.proximas_execucoes[0]) : 'Nenhum backup automático programado') + '</span>';
+  }
+
+  function carregarAgendamentoBackup() {
+    return apiFetch('/sistema/backups/agendamento')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar o agendamento.'); return res.json(); })
+      .then(preencherAgendamentoBackup)
+      .catch(function (err) {
+        var erro = document.getElementById('agendamento-backup-erro');
+        erro.textContent = err.message; erro.hidden = false;
+      });
+  }
+
+  function adicionarHorarioAgendamento() {
+    var campo = document.getElementById('agendamento-backup-novo-horario');
+    var valor = campo.value;
+    if (!/^\d{2}:\d{2}$/.test(valor)) return;
+    if (agendamentoHorarios.indexOf(valor) === -1) agendamentoHorarios.push(valor);
+    agendamentoHorarios.sort();
+    campo.value = '';
+    renderizarHorariosAgendamento();
+  }
+  document.getElementById('btn-agendamento-backup-adicionar').addEventListener('click', adicionarHorarioAgendamento);
+  document.getElementById('agendamento-backup-novo-horario').addEventListener('keydown', function (evt) {
+    if (evt.key === 'Enter') { evt.preventDefault(); adicionarHorarioAgendamento(); }
+  });
+  document.getElementById('agendamento-backup-horarios').addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-remover-horario]');
+    if (!botao) return;
+    agendamentoHorarios.splice(Number(botao.getAttribute('data-remover-horario')), 1);
+    renderizarHorariosAgendamento();
+  });
+  document.getElementById('btn-agendamento-backup-cancelar').addEventListener('click', function () {
+    if (agendamentoBackup) preencherAgendamentoBackup(agendamentoBackup);
+  });
+  document.getElementById('agendamento-backup-form').addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    adicionarHorarioAgendamento();  // horário digitado e não adicionado
+    var erro = document.getElementById('agendamento-backup-erro');
+    var botao = document.getElementById('btn-agendamento-backup-salvar');
+    erro.hidden = true;
+    botao.disabled = true;
+    apiFetch('/sistema/backups/agendamento', {
+      method: 'PUT',
+      body: JSON.stringify({
+        habilitado: document.getElementById('agendamento-backup-habilitado').checked,
+        dias: Array.prototype.map.call(document.querySelectorAll('[data-dia-backup]:checked'), function (c) { return Number(c.getAttribute('data-dia-backup')); }),
+        horarios: agendamentoHorarios,
+        retencao_dias: Number(document.getElementById('agendamento-backup-retencao').value)
+      })
+    })
+      .then(function (res) { if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível salvar o agendamento.'); }); return res.json(); })
+      .then(function (cfg) { preencherAgendamentoBackup(cfg); mostrarVagaToast('Agendamento de backup salvo.'); })
+      .catch(function (err) { erro.textContent = err.message; erro.hidden = false; })
+      .finally(function () { botao.disabled = false; });
   });
 
   var btnCriarBackup = document.getElementById('btn-criar-backup');

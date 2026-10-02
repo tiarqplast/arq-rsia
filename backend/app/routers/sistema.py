@@ -9,10 +9,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from .. import config, email_curriculos, graph, outlook_agenda, sharepoint_backup
+from .. import backup_agendamento, config, email_curriculos, graph, outlook_agenda, sharepoint_backup
 from ..auditoria import registrar_auditoria
 from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_libpq
 from ..config import DATABASE_URL
@@ -246,6 +247,61 @@ def enviar_sharepoint_agora(background_tasks: BackgroundTasks, admin: Recrutador
     return {"mensagem": "Cópia para o SharePoint iniciada. O resultado aparece aqui em alguns minutos."}
 
 
+def _retencao_configurada() -> int:
+    sessao = SessionLocal()
+    try:
+        return backup_agendamento.obter(sessao)["retencao_dias"]
+    finally:
+        sessao.close()
+
+
+class AgendamentoBackupIn(BaseModel):
+    habilitado: bool
+    dias: list[int]
+    horarios: list[str]
+    retencao_dias: int
+
+
+def _agendamento_backup(db: Session) -> dict:
+    cfg = backup_agendamento.obter(db)
+    ultima = backup_agendamento.ultima_execucao(db)
+    return {
+        **cfg,
+        "dias_semana": backup_agendamento.DIAS_SEMANA,
+        "retencoes_permitidas": backup_agendamento.RETENCOES_PERMITIDAS,
+        "proximas_execucoes": [h.isoformat() for h in backup_agendamento.proximas_execucoes(cfg)],
+        "ultima_execucao": ultima.isoformat(timespec="seconds") if ultima else None,
+        "verificador": backup_agendamento.situacao_do_timer(),
+        "sharepoint_horario": "02:45" if sharepoint_backup.configurado() else None,
+    }
+
+
+@router.get("/backups/agendamento")
+def obter_agendamento_backup(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    """Agendamento ativo do backup automático (horários locais de Boituva)."""
+    return _agendamento_backup(db)
+
+
+@router.put("/backups/agendamento")
+def salvar_agendamento_backup(
+    payload: AgendamentoBackupIn, db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual),
+):
+    try:
+        cfg = backup_agendamento.validar(payload.habilitado, payload.dias, payload.horarios, payload.retencao_dias)
+    except ValueError as erro:
+        raise HTTPException(status_code=400, detail=str(erro)) from None
+    backup_agendamento.salvar(db, cfg, admin.nome)
+    dias = ", ".join(backup_agendamento.DIAS_SEMANA[d] for d in cfg["dias"]) or "nenhum dia"
+    registrar_auditoria(
+        db, "alterou agendamento de backup", "sistema", None,
+        (f"Backup automático {'ativado' if cfg['habilitado'] else 'desativado'}: {dias}, às "
+         f"{', '.join(cfg['horarios']) or '—'}; retenção de {cfg['retencao_dias']} dias."),
+        admin.nome,
+    )
+    db.commit()
+    return _agendamento_backup(db)
+
+
 @router.get("/backups", response_model=list[BackupOut])
 def listar_backups(_admin: Recrutador = Depends(get_admin_atual)):
     if not BACKUPS_DIR.exists():
@@ -260,7 +316,7 @@ def listar_backups(_admin: Recrutador = Depends(get_admin_atual)):
 @router.post("/backups", response_model=BackupOut, status_code=201)
 def criar_backup_agora(db: Session = Depends(get_db), admin: Recrutador = Depends(get_admin_atual)):
     try:
-        arquivo = criar_backup()
+        arquivo = criar_backup(backup_agendamento.obter(db)["retencao_dias"])
     except (RuntimeError, subprocess.CalledProcessError) as erro:
         raise HTTPException(status_code=500, detail=f"Não foi possível gerar o backup: {erro}")
     registrar_auditoria(db, "gerou backup", "sistema", None, f"Gerou o backup manual {arquivo.name}.", admin.nome)
@@ -378,7 +434,7 @@ def restaurar_backup(
     # Rede de segurança: nunca restaura sem antes guardar o estado atual —
     # se algo der errado, dá para voltar a partir deste backup automático.
     try:
-        backup_seguranca = criar_backup()
+        backup_seguranca = criar_backup(_retencao_configurada())
     except (RuntimeError, subprocess.CalledProcessError) as erro:
         raise HTTPException(status_code=500, detail=f"Abortado: não foi possível gerar o backup de segurança antes de restaurar: {erro}")
 
