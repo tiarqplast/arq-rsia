@@ -152,6 +152,20 @@ def atualizar_recrutador(
     dados = payload.dict(exclude_unset=True)
     if "perfil" in dados:
         _validar_perfil(db, dados["perfil"])
+    if "email" in dados:
+        dados["email"] = (dados["email"] or "").strip()
+        if not dados["email"]:
+            raise HTTPException(status_code=400, detail="Informe o e-mail do usuário")
+    if "login" in dados:
+        dados["login"] = (dados["login"] or "").strip() or None
+    # Sem esta checagem o índice único do banco recusava a gravação com erro 500.
+    filtros = []
+    if dados.get("email"):
+        filtros.append(func.lower(Recrutador.email) == dados["email"].lower())
+    if dados.get("login"):
+        filtros.append(func.lower(Recrutador.login) == dados["login"].lower())
+    if filtros and db.query(Recrutador).filter(Recrutador.id != recrutador.id, or_(*filtros)).first():
+        raise HTTPException(status_code=409, detail="Já existe outro usuário com esse e-mail ou login")
 
     rebaixando = dados.get("perfil") not in (None, "admin") and recrutador.perfil == "admin"
     desativando = dados.get("ativo") is False and recrutador.perfil == "admin"

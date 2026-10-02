@@ -76,7 +76,7 @@ def test_cadastro_publico_grava_valores_normalizados(client, db_session):
 
 def test_cadastro_publico_recusa_data_invalida(client):
     resposta = client.post("/api/candidatos/cadastro", data={
-        "nome": "Fulano", "email": "f@teste.com", "cpf": "1", "consentimento_privacidade": "true",
+        "nome": "Fulano", "email": "f@teste.com", "cpf": "55555555555", "consentimento_privacidade": "true",
         "nascimento": "15/09/1673",
     })
     assert resposta.status_code == 400

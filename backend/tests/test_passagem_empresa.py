@@ -96,7 +96,7 @@ def test_falha_da_ia_deixa_sem_verificar_em_vez_de_alertar(client, criar_vaga, d
 
 
 def test_editar_ultima_empresa_para_arqplast_gera_alerta(client, criar_recrutador, token_recrutador, db_session):
-    candidato = Candidato(nome="Beltrano", email="beltrano@teste.com", cpf="222", passagem_empresa="nao")
+    candidato = Candidato(nome="Beltrano", email="beltrano@teste.com", cpf="22222222222", passagem_empresa="nao")
     db_session.add(candidato)
     db_session.commit()
     admin = criar_recrutador()

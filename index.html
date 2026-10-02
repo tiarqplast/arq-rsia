@@ -4776,7 +4776,7 @@ Vale Transporte para Boituva</textarea>
             var id = btn.getAttribute('data-excluir');
             pedirConfirmacaoExclusao('Excluir esta vaga? Essa ação não pode ser desfeita.', function () {
               apiFetch('/vagas/' + id, { method: 'DELETE' }).then(function (res) {
-                if (!res.ok && res.status !== 204) throw new Error('Erro ao excluir vaga');
+                if (!res.ok && res.status !== 204) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Erro ao excluir vaga'); });
                 carregarVagas();
               }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
             });
@@ -5561,7 +5561,7 @@ Vale Transporte para Boituva</textarea>
             var id = btn.getAttribute('data-excluir-perfil');
             pedirConfirmacaoExclusao('Excluir este perfil de vaga? Essa ação não pode ser desfeita.', function () {
               apiFetch('/perfis-vaga/' + id, { method: 'DELETE' }).then(function (res) {
-                if (!res.ok && res.status !== 204) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao excluir perfil'); });
+                if (!res.ok && res.status !== 204) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Erro ao excluir perfil'); });
                 carregarPerfisVaga();
               }).catch(function (err) { mostrarVagaToast(err.message, 'error'); });
             });

@@ -51,7 +51,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base, get_db
@@ -65,6 +65,13 @@ from app.security import TELAS_ACESSO, criar_token, hash_senha
 def db_session(tmp_path):
     db_path = tmp_path / "teste.db"
     engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
+
+    # O SQLite ignora chaves estrangeiras por padrão; sem isto, exclusões que
+    # o PostgreSQL recusa (vaga com candidaturas) passavam nos testes.
+    @event.listens_for(engine, "connect")
+    def _ativar_chaves_estrangeiras(conexao, _registro):
+        conexao.execute("PRAGMA foreign_keys=ON")
+
     Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     session = TestingSessionLocal()
@@ -212,7 +219,7 @@ def criar_candidato(db_session):
         dados = dict(
             nome=f"Candidato Teste {contador['n']}",
             email=f"candidato{contador['n']}@teste.com",
-            cpf=f"000.000.000-{contador['n']:02d}",
+            cpf=f"000000000{contador['n']:02d}",
         )
         dados.update(overrides)
         candidato = Candidato(**dados)

@@ -16,7 +16,7 @@ from .. import busca_talentos
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, CURRICULOS_DIR
-from ..dados_candidato import DadoInvalido, normalizar_dados_pessoais
+from ..dados_candidato import DadoInvalido, normalizar_cpf, normalizar_dados_pessoais
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
@@ -51,6 +51,13 @@ def _normalizar_nome(nome: str) -> str:
         palavra if indice > 0 and palavra in particulas else palavra.title()
         for indice, palavra in enumerate(palavras)
     )
+
+
+def _normalizar_cpf(cpf: Optional[str]) -> Optional[str]:
+    try:
+        return normalizar_cpf(cpf)
+    except DadoInvalido as erro:
+        raise HTTPException(status_code=400, detail=str(erro)) from None
 
 
 def _normalizar_dados_pessoais(**campos) -> dict:
@@ -167,6 +174,10 @@ def cadastro(
     if not consentimento_privacidade:
         raise HTTPException(status_code=400, detail="É necessário aceitar a Política de Privacidade para enviar a candidatura.")
     nome = _normalizar_nome(nome)
+    email = email.strip().lower()
+    cpf = _normalizar_cpf(cpf)
+    if not cpf:
+        raise HTTPException(status_code=400, detail="Informe o CPF.")
     pessoais = _normalizar_dados_pessoais(
         genero=genero, nascimento=nascimento, estado_civil=estado_civil, pcd=pcd, possui_filhos=possui_filhos,
     )
@@ -178,7 +189,7 @@ def cadastro(
     # querer se candidatar a outra vaga, ou reenviar um currículo atualizado.
     candidato = (
         db.query(Candidato)
-        .filter(or_(Candidato.email == email, Candidato.cpf == cpf))
+        .filter(or_(func.lower(Candidato.email) == email, Candidato.cpf == cpf))
         .first()
     )
 
@@ -487,7 +498,8 @@ def _persistir_sugestoes_iaap(candidato_id: int, vagas_permitidas: set[int], tex
 def buscar_candidato_existente(db: Session, email: str, cpf: Optional[str]) -> Optional[Candidato]:
     """Candidato já cadastrado com o mesmo e-mail (sem diferenciar
     maiúsculas) ou o mesmo CPF."""
-    condicoes = [func.lower(Candidato.email) == email.lower()]
+    condicoes = [func.lower(Candidato.email) == email.strip().lower()]
+    cpf = normalizar_cpf(cpf, estrito=False)
     if cpf:
         condicoes.append(Candidato.cpf == cpf)
     return db.query(Candidato).filter(or_(*condicoes)).first()
@@ -515,6 +527,9 @@ def criar_candidato_importado(
         with open(caminho_salvo, "wb") as destino:
             destino.write(conteudo)
         dados = {chave: (valor or None) for chave, valor in campos.items() if chave != "cargos_aderentes"}
+        # Importação por e-mail e em lote: CPF da IAAP fora do padrão fica vazio.
+        dados["cpf"] = normalizar_cpf(dados.get("cpf"), estrito=False)
+        dados["email"] = (dados.get("email") or "").strip().lower() or None
         candidato = Candidato(
             **dados,
             cargos_aderentes=serializar_cargos_aderentes(campos.get("cargos_aderentes")),
@@ -610,7 +625,7 @@ def importar_curriculo(
     depois pela edição do cadastro.
     """
     nome, email = _normalizar_nome(nome), email.strip().lower()
-    cpf = (cpf or "").strip() or None
+    cpf = _normalizar_cpf(cpf)
     if not nome or not email:
         raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
     if not origem_autorizada:
@@ -1064,7 +1079,7 @@ def atualizar_candidato_banco(
 
     nome = _normalizar_nome(payload.nome)
     email = payload.email.strip().lower()
-    cpf = (payload.cpf or "").strip() or None
+    cpf = _normalizar_cpf(payload.cpf)
     if not nome or not email:
         raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
 
