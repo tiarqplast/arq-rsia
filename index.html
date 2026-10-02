@@ -3394,6 +3394,11 @@ Vale Transporte para Boituva</textarea>
     });
     if (nome === 'dashboard') carregarDashboard();
     if (nome === 'auditoria') carregarAuditoria();
+    // Os subitens de Configurações só aparecem dentro de Configurações, para
+    // o menu lateral não precisar rolar em telas de notebook.
+    document.querySelectorAll('.app-nav__subitem[data-nav="configuracoes"]').forEach(function (item) {
+      item.hidden = perfilAtual !== 'admin' || nome !== 'configuracoes';
+    });
     if (nome === 'configuracoes') {
       document.getElementById('subview-config-geral').hidden = subview !== 'geral';
       document.getElementById('subview-config-alertas').hidden = subview !== 'alertas';
@@ -4317,11 +4322,6 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
-    document.getElementById('nav-item-config-alertas').hidden = perfilAtual !== 'admin';
-    document.getElementById('nav-item-config-email').hidden = perfilAtual !== 'admin';
-    document.getElementById('nav-item-config-backup').hidden = perfilAtual !== 'admin';
-    document.getElementById('nav-item-config-outlook').hidden = perfilAtual !== 'admin';
-    document.getElementById('nav-item-config-reprovacao').hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfigAgendaOutlook();
