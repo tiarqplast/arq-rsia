@@ -9,7 +9,10 @@ from ..database import get_db
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, validar_configuracao_avaliacao
 from ..cargos_aderentes import normalizar_cargos_aderentes, pontuar_aderencia_cargo
-from ..models import Candidato, CandidaturaHistorico, PerfilVaga, STATUS_VAGA_VALIDOS, Candidatura, Recrutador, Vaga, gerar_codigo_vaga
+from ..models import (
+    AnaliseCompatibilidadeHistorico, Candidato, CandidaturaHistorico, PerfilVaga, STATUS_VAGA_VALIDOS, Candidatura, Recrutador,
+    SugestaoVagaIAAP, Vaga, gerar_codigo_vaga,
+)
 from ..schemas import ReaproveitamentoResultadoOut, ReaproveitarCandidaturasInput, VagaBase, VagaCloneOut, VagaCreate, VagaOut, VagaUpdate
 from ..security import exigir_permissao, get_recrutador_atual, get_recrutador_opcional, permissoes_recrutador
 
@@ -463,6 +466,24 @@ def remover_vaga(
     vaga = db.get(Vaga, vaga_id)
     if not vaga:
         raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    # Candidaturas guardam o histórico do processo seletivo de cada candidato;
+    # o banco recusaria a exclusão (antes virava erro 500).
+    candidaturas = db.query(Candidatura).filter(Candidatura.vaga_id == vaga.id).count()
+    if candidaturas:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Esta vaga tem {candidaturas} candidatura(s) e não pode ser excluída, para não perder o "
+                "histórico dos candidatos. Altere o status para Cancelada ou Encerrada."
+            ),
+        )
+    # Sem candidaturas, o que ainda aponta para a vaga é descartável: sugestões
+    # da IAAP e análises de triagem saem junto; cópias (clonagem) ficam.
+    db.query(SugestaoVagaIAAP).filter(SugestaoVagaIAAP.vaga_id == vaga.id).delete(synchronize_session=False)
+    db.query(AnaliseCompatibilidadeHistorico).filter(
+        AnaliseCompatibilidadeHistorico.vaga_id == vaga.id
+    ).delete(synchronize_session=False)
+    db.query(Vaga).filter(Vaga.vaga_origem_id == vaga.id).update({Vaga.vaga_origem_id: None}, synchronize_session=False)
     registrar_auditoria(db, "excluiu", "vaga", vaga.id, f'Excluiu a vaga "{vaga.titulo}".', _recrutador.nome)
     db.delete(vaga)
     db.commit()

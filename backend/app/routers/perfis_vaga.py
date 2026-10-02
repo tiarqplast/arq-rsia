@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..avaliacao_iaap import validar_configuracao_avaliacao
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
-from ..models import PerfilVaga, Recrutador
+from ..models import PerfilVaga, Recrutador, Vaga
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
 from ..security import exigir_permissao
 
@@ -150,5 +150,14 @@ def remover_perfil_vaga(
     perfil = db.get(PerfilVaga, perfil_id)
     if not perfil:
         raise HTTPException(status_code=404, detail="Perfil de vaga não encontrado")
+    # As vagas guardam a própria cópia dos dados; o vínculo com o perfil
+    # alimenta o filtro por perfil dos indicadores. Antes virava erro 500.
+    vagas = db.query(Vaga).filter(Vaga.perfil_vaga_id == perfil.id).order_by(Vaga.id).all()
+    if vagas:
+        exemplos = ", ".join(v.codigo or v.titulo for v in vagas[:5]) + (" …" if len(vagas) > 5 else "")
+        raise HTTPException(
+            status_code=409,
+            detail=f"Este perfil é usado por {len(vagas)} vaga(s) ({exemplos}) e não pode ser excluído.",
+        )
     db.delete(perfil)
     db.commit()

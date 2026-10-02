@@ -108,6 +108,22 @@ def normalizar_nascimento(valor, hoje: date | None = None):
     return data.strftime("%d/%m/%Y")
 
 
+def normalizar_cpf(valor, estrito: bool = True):
+    """CPF só com os 11 dígitos — o formato gravado no banco, para que
+    "000.000.000-00" e "00000000000" sejam reconhecidos como a mesma pessoa.
+    Vazio vira None. Fora de 11 dígitos: DadoInvalido quando `estrito` (dado
+    digitado por uma pessoa); None quando não (dado extraído pela IAAP, que
+    pode vir cortado — melhor sem CPF do que com um CPF errado)."""
+    digitos = re.sub(r"\D", "", str(valor or ""))
+    if not digitos:
+        return None
+    if len(digitos) != 11:
+        if estrito:
+            raise DadoInvalido("CPF inválido: informe os 11 dígitos.")
+        return None
+    return digitos
+
+
 def normalizar_dados_pessoais(dados: dict) -> dict:
     """Devolve uma cópia de `dados` com os campos conhecidos normalizados.
     Levanta DadoInvalido com mensagem pronta para o usuário."""

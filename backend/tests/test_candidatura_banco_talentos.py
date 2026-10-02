@@ -125,9 +125,9 @@ def test_compartilhar_curriculo_exige_edicao_do_pipeline(
 def test_contagem_por_area_conta_candidatos_distintos(client, criar_vaga, criar_recrutador, token_recrutador):
     vaga_ti = criar_vaga(area="Tecnologia da Informação", status="publicada")
     vaga_rh = criar_vaga(area="Recursos Humanos", status="publicada")
-    client.post("/api/candidatos/cadastro", data=_cadastro_payload(vaga_id=vaga_ti.id, email="a@teste.com", cpf="1"))
-    client.post("/api/candidatos/cadastro", data=_cadastro_payload(vaga_id=vaga_rh.id, email="b@teste.com", cpf="2"))
-    client.post("/api/candidatos/cadastro", data=_cadastro_payload(vaga_id=vaga_rh.id, email="c@teste.com", cpf="3"))
+    client.post("/api/candidatos/cadastro", data=_cadastro_payload(vaga_id=vaga_ti.id, email="a@teste.com", cpf="11111111111"))
+    client.post("/api/candidatos/cadastro", data=_cadastro_payload(vaga_id=vaga_rh.id, email="b@teste.com", cpf="22222222222"))
+    client.post("/api/candidatos/cadastro", data=_cadastro_payload(vaga_id=vaga_rh.id, email="c@teste.com", cpf="33333333333"))
 
     admin = criar_recrutador()
     resposta = client.get("/api/candidatos/contagem-por-area", headers=token_recrutador(admin))
@@ -296,8 +296,8 @@ def test_editar_candidato_completa_dados_e_registra_auditoria(
 def test_editar_candidato_bloqueia_email_ou_cpf_duplicado(
     client, criar_candidato, criar_recrutador, token_recrutador
 ):
-    primeiro = criar_candidato(email="primeiro@teste.com", cpf="111")
-    segundo = criar_candidato(email="segundo@teste.com", cpf="222")
+    primeiro = criar_candidato(email="primeiro@teste.com", cpf="11111111111")
+    segundo = criar_candidato(email="segundo@teste.com", cpf="22222222222")
     admin = criar_recrutador()
 
     resposta = client.put(
