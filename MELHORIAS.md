@@ -244,3 +244,9 @@ Os itens são tratados individualmente, mediante priorização explícita.
     **obrigatoriamente antes de produção**, a restrição do app à caixa de
     seleção (item 32). Separar o segredo de dev e produção (item 33) também
     passa a ser mais importante, já que o app ganha acesso a e-mails.
+41. ~~**Cópia dos backups e dos currículos no SharePoint**~~ (concluído em
+    02/10/2026) — o backup diário só copiava o banco (`pg_dump`); os PDFs dos
+    currículos não tinham cópia fora do servidor. Agora, às 02:45, os backups
+    vão para `SP_TI/TI/99 - BACKUPS/04 - SISTEMA RSIA/banco` (90 dias) e a pasta
+    de currículos é espelhada em `.../curriculos`. O app tem `Sites.Selected`
+    com escrita liberada só no site SP_TI.
