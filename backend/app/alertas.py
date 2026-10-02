@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from .models import Alerta
 
 TIPO_CANDIDATURA_RECUSADA = "candidatura_recusada"
+TIPO_EMAIL_CURRICULO_ERRO = "email_curriculo_erro"
 
 
 def criar_alerta(

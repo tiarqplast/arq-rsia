@@ -10,7 +10,7 @@ import pytest
 
 import app.email_curriculos as email_curriculos
 from app.llm_gateway import ResultadoLLM
-from app.models import AuditoriaEvento as Auditoria, Candidato, EmailImportacao
+from app.models import Alerta, AuditoriaEvento as Auditoria, Candidato, EmailImportacao
 from app.routers import candidatos as rotas_candidatos
 
 CADASTRO = {
@@ -139,6 +139,10 @@ def test_mensagem_sem_curriculo_valido_vai_para_com_erro(caixa, db_session, anex
     assert caixa["movidas"]["m1"] == "Com erro"
     assert db_session.query(EmailImportacao).one().erro == motivo
     assert db_session.query(Candidato).count() == 0
+    # O RH é avisado no sino do cabeçalho.
+    alerta = db_session.query(Alerta).one()
+    assert alerta.tipo == "email_curriculo_erro" and alerta.status == "pendente"
+    assert motivo in alerta.dados and "Com erro" in alerta.mensagem
 
 
 def test_encaminhado_pelo_rh_sem_email_no_curriculo_nao_usa_o_email_do_recrutador(caixa, db_session):
@@ -179,6 +183,8 @@ def test_falha_da_iaap_mantem_a_mensagem_e_desiste_na_terceira_tentativa(caixa, 
     registro = db_session.query(EmailImportacao).one()
     assert registro.status == "erro" and "3 tentativas" in registro.erro
     assert caixa["movidas"]["m1"] == "Com erro"
+    # Só a desistência gera alerta — as tentativas pendentes, não.
+    assert db_session.query(Alerta).count() == 1
 
 
 def test_iaap_volta_e_a_mensagem_pendente_e_importada(caixa, db_session):
