@@ -949,6 +949,18 @@
     .ad-table__nome > span:last-child{display:flex;flex-direction:column;min-width:0;}
   }
   .ad-statusbar{display:flex;justify-content:space-between;gap:1rem;padding:.25rem .6rem;border-top:1px solid var(--line-soft);background:#f8fafc;font-size:.7rem;color:var(--ink-500);}
+  /* No computador o console ocupa a altura que sobra na tela: título fixo
+     e só a lista/painel rolam (antes a página também rolava, escondendo o
+     título). Empilhado (telas menores), a página rola normalmente. */
+  @media (min-width:1151px){
+    #view-configuracoes.is-console{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;}
+    #view-configuracoes.is-console > .ad-console:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;}
+    #view-recrutadores{overflow:hidden;}
+    .ad-console .ad-shell{flex:1 1 auto;min-height:0;}
+    .ad-console .ad-pane{min-height:0;}
+    .ad-console .ad-body{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);}
+    .ad-console .ad-table-wrap,.ad-console .ad-props{max-height:none;min-height:0;}
+  }
   @media (max-width:1150px){
     .ad-body{grid-template-columns:1fr;}
     .ad-console .ad-table-wrap{max-height:55vh;min-height:200px;border-right:0;border-bottom:1px solid var(--line-soft);}
@@ -3342,6 +3354,7 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('subview-config-geral').hidden = subview !== 'geral';
       document.getElementById('subview-config-alertas').hidden = subview !== 'alertas';
       document.getElementById('subview-config-email').hidden = subview !== 'email';
+      document.getElementById('view-configuracoes').classList.toggle('is-console', subview !== 'geral');
       if (subview === 'alertas') carregarConfigAlertas();
       else if (subview === 'email') carregarEmailCurriculos(true);
       else { carregarBackups(); carregarEmailCurriculos(false); carregarStatusSharepoint(); }
