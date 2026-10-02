@@ -56,6 +56,15 @@ def _admins_ativos_restantes(db: Session, ignorar_id: int) -> int:
     )
 
 
+_ROTULOS_CAMPOS = {"nome": "nome", "email": "e-mail", "login": "login AD", "perfil": "perfil"}
+
+
+def _descrever_mudanca(campo: str, anterior, novo) -> str:
+    if campo == "ativo":
+        return "conta ativada" if novo else "conta desativada"
+    return f'{_ROTULOS_CAMPOS.get(campo, campo)}: "{anterior or "nenhum"}" → "{novo or "nenhum"}"'
+
+
 @router.get("", response_model=list[RecrutadorOut])
 def listar_recrutadores(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
     ultimos_logins = dict(
@@ -75,7 +84,7 @@ def listar_recrutadores(db: Session = Depends(get_db), _admin: Recrutador = Depe
 def criar_recrutador(
     payload: RecrutadorCreate,
     db: Session = Depends(get_db),
-    _admin: Recrutador = Depends(get_admin_atual),
+    admin: Recrutador = Depends(get_admin_atual),
 ):
     _validar_perfil(db, payload.perfil)
     if not payload.login and not payload.senha:
@@ -96,6 +105,14 @@ def criar_recrutador(
         ativo=True,
     )
     db.add(recrutador)
+    db.flush()
+    registrar_auditoria(
+        db, "criou usuário", "usuario", recrutador.id,
+        f'Criou o usuário #{recrutador.id} "{recrutador.nome}" ({recrutador.email}; '
+        f'login AD: {recrutador.login or "nenhum"}; perfil: {recrutador.perfil}; '
+        f'senha local: {"definida" if recrutador.senha_hash else "não"}).',
+        admin.nome,
+    )
     db.commit()
     db.refresh(recrutador)
     return recrutador
@@ -122,11 +139,23 @@ def atualizar_recrutador(
         raise HTTPException(status_code=400, detail="Não é possível remover o último administrador ativo")
 
     senha = dados.pop("senha", None)
+    mudancas = []
     for field, value in dados.items():
+        anterior = getattr(recrutador, field)
+        if anterior != value:
+            mudancas.append(_descrever_mudanca(field, anterior, value))
         setattr(recrutador, field, value)
     if senha:
         recrutador.senha_hash = hash_senha(senha)
+        mudancas.append("senha local redefinida")
 
+    # O painel reenvia o formulário inteiro; salvar sem alterar nada não vira evento.
+    if mudancas:
+        registrar_auditoria(
+            db, "editou usuário", "usuario", recrutador.id,
+            f'Editou o usuário #{recrutador.id} "{recrutador.nome}": {"; ".join(mudancas)}.',
+            admin.nome,
+        )
     db.commit()
     db.refresh(recrutador)
     return recrutador
