@@ -1,0 +1,10 @@
+[Unit]
+Description=Copia backups e curriculos do Arq RSIA para o SharePoint
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=administrator
+WorkingDirectory=/home/administrator/arq-rsia/backend
+ExecStart=/usr/bin/python3 scripts/enviar_sharepoint.py
+TimeoutStartSec=1h

@@ -78,6 +78,18 @@ if LLM_SECONDARY_REASONING_EFFORT not in {"", "none", "low", "medium", "high"}:
     LLM_SECONDARY_REASONING_EFFORT = "none"
 LLM_SECONDARY_CONFIGURED = bool(LLM_SECONDARY_URL and LLM_SECONDARY_MODEL)
 
+# Cópia externa no SharePoint (app/sharepoint_backup.py): backups do banco e
+# a pasta de currículos vão para uma pasta de uma biblioteca do SharePoint,
+# pelo mesmo App Registration GRAPH_*, com a permissão Sites.Selected e
+# acesso de escrita concedido só ao site de destino. Vazio = desligado.
+# Ex.: SHAREPOINT_SITE=arqplastcombr.sharepoint.com:/sites/SP_TI,
+# SHAREPOINT_BIBLIOTECA=TI (trecho da URL da biblioteca),
+# SHAREPOINT_PASTA=99 - BACKUPS/04 - SISTEMA RSIA.
+SHAREPOINT_SITE = os.getenv("SHAREPOINT_SITE", "").strip().strip("/")
+SHAREPOINT_BIBLIOTECA = os.getenv("SHAREPOINT_BIBLIOTECA", "").strip().strip("/")
+SHAREPOINT_PASTA = os.getenv("SHAREPOINT_PASTA", "").strip().strip("/")
+SHAREPOINT_RETENCAO_BANCO_DIAS = max(1, int(os.getenv("SHAREPOINT_RETENCAO_BANCO_DIAS", "90")))
+
 # Agenda de Entrevistas → Outlook, via Microsoft Graph com credenciais de
 # aplicação (client credentials). É o mesmo App Registration do tenant usado
 # pelo pipeline-ai para envio de e-mail; além de Mail.Send, ele precisa da

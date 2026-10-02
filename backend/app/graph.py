@@ -107,3 +107,58 @@ def requisicao(
     if resposta.status_code == 204 or not resposta.content:
         return None
     return resposta.json()
+
+
+LIMITE_ENVIO_SIMPLES = 4 * 1024 * 1024
+TAMANHO_PARTE = 320 * 1024 * 16  # 5 MB, múltiplo de 320 KiB como o Graph exige
+
+
+def listar_tudo(caminho: str, params: dict | None = None, traduzir_erro=None) -> list[dict]:
+    """Segue @odata.nextLink até o fim e devolve todos os itens de `value`."""
+    itens, proximo, parametros = [], caminho, params
+    while proximo:
+        resposta = requisicao("GET", proximo, params=parametros, traduzir_erro=traduzir_erro) or {}
+        itens.extend(resposta.get("value", []))
+        link = resposta.get("@odata.nextLink")
+        proximo = link[len(GRAPH_BASE):] if link and link.startswith(GRAPH_BASE) else None
+        parametros = None  # o nextLink já traz os parâmetros
+    return itens
+
+
+def enviar_arquivo(caminho_item: str, conteudo: bytes, traduzir_erro=None) -> dict:
+    """Grava `conteudo` no item do OneDrive/SharePoint endereçado por
+    `caminho_item` (ex.: "/drives/{d}/items/{pasta}:/nome.pdf:"), substituindo
+    se já existir. Até 4 MB vai numa requisição; acima, por sessão de envio."""
+    token = _obter_token()
+    if len(conteudo) <= LIMITE_ENVIO_SIMPLES:
+        with _cliente_http() as cliente:
+            try:
+                resposta = cliente.put(
+                    f"{GRAPH_BASE}{caminho_item}/content", content=conteudo,
+                    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream"},
+                )
+            except httpx.HTTPError as erro:
+                raise GraphError(f"Falha ao conectar ao Microsoft Graph: {erro}") from erro
+        if resposta.status_code >= 400:
+            raise GraphError((traduzir_erro or _mensagem_padrao)(resposta.status_code, resposta.text),
+                             resposta.status_code, resposta.text[:500])
+        return resposta.json()
+
+    sessao = requisicao("POST", f"{caminho_item}/createUploadSession",
+                        {"item": {"@microsoft.graph.conflictBehavior": "replace"}}, traduzir_erro=traduzir_erro) or {}
+    url = sessao.get("uploadUrl")
+    if not url:
+        raise GraphError("O Microsoft Graph não abriu a sessão de envio do arquivo.")
+    total, resposta = len(conteudo), None
+    with httpx.Client(timeout=120) as cliente:  # a URL da sessão já é autenticada
+        for inicio in range(0, total, TAMANHO_PARTE):
+            parte = conteudo[inicio:inicio + TAMANHO_PARTE]
+            fim = inicio + len(parte) - 1
+            try:
+                resposta = cliente.put(url, content=parte, headers={"Content-Range": f"bytes {inicio}-{fim}/{total}"})
+            except httpx.HTTPError as erro:
+                raise GraphError(f"Falha ao enviar parte do arquivo ao Microsoft Graph: {erro}") from erro
+            if resposta.status_code >= 400:
+                raise GraphError((traduzir_erro or _mensagem_padrao)(resposta.status_code, resposta.text),
+                                 resposta.status_code, resposta.text[:500])
+    return resposta.json() if resposta is not None and resposta.content else {}

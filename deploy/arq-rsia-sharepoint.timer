@@ -1,0 +1,9 @@
+[Unit]
+Description=Agenda a copia diaria do Arq RSIA para o SharePoint (depois do backup das 02:15)
+
+[Timer]
+OnCalendar=*-*-* 02:45:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

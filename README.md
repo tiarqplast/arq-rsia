@@ -289,6 +289,7 @@ ambiente de desenvolvimento e chega à produção só pelo `deploy/deploy.sh`.
 | Backup agendado | não | diário às 02:15 |
 | Reprocessamento do índice da busca | não | diário às 03:00 |
 | Leitura da caixa de currículos | não | a cada 5 min (intervalo efetivo em Configurações) |
+| Cópia no SharePoint (backups + currículos) | não | diária às 02:45 |
 
 Os dois ambientes compartilham apenas o Ollama, o AD (login) e o modelo
 secundário. O role de desenvolvimento não tem permissão de conexão no banco de
@@ -421,6 +422,37 @@ Em produção está configurado com a origem real do painel/site de vagas.
 dump PostgreSQL em formato custom, valida-o com `pg_restore --list` e mantém
 30 dias em `backend/backups/` (diretório ignorado pelo Git). As unidades em
 `deploy/` agendam a rotina para 02:15 diariamente.
+
+**Cópia no SharePoint.** Às 02:45, depois do backup local, o timer
+`deploy/arq-rsia-sharepoint.timer` roda `scripts/enviar_sharepoint.py`
+(`backend/app/sharepoint_backup.py`), que envia para a pasta configurada:
+
+- `banco/`: os backups diários `arq-rsia-*.dump` ainda não enviados; os mais
+  antigos que `SHAREPOINT_RETENCAO_BANCO_DIAS` (padrão 90) são apagados lá;
+- `curriculos/`: espelho de `backend/storage/curriculos` — envia os novos ou
+  alterados e apaga os que saíram do sistema (currículo substituído), que vão
+  para a lixeira do SharePoint.
+
+O card de Backup em Configurações mostra o resultado da última cópia e tem
+"Enviar ao SharePoint agora". Configuração no `.env`:
+
+```bash
+SHAREPOINT_SITE=arqplastcombr.sharepoint.com:/sites/SP_TI
+SHAREPOINT_BIBLIOTECA=TI                       # trecho da URL da biblioteca
+SHAREPOINT_PASTA=99 - BACKUPS/04 - SISTEMA RSIA
+SHAREPOINT_RETENCAO_BANCO_DIAS=90
+```
+
+Pré-requisitos no Microsoft 365: permissão de aplicação **`Sites.Selected`**
+no App Registration `GRAPH_*` e acesso de escrita do app **somente** ao site
+de destino (`POST /sites/{site}/permissions` com `roles: ["write"]`, feito por
+um administrador pelo Graph Explorer ou `Grant-PnPAzureADAppSitePermission`).
+Instalação do timer:
+
+```bash
+sudo cp deploy/arq-rsia-sharepoint.service deploy/arq-rsia-sharepoint.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now arq-rsia-sharepoint.timer
+```
 
 A tela **Configurações** do painel (só para `admin`) expõe backup e
 restauração pela interface, além do agendamento automático:

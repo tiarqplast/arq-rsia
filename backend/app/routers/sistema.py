@@ -11,7 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Up
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from .. import config, email_curriculos, graph, outlook_agenda
+from .. import config, email_curriculos, graph, outlook_agenda, sharepoint_backup
 from ..auditoria import registrar_auditoria
 from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_libpq
 from ..config import DATABASE_URL
@@ -205,6 +205,29 @@ def historico_email_curriculos(db: Session = Depends(get_db), _admin: Recrutador
         )
         for registro, nome in linhas
     ]
+
+
+@router.get("/sharepoint")
+def status_sharepoint(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    """Situação da cópia diária no SharePoint (app/sharepoint_backup.py)."""
+    return {
+        "configurado": sharepoint_backup.configurado(),
+        "destino": " / ".join(filter(None, [config.SHAREPOINT_SITE, config.SHAREPOINT_BIBLIOTECA, config.SHAREPOINT_PASTA])),
+        "retencao_banco_dias": config.SHAREPOINT_RETENCAO_BANCO_DIAS,
+        "ultimo_envio": sharepoint_backup.ultimo_envio(db),
+    }
+
+
+@router.post("/sharepoint/enviar", status_code=202)
+def enviar_sharepoint_agora(background_tasks: BackgroundTasks, admin: Recrutador = Depends(get_admin_atual),
+                            db: Session = Depends(get_db)):
+    if not sharepoint_backup.configurado():
+        raise HTTPException(status_code=400, detail="A cópia no SharePoint não está configurada no servidor.")
+    registrar_auditoria(db, "enviou cópia ao SharePoint", "sistema", None,
+                        "Disparou manualmente a cópia de backups e currículos para o SharePoint.", admin.nome)
+    db.commit()
+    background_tasks.add_task(sharepoint_backup.sincronizar)
+    return {"mensagem": "Cópia para o SharePoint iniciada. O resultado aparece aqui em alguns minutos."}
 
 
 @router.get("/backups", response_model=list[BackupOut])

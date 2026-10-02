@@ -1406,11 +1406,13 @@
                 <p>Automático todo dia às 02:15, com retenção de 30 dias. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar".</p>
               </div>
               <div class="config-card__acoes">
+                <button type="button" class="btn btn--ghost btn--small" id="btn-enviar-sharepoint" hidden>Enviar ao SharePoint agora</button>
                 <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
                 <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
               </div>
               <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
             </header>
+            <p class="config-card__nota" id="sharepoint-status" style="margin:.8rem 1.3rem 0;" hidden></p>
             <div id="backups-erro" class="form-error config-card__erro" hidden></div>
             <div class="config-backups__cabecalho" aria-hidden="true"><span>Arquivo</span><span>Criado em</span><span>Tamanho</span><span></span></div>
             <div id="backups-lista" class="config-backups"></div>
@@ -2962,7 +2964,7 @@ Vale Transporte para Boituva</textarea>
     });
     if (nome === 'dashboard') carregarDashboard();
     if (nome === 'auditoria') carregarAuditoria();
-    if (nome === 'configuracoes') { carregarBackups(); carregarEmailCurriculos(); }
+    if (nome === 'configuracoes') { carregarBackups(); carregarEmailCurriculos(); carregarStatusSharepoint(); }
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
 
@@ -3230,6 +3232,40 @@ Vale Transporte para Boituva</textarea>
       'Exibidos ao reprovar um candidato'
     );
   }
+  // ---- Cópia no SharePoint (card de Backup) ----
+  function carregarStatusSharepoint() {
+    var el = document.getElementById('sharepoint-status');
+    apiFetch('/sistema/sharepoint')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (st) {
+        if (!st) return;
+        document.getElementById('btn-enviar-sharepoint').hidden = !st.configurado;
+        if (!st.configurado) { el.textContent = 'Cópia no SharePoint: não configurada.'; el.hidden = false; return; }
+        var u = st.ultimo_envio;
+        var texto = 'Cópia no SharePoint (' + st.destino + '): ';
+        if (!u) texto += 'ainda não enviada.';
+        else if (u.erro) texto += 'falhou em ' + formatarDataHoraISO(u.em) + ' — ' + u.erro;
+        else texto += 'última em ' + formatarDataHoraISO(u.em) + ' · ' + u.banco.enviados + ' backup(s) enviado(s), ' +
+          u.curriculos.total + ' currículos espelhados (' + u.curriculos.enviados + ' novos, ' + u.curriculos.removidos + ' removidos) · backups guardados por ' + st.retencao_banco_dias + ' dias.';
+        el.textContent = texto;
+        el.style.color = u && u.erro ? 'var(--danger)' : '';
+        el.hidden = false;
+      })
+      .catch(function () {});
+  }
+  document.getElementById('btn-enviar-sharepoint').addEventListener('click', function () {
+    var botao = this;
+    botao.disabled = true;
+    apiFetch('/sistema/sharepoint/enviar', { method: 'POST' })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível iniciar a cópia.'); });
+        return res.json();
+      })
+      .then(function (r) { mostrarVagaToast(r.mensagem); setTimeout(carregarStatusSharepoint, 30000); })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); })
+      .finally(function () { botao.disabled = false; });
+  });
+
   // ---- Currículos por e-mail (Configurações) ----
   var emailCvConfig = null;
   var EMAIL_CV_STATUS = { importado: 'Importado', atualizado: 'Currículo atualizado', pendente: 'Nova tentativa', erro: 'Com erro', ignorado: 'Ignorado' };
