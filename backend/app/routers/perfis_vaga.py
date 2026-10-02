@@ -91,7 +91,11 @@ def gerar_descricao_com_ia(
 
 
 @router.get("", response_model=list[PerfilVagaOut])
-def listar_perfis_vaga(db: Session = Depends(get_db), _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga"))):
+def listar_perfis_vaga(
+    db: Session = Depends(get_db),
+    # O cadastro de vagas usa a lista para "Preencher a partir de um perfil".
+    _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", ou=("vagas",))),
+):
     return db.query(PerfilVaga).order_by(PerfilVaga.titulo).all()
 
 
