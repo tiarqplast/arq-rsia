@@ -157,3 +157,30 @@ def test_exclusao_recusada_nao_registra_auditoria(client, db_session, criar_recr
 
     assert client.delete(f"/api/recrutadores/{admin.id}", headers=token_recrutador(admin)).status_code == 400
     assert db_session.query(AuditoriaEvento).filter_by(acao="excluiu usuário").count() == 0
+
+
+def test_criacao_e_edicao_de_usuario_ficam_na_auditoria(
+    client, db_session, criar_recrutador, criar_perfil_acesso, token_recrutador
+):
+    criar_perfil_acesso("recrutador")
+    admin = token_recrutador(criar_recrutador(email="admin@teste.com", nome="Admin Teste"))
+
+    criado = client.post("/api/recrutadores", headers=admin, json={
+        "nome": "Novo Usuário", "email": "novo@teste.com", "login": "novo.usuario", "perfil": "recrutador",
+    }).json()
+    criacao = db_session.query(AuditoriaEvento).filter_by(acao="criou usuário").one()
+    assert (criacao.entidade, criacao.entidade_id, criacao.responsavel) == ("usuario", criado["id"], "Admin Teste")
+    assert "novo@teste.com" in criacao.descricao and "novo.usuario" in criacao.descricao
+
+    # Reenviar o formulário sem mudanças não gera evento.
+    sem_mudanca = {"nome": "Novo Usuário", "email": "novo@teste.com", "login": "novo.usuario", "perfil": "recrutador", "ativo": True}
+    assert client.put(f"/api/recrutadores/{criado['id']}", headers=admin, json=sem_mudanca).status_code == 200
+    assert db_session.query(AuditoriaEvento).filter_by(acao="editou usuário").count() == 0
+
+    client.put(f"/api/recrutadores/{criado['id']}", headers=admin,
+               json={**sem_mudanca, "nome": "Nome Corrigido", "ativo": False, "senha": "Segredo#123"})
+    edicao = db_session.query(AuditoriaEvento).filter_by(acao="editou usuário").one()
+    assert edicao.entidade_id == criado["id"] and edicao.responsavel == "Admin Teste"
+    assert '"Novo Usuário" → "Nome Corrigido"' in edicao.descricao
+    assert "conta desativada" in edicao.descricao and "senha local redefinida" in edicao.descricao
+    assert "Segredo#123" not in edicao.descricao
