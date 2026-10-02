@@ -316,47 +316,15 @@
   .config-resumo__item.is-info{border-left-color:var(--brand-500);}
   .config-resumo__item.is-info .config-resumo__icone{background:#e0ecf8;color:var(--brand-700);}
 
-  .config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch;}
-  .config-card{display:flex;flex-direction:column;min-width:0;scroll-margin-top:1rem;}
-  .config-card--largo{grid-column:1/-1;}
-  .config-card.is-destacado{animation:config-destaque 1.2s ease-out;}
-  @keyframes config-destaque{0%{box-shadow:0 0 0 3px var(--brand-300);}100%{box-shadow:var(--shadow-glass);}}
-  .config-card__head{display:flex;gap:.85rem;align-items:flex-start;padding:1.1rem 1.3rem;border-bottom:1px solid var(--line-soft);}
-  .config-card__icone{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#e0ecf8;color:var(--brand-700);}
-  .config-card__titulo{flex:1;min-width:0;}
-  .config-card__titulo h2{font-size:1rem;margin:0;color:var(--ink-900);}
-  .config-card__titulo p{font-size:.8rem;color:var(--ink-500);line-height:1.45;margin:.2rem 0 0;}
-  .config-card__acoes{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;}
-  .config-card__corpo{padding:1rem 1.3rem 1.2rem;}
-  .config-card__erro{margin:1rem 1.3rem 0;}
-  .config-card__rodape{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:1rem;}
-  .config-card__nota{font-size:.74rem;color:var(--ink-500);}
-  .config-card .outlook-convite{border:none;background:none;padding:0;margin:0;}
-  .config-card .outlook-convite__rotulo{margin-top:0;}
-  .config-card .outlook-convite__add input{border:1px solid var(--line);border-radius:var(--radius-sm);padding:0.55rem 0.8rem;font:inherit;font-size:.88rem;background:rgba(255,255,255,0.95);color:var(--ink-700);}
-  .config-card .outlook-convite__add input:focus-visible{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 3px rgba(59,130,246,.18);}
-  .config-card__rodape .btn{white-space:nowrap;flex:0 0 auto;}
 
-  .config-inline-form{display:flex;gap:.6rem;align-items:flex-end;margin-bottom:1rem;}
-  .config-inline-form .field{flex:1;margin:0;}
-  .config-inline-form .btn{flex:0 0 auto;}
-  .config-chips{display:flex;flex-wrap:wrap;gap:.45rem;}
-  .config-chip{display:inline-flex;align-items:center;padding:.35rem .75rem;border-radius:999px;background:#f1f5f9;border:1px solid var(--line-soft);font-size:.78rem;font-weight:600;color:var(--ink-800);}
-  .config-chips .empty-state{padding:.5rem 0;text-align:left;}
 
 
   @media(max-width:1100px){
-    .config-grid{grid-template-columns:1fr;}
     .config-resumo{grid-template-columns:1fr;gap:.5rem;}
     .config-resumo__item{padding:.6rem .85rem;}
     .config-resumo__icone{width:32px;height:32px;}
-    .config-card__head{flex-wrap:wrap;}
-    .config-card__acoes{width:100%;justify-content:flex-start;}
   }
   @media(max-width:760px){
-    .config-card__rodape{flex-direction:column;align-items:stretch;}
-    .config-card__acoes .btn{flex:1;}
-    .config-inline-form{flex-direction:column;align-items:stretch;}
   }
 
   /* Dashboard compacto para notebooks: mantém métricas, filtros e os quatro
@@ -913,6 +881,12 @@
   .ad-lista{margin:.4rem 0 .6rem 1rem;padding:0;font-size:.74rem;line-height:1.45;color:var(--ink-700);}
   .ad-lista li{margin-bottom:.25rem;}
   .ad-backup__politica{margin-top:.8rem;padding-top:.6rem;border-top:1px solid var(--line-soft);font-size:.72rem;color:var(--ink-500);}
+  .ad-outlook.outlook-convite{border:none;background:none;padding:0;margin:0;}
+  .ad-outlook .outlook-chips{margin-bottom:.45rem;}
+  .ad-outlook .outlook-convite__add{display:flex;gap:.35rem;}
+  .ad-outlook .outlook-convite__add .ad-input{flex:1;min-width:0;}
+  .ad-outlook .outlook-convite__dica{font-size:.7rem;margin:.3rem 0 0;}
+  .ad-tipo-detalhe{margin-top:.8rem;padding-top:.6rem;border-top:1px solid var(--line-soft);}
   .ad-perfis{margin:0;padding:.45rem .6rem .5rem;border:1px solid var(--line-soft);border-radius:6px;}
   .ad-perfis legend{padding:0 .3rem;font-size:.66rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-500);}
   .ad-perfis .check-row{font-size:.76rem;margin:.15rem 0;}
@@ -1342,17 +1316,25 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
             <span class="app-nav__label">Configurações</span>
           </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="alertas" id="nav-item-config-alertas" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg>
+            <span class="app-nav__label">Alertas</span>
+          </button>
           <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="backup" id="nav-item-config-backup" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg>
             <span class="app-nav__label">Backup</span>
           </button>
-          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="email" id="nav-item-config-email" hidden>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="outlook" id="nav-item-config-outlook" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-mail"/></svg>
+            <span class="app-nav__label">Convites do Outlook</span>
+          </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="email" id="nav-item-config-email" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg>
             <span class="app-nav__label">Currículos por e-mail</span>
           </button>
-          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="alertas" id="nav-item-config-alertas" hidden>
-            <svg width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg>
-            <span class="app-nav__label">Alertas</span>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="reprovacao" id="nav-item-config-reprovacao" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg>
+            <span class="app-nav__label">Tipos de reprovação</span>
           </button>
           <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-eye"/></svg>
@@ -1444,7 +1426,7 @@
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Último backup</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
-            <button type="button" class="config-resumo__item" id="config-resumo-outlook" data-config-ir="config-card-outlook">
+            <button type="button" class="config-resumo__item" id="config-resumo-outlook" data-config-subtela="outlook">
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Convites do Outlook</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
@@ -1452,67 +1434,95 @@
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Currículos por e-mail</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
-            <button type="button" class="config-resumo__item" id="config-resumo-reprovacao" data-config-ir="config-card-reprovacao">
+            <button type="button" class="config-resumo__item" id="config-resumo-reprovacao" data-config-subtela="reprovacao">
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Tipos de reprovação</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
           </div>
 
-          <div class="config-grid">
-            <section class="card config-card" id="config-card-reprovacao">
-              <header class="config-card__head">
-                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg></span>
-                <div class="config-card__titulo">
-                  <h2>Tipos de reprovação</h2>
-                  <p>Opções do modal de reprovação. As classificações já usadas continuam preservadas no histórico dos candidatos.</p>
-                </div>
-              </header>
-              <div class="config-card__corpo">
-                <form class="config-inline-form" id="tipo-reprovacao-form">
-                  <div class="field">
-                    <label for="tipo-reprovacao-nome">Novo tipo</label>
-                    <input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required>
-                  </div>
-                  <button type="submit" class="btn btn--primary btn--small" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
-                </form>
-                <div id="tipos-reprovacao-erro" class="form-error" hidden></div>
-                <div id="tipos-reprovacao-lista" class="config-chips"></div>
+        </div>
+        <div id="subview-config-reprovacao" class="ad-console" hidden>
+          <div class="page-head">
+            <h1>Tipos de reprovação<span class="dot"></span></h1>
+            <p>Opções do modal de reprovação. As classificações já usadas continuam preservadas no histórico dos candidatos.</p>
+          </div>
+          <div class="ad-shell">
+            <nav class="ad-tree" aria-label="Seções">
+              <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-x"/></svg><span>Reprovação</span></span>
+              <button type="button" class="ad-tree__item is-ativo"><svg width="13" height="13" aria-hidden="true"><use href="#i-list"/></svg>Tipos de reprovação<span class="ad-tree__conta" id="tipos-reprovacao-conta"></span></button>
+            </nav>
+            <section class="ad-pane">
+              <div class="ad-toolbar" role="toolbar" aria-label="Ações de tipos de reprovação">
+                <button type="button" class="ad-tool ad-tool--primario" id="btn-novo-tipo-reprovacao"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus"/></svg>Novo tipo</button>
+                <span class="ad-toolbar__sep" aria-hidden="true"></span>
+                <input type="search" class="ad-input ad-toolbar__busca" id="tipos-reprovacao-busca" placeholder="Localizar tipo" aria-label="Localizar tipo de reprovação">
               </div>
-            </section>
-
-            <section class="card config-card" id="config-card-outlook">
-              <header class="config-card__head">
-                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span>
-                <div class="config-card__titulo">
-                  <h2>Convites do Outlook</h2>
-                  <p>A entrevista vai para a agenda de quem agendou. Estes participantes (ex.: diretoria) já vêm marcados em cada agendamento; o candidato não é convidado.</p>
-                </div>
-                <span class="outlook-status" id="config-outlook-situacao"></span>
-              </header>
-              <form class="config-card__corpo" id="config-outlook-form">
-                <div class="outlook-convite" id="config-outlook-participantes" data-outlook-convite>
-                  <label class="outlook-convite__toggle" hidden><input type="checkbox" data-outlook-enviar checked></label>
-                  <div data-outlook-participantes-wrap>
-                    <span class="outlook-convite__rotulo">Participantes padrão</span>
-                    <div class="outlook-chips" data-outlook-chips></div>
-                    <div class="outlook-convite__add">
-                      <input type="email" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante padrão">
-                      <button type="button" class="btn btn--ghost btn--small" data-outlook-adicionar>Adicionar</button>
+              <div id="tipos-reprovacao-erro" class="form-error ad-console__erro" hidden></div>
+              <div class="ad-body">
+                <div class="ad-table-wrap" id="tipos-reprovacao-lista" tabindex="0" aria-label="Tipos de reprovação"></div>
+                <aside class="ad-props" aria-labelledby="tipo-reprovacao-form-titulo">
+                  <div class="ad-props__head"><h2 id="tipo-reprovacao-form-titulo">Novo tipo</h2></div>
+                  <form id="tipo-reprovacao-form" class="ad-form">
+                    <div class="field ad-form__full"><label for="tipo-reprovacao-nome">Nome do tipo *</label><input id="tipo-reprovacao-nome" maxlength="120" placeholder="Ex.: Requisitos técnicos não atendidos" required></div>
+                    <p class="ad-props__info ad-form__full">Os tipos não podem ser renomeados nem excluídos, para não alterar o histórico das reprovações já registradas.</p>
+                    <div class="ad-form__acoes ad-form__full">
+                      <button type="submit" class="ad-tool ad-tool--primario" id="btn-cadastrar-tipo-reprovacao">Cadastrar tipo</button>
                     </div>
-                    <p class="outlook-convite__dica" data-outlook-dica>Somente e-mails internos. Pressione Enter para adicionar.</p>
-                  </div>
-                </div>
-                <div id="config-outlook-erro" class="form-error" hidden></div>
-                <div class="config-card__rodape">
-                  <span class="config-card__nota" id="config-outlook-nota"></span>
-                  <button type="submit" class="btn btn--primary btn--small" id="btn-salvar-config-outlook">Salvar participantes</button>
-                </div>
-              </form>
+                  </form>
+                  <dl class="ad-detalhes ad-tipo-detalhe" id="tipo-reprovacao-detalhe" hidden></dl>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="tipos-reprovacao-status" aria-live="polite"></div>
             </section>
-
-
           </div>
         </div>
+
+        <div id="subview-config-outlook" class="ad-console" hidden>
+          <div class="page-head">
+            <h1>Convites do Outlook<span class="dot"></span></h1>
+            <p>A entrevista vai para a agenda de quem agendou. Os participantes padrão (ex.: diretoria) já vêm marcados em cada agendamento; o candidato não é convidado.</p>
+          </div>
+          <div class="ad-shell">
+            <nav class="ad-tree" aria-label="Seções">
+              <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-clock"/></svg><span>Agenda de entrevistas</span></span>
+              <button type="button" class="ad-tree__item is-ativo"><svg width="13" height="13" aria-hidden="true"><use href="#i-mail"/></svg>Convites do Outlook</button>
+            </nav>
+            <section class="ad-pane">
+              <div class="ad-toolbar" role="toolbar" aria-label="Situação do Outlook">
+                <span class="ad-toolbar__dica" id="config-outlook-situacao"></span>
+              </div>
+              <div class="ad-body">
+                <div class="ad-table-wrap ad-situacao">
+                  <table class="ad-table"><thead><tr><th>Situação da integração</th><th></th></tr></thead><tbody id="config-outlook-tabela"></tbody></table>
+                </div>
+                <aside class="ad-props" aria-labelledby="config-outlook-titulo">
+                  <div class="ad-props__head"><h2 id="config-outlook-titulo">Participantes padrão</h2></div>
+                  <div id="config-outlook-erro" class="form-error" hidden></div>
+                  <form id="config-outlook-form" class="ad-form">
+                    <div class="outlook-convite ad-form__full ad-outlook" id="config-outlook-participantes" data-outlook-convite>
+                      <label class="outlook-convite__toggle" hidden><input type="checkbox" data-outlook-enviar checked></label>
+                      <div data-outlook-participantes-wrap>
+                        <div class="outlook-chips" data-outlook-chips></div>
+                        <div class="outlook-convite__add">
+                          <input type="email" class="ad-input" data-outlook-input placeholder="nome@arqplast.com.br" aria-label="Adicionar participante padrão">
+                          <button type="button" class="ad-tool" data-outlook-adicionar>Adicionar</button>
+                        </div>
+                        <p class="outlook-convite__dica" data-outlook-dica>Somente e-mails internos. Pressione Enter para adicionar.</p>
+                      </div>
+                    </div>
+                    <p class="ad-props__info ad-form__full" id="config-outlook-nota"></p>
+                    <div class="ad-form__acoes ad-form__full">
+                      <button type="button" class="ad-tool" id="btn-cancelar-config-outlook">Cancelar</button>
+                      <button type="submit" class="ad-tool ad-tool--primario" id="btn-salvar-config-outlook">Salvar participantes</button>
+                    </div>
+                  </form>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="config-outlook-status" aria-live="polite"></div>
+            </section>
+          </div>
+        </div>
+
         <div id="subview-config-backup" class="ad-console" hidden>
           <div class="page-head">
             <h1>Backup<span class="dot"></span></h1>
@@ -3389,10 +3399,14 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('subview-config-alertas').hidden = subview !== 'alertas';
       document.getElementById('subview-config-email').hidden = subview !== 'email';
       document.getElementById('subview-config-backup').hidden = subview !== 'backup';
+      document.getElementById('subview-config-outlook').hidden = subview !== 'outlook';
+      document.getElementById('subview-config-reprovacao').hidden = subview !== 'reprovacao';
       document.getElementById('view-configuracoes').classList.toggle('is-console', subview !== 'geral');
       if (subview === 'alertas') carregarConfigAlertas();
       else if (subview === 'email') carregarEmailCurriculos(true);
       else if (subview === 'backup') { carregarBackups(); carregarStatusSharepoint(); }
+      else if (subview === 'outlook') carregarConfigAgendaOutlook();
+      else if (subview === 'reprovacao') carregarTiposReprovacaoConfiguracao();
       else { carregarBackups(); carregarEmailCurriculos(false); }
     }
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
@@ -3600,12 +3614,42 @@ Vale Transporte para Boituva</textarea>
   }
 
   function renderizarTiposReprovacaoConfiguracao() {
-    var lista = document.getElementById('tipos-reprovacao-lista');
-    lista.innerHTML = tiposReprovacaoCache.map(function (tipo) {
-      return '<span class="config-chip">' + escapeHtml(tipo) + '</span>';
-    }).join('') || '<div class="empty-state">Nenhum tipo cadastrado.</div>';
     atualizarResumoConfiguracoes();
+    var lista = document.getElementById('tipos-reprovacao-lista');
+    var busca = document.getElementById('tipos-reprovacao-busca').value.trim().toLowerCase();
+    var itens = tiposReprovacaoUso.filter(function (t) { return !busca || t.nome.toLowerCase().indexOf(busca) !== -1; });
+    var totalUsos = tiposReprovacaoUso.reduce(function (soma, t) { return soma + t.usos; }, 0);
+    document.getElementById('tipos-reprovacao-conta').textContent = tiposReprovacaoUso.length || '';
+    lista.innerHTML = !tiposReprovacaoUso.length ? '<div class="ad-vazio">Nenhum tipo cadastrado.</div>'
+      : !itens.length ? '<div class="ad-vazio">Nenhum tipo com esse nome.</div>'
+      : '<table class="ad-table"><thead><tr><th>Tipo de reprovação</th><th>Reprovações</th></tr></thead><tbody>' +
+        itens.map(function (t) {
+          return '<tr data-tipo-reprovacao="' + escapeHtml(t.nome) + '"' + (t.nome === tipoReprovacaoSelecionado ? ' class="is-selecionado"' : '') + '>' +
+            '<td title="' + escapeHtml(t.nome) + '"><span class="ad-table__nome"><span class="ad-icone"><svg width="10" height="10" aria-hidden="true"><use href="#i-x"/></svg></span><span>' + escapeHtml(t.nome) + '</span></span></td>' +
+            '<td>' + (t.usos || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    var selecionado = tiposReprovacaoUso.find(function (t) { return t.nome === tipoReprovacaoSelecionado; });
+    var detalhe = document.getElementById('tipo-reprovacao-detalhe');
+    detalhe.hidden = !selecionado;
+    if (selecionado) {
+      detalhe.innerHTML = '<dt>Selecionado</dt><dd>' + escapeHtml(selecionado.nome) + '</dd><dt>Reprovações</dt><dd>' +
+        (selecionado.usos ? plural(selecionado.usos, 'candidatura', 'candidaturas') : 'Ainda não usado') + '</dd>';
+    }
+    document.getElementById('tipos-reprovacao-status').innerHTML = '<span>' + plural(tiposReprovacaoUso.length, 'tipo', 'tipos') + ' · ' +
+      plural(totalUsos, 'reprovação classificada', 'reprovações classificadas') + (itens.length !== tiposReprovacaoUso.length ? ' · exibindo ' + itens.length : '') + '</span>' +
+      (selecionado ? '<span>Selecionado: ' + escapeHtml(selecionado.nome) + '</span>' : '');
   }
+
+  document.getElementById('tipos-reprovacao-busca').addEventListener('input', renderizarTiposReprovacaoConfiguracao);
+  document.getElementById('tipos-reprovacao-lista').addEventListener('click', function (evt) {
+    var linha = evt.target.closest('tr[data-tipo-reprovacao]');
+    if (!linha) return;
+    tipoReprovacaoSelecionado = linha.getAttribute('data-tipo-reprovacao');
+    renderizarTiposReprovacaoConfiguracao();
+  });
+  document.getElementById('btn-novo-tipo-reprovacao').addEventListener('click', function () {
+    document.getElementById('tipo-reprovacao-nome').focus();
+  });
 
   // ---- Faixa de resumo da tela Configurações ----
   // Cada indicador reflete o que já foi carregado nos cartões abaixo; a cor
@@ -3957,23 +4001,20 @@ Vale Transporte para Boituva</textarea>
   document.querySelectorAll('[data-config-subtela]').forEach(function (botao) {
     botao.addEventListener('click', function () { mostrarView('configuracoes', botao.getAttribute('data-config-subtela')); });
   });
-  document.querySelectorAll('[data-config-ir]').forEach(function (botao) {
-    botao.addEventListener('click', function () {
-      var cartao = document.getElementById(botao.getAttribute('data-config-ir'));
-      cartao.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      cartao.classList.remove('is-destacado');
-      void cartao.offsetWidth;
-      cartao.classList.add('is-destacado');
-    });
-  });
+  // ---- Configurações › Tipos de reprovação (console) ----
+  var tiposReprovacaoUso = [];
+  var tipoReprovacaoSelecionado = null;
 
   function carregarTiposReprovacaoConfiguracao() {
     var lista = document.getElementById('tipos-reprovacao-lista');
     var erro = document.getElementById('tipos-reprovacao-erro');
     erro.hidden = true;
-    lista.innerHTML = '<div class="empty-state"><span class="btn-spinner" aria-hidden="true"></span>Carregando tipos…</div>';
-    buscarTiposReprovacao(true)
-      .then(renderizarTiposReprovacaoConfiguracao)
+    if (!tiposReprovacaoUso.length) lista.innerHTML = '<div class="ad-vazio">Carregando tipos…</div>';
+    // O resumo da tela Geral usa o catálogo; a subtela, o catálogo com o uso.
+    buscarTiposReprovacao(true).then(renderizarTiposReprovacaoConfiguracao).catch(function () {});
+    apiFetch('/sistema/tipos-reprovacao/uso')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar os tipos de reprovação.'); return res.json(); })
+      .then(function (uso) { tiposReprovacaoUso = uso; renderizarTiposReprovacaoConfiguracao(); })
       .catch(function (err) {
         lista.innerHTML = '';
         erro.textContent = err.message;
@@ -4001,8 +4042,9 @@ Vale Transporte para Boituva</textarea>
       })
       .then(function (tipos) {
         tiposReprovacaoCache = tipos;
+        tipoReprovacaoSelecionado = nome;
         tipoReprovacaoNome.value = '';
-        renderizarTiposReprovacaoConfiguracao();
+        carregarTiposReprovacaoConfiguracao();
         mostrarVagaToast('Tipo de reprovação cadastrado com sucesso.');
       })
       .catch(function (err) {
@@ -4278,6 +4320,8 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('nav-item-config-alertas').hidden = perfilAtual !== 'admin';
     document.getElementById('nav-item-config-email').hidden = perfilAtual !== 'admin';
     document.getElementById('nav-item-config-backup').hidden = perfilAtual !== 'admin';
+    document.getElementById('nav-item-config-outlook').hidden = perfilAtual !== 'admin';
+    document.getElementById('nav-item-config-reprovacao').hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfigAgendaOutlook();
@@ -5702,17 +5746,33 @@ Vale Transporte para Boituva</textarea>
   }
 
   function renderizarConfigOutlook() {
-    var situacao = document.getElementById('config-outlook-situacao');
-    situacao.className = 'outlook-status outlook-status--' + (agendaOutlookConfig.habilitada ? 'sincronizado' : 'nao_enviado');
-    situacao.textContent = agendaOutlookConfig.habilitada ? 'Ativa' : 'Desligada';
-    var nota = [];
-    if (!agendaOutlookConfig.habilitada) nota.push('Integração desligada no servidor (OUTLOOK_AGENDA_HABILITADA).');
-    if (agendaOutlookConfig.convites_redirecionados_para) nota.push('Ambiente de testes: convites vão para ' + agendaOutlookConfig.convites_redirecionados_para + '.');
-    if (agendaOutlookConfig.duracao_padrao_min) nota.push('Duração padrão: ' + agendaOutlookConfig.duracao_padrao_min + ' min.');
-    document.getElementById('config-outlook-nota').textContent = nota.join(' ');
-    conviteOutlookConfig.preparar(agendaOutlookConfig.participantes_padrao || []);
+    var cfg = agendaOutlookConfig;
+    var participantes = (cfg.participantes_padrao || []).length;
+    document.getElementById('config-outlook-situacao').textContent = cfg.habilitada
+      ? 'Integração ativa: cada entrevista agendada vira um evento na agenda de quem agendou.'
+      : 'Integração desligada no servidor (OUTLOOK_AGENDA_HABILITADA).';
+    var linhas = [
+      ['Integração', '<span class="ad-tag ad-tag--' + (cfg.habilitada ? 'ativo">Ativa' : 'inativo">Desligada') + '</span>'],
+      ['Participantes padrão', participantes ? escapeHtml((cfg.participantes_padrao || []).join(', ')) : 'Nenhum'],
+      ['Duração padrão', cfg.duracao_padrao_min ? cfg.duracao_padrao_min + ' minutos' : '—'],
+      ['Domínios permitidos', (cfg.dominios_permitidos || []).map(function (d) { return '@' + escapeHtml(d); }).join(', ') || 'Qualquer domínio'],
+      ['Modo de testes', cfg.convites_redirecionados_para
+        ? '<span class="ad-tag ad-tag--pendente">Ativo</span> convites vão para ' + escapeHtml(cfg.convites_redirecionados_para)
+        : 'Desligado (convites vão aos participantes reais)']
+    ];
+    document.getElementById('config-outlook-tabela').innerHTML = linhas.map(function (l) {
+      return '<tr><td>' + l[0] + '</td><td>' + l[1] + '</td></tr>';
+    }).join('');
+    document.getElementById('config-outlook-nota').textContent = 'Eles podem ser removidos ou acrescentados em cada agendamento.';
+    document.getElementById('config-outlook-status').innerHTML = '<span>' + (cfg.habilitada ? 'Integração ativa' : 'Integração desligada') + ' · ' +
+      plural(participantes, 'participante padrão', 'participantes padrão') + '</span>';
+    conviteOutlookConfig.preparar(cfg.participantes_padrao || []);
     atualizarResumoConfiguracoes();
   }
+  document.getElementById('btn-cancelar-config-outlook').addEventListener('click', function () {
+    document.getElementById('config-outlook-erro').hidden = true;
+    conviteOutlookConfig.preparar(agendaOutlookConfig.participantes_padrao || []);
+  });
 
   document.getElementById('config-outlook-form').addEventListener('submit', function (evt) {
     evt.preventDefault();

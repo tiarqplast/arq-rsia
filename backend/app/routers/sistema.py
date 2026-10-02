@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import config, email_curriculos, graph, outlook_agenda, sharepoint_backup
@@ -16,7 +17,7 @@ from ..auditoria import registrar_auditoria
 from ..backup import DESTINO as BACKUPS_DIR, caminho_livre, criar_backup, url_libpq
 from ..config import DATABASE_URL
 from ..database import SessionLocal, engine, get_db
-from ..models import Candidato, EmailImportacao, Recrutador
+from ..models import Candidato, Candidatura, EmailImportacao, Recrutador
 from ..schemas import (
     AgendaOutlookConfigOut,
     BackupOut,
@@ -57,6 +58,19 @@ def listar_tipos_de_reprovacao(
     """O catálogo é lido por qualquer recrutador autenticado que possa abrir
     um modal de reprovação; somente o admin pode acrescentar opções."""
     return listar_tipos_reprovacao(db)
+
+
+@router.get("/tipos-reprovacao/uso")
+def uso_dos_tipos_de_reprovacao(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
+    """Catálogo com quantas candidaturas foram reprovadas com cada tipo
+    (Configurações › Tipos de reprovação)."""
+    usos = dict(
+        db.query(Candidatura.tipo_reprovacao, func.count(Candidatura.id))
+        .filter(Candidatura.tipo_reprovacao.isnot(None))
+        .group_by(Candidatura.tipo_reprovacao)
+        .all()
+    )
+    return [{"nome": nome, "usos": usos.get(nome, 0)} for nome in listar_tipos_reprovacao(db)]
 
 
 @router.post("/tipos-reprovacao", response_model=list[str], status_code=201)
