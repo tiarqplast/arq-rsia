@@ -234,16 +234,19 @@ Os itens são tratados individualmente, mediante priorização explícita.
     c) **Plataforma externa** (ex.: Juicebox/PeopleGPT), integrada por
        exportação/importação.
     Também a definir: se haverá licença do LinkedIn Recruiter ou Recruiter Lite.
-40. **Importação automática de currículos por e-mail** — em desenvolvimento
-    (dev). Uma pasta da caixa de seleção é lida a cada 15 min (configurável em
-    Configurações) e cada anexo PDF/DOCX entra no Banco de Talentos pelo mesmo
-    fluxo da importação manual, marcado "E-mail – revisar". Candidato já
-    cadastrado tem só o currículo substituído. Mensagens vão para
-    "Processados" ou "Com erro"; falha da IAAP é tentada de novo até 3 vezes.
-    Pré-requisitos no Microsoft 365: permissão `Mail.ReadWrite` e,
-    **obrigatoriamente antes de produção**, a restrição do app à caixa de
-    seleção (item 32). Separar o segredo de dev e produção (item 33) também
-    passa a ser mais importante, já que o app ganha acesso a e-mails.
+40. ~~**Importação automática de currículos por e-mail**~~ (em produção desde
+    01/10/2026) — a pasta "IAAP - CURRICULOS" da caixa
+    selecao@arqplast.com.br é lida a cada 15 min (configurável em
+    Configurações; timer `deploy/arq-rsia-email-curriculos.timer`) e cada
+    anexo PDF/DOCX entra no Banco de Talentos pelo mesmo fluxo da importação
+    manual, marcado "E-mail – revisar". Candidato já cadastrado tem só o
+    currículo substituído. Mensagens vão para "Processados" ou "Com erro";
+    falha da IAAP é tentada de novo até 3 vezes. Até 02/10/2026: 19
+    importados, 1 atualizado e 2 com erro (e-mail sem anexo; PDF só imagem).
+    O app tem a permissão `Mail.ReadWrite`. **Pendente:** a restrição do app
+    às caixas do RH (item 32) ainda não foi feita, e hoje ele alcança
+    qualquer caixa do tenant. Separar o segredo de dev e produção (item 33)
+    também ficou mais importante, já que o app acessa e-mails.
 41. ~~**Cópia dos backups e dos currículos no SharePoint**~~ (concluído em
     02/10/2026) — o backup diário só copiava o banco (`pg_dump`); os PDFs dos
     currículos não tinham cópia fora do servidor. Agora, às 02:45, os backups
