@@ -4413,7 +4413,7 @@ Vale Transporte para Boituva</textarea>
       ['Horários', escapeHtml(cfg.horarios.join(', ') || '—')],
       ['Retenção no servidor', cfg.retencao_dias + ' dias'],
       ['Próximas execuções', cfg.proximas_execucoes.length ? cfg.proximas_execucoes.map(formatarDataHoraLocal).join('<br>') : '—'],
-      ['Última execução agendada', cfg.ultima_execucao ? formatarDataHoraLocal(cfg.ultima_execucao) : '—'],
+      ['Última execução agendada', cfg.ultima_execucao ? formatarDataHoraLocal(cfg.ultima_execucao) : 'Ainda não houve pelo agendamento atual'],
       ['Agendador do servidor', verificador],
       ['Cópia no SharePoint', cfg.sharepoint_horario ? 'Todo dia às ' + cfg.sharepoint_horario + ', envia os backups ainda não enviados' : 'Não configurada']
     ];
