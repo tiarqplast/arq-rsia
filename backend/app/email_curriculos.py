@@ -35,6 +35,7 @@ from email_validator import EmailNotValidError, validate_email
 from sqlalchemy.orm import Session
 
 from . import config, graph
+from .alertas import TIPO_EMAIL_CURRICULO_ERRO, criar_alerta
 from .auditoria import registrar_auditoria
 from .dados_candidato import DadoInvalido, normalizar_dados_pessoais
 from .database import SessionLocal
@@ -436,6 +437,18 @@ def _registrar(sessao: Session, mensagem: dict, anexo_nome: str, status: str,
         sessao.add(registro)
     registro.status, registro.candidato_id, registro.erro = status, candidato_id, erro
     registro.processado_em = datetime.utcnow()
+    if status == "erro":
+        # Erro definitivo: a mensagem vai para "Com erro" e não será lida de
+        # novo — o RH precisa saber para importar o currículo à mão.
+        cfg = obter_config(sessao)
+        criar_alerta(
+            sessao, TIPO_EMAIL_CURRICULO_ERRO,
+            f"Currículo por e-mail não importado: {anexo_nome or registro.assunto or 'e-mail sem anexo'}",
+            f'O e-mail ficou na pasta "{cfg["pasta"]}/{PASTA_ERROS}" da caixa {cfg["caixa"]}. '
+            "Confira a mensagem e, se for um currículo, importe-o manualmente pelo Banco de Talentos.",
+            dados={"motivo": erro, "remetente": registro.remetente, "assunto": registro.assunto,
+                   "anexo": anexo_nome or None},
+        )
     sessao.commit()
     return registro
 

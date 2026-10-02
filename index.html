@@ -3058,12 +3058,17 @@ Vale Transporte para Boituva</textarea>
       return;
     }
     var podeResolver = podeEditarTela('banco_talentos') || perfilAtual === 'admin';
-    var rotulos = { nome: 'Nome', email: 'E-mail', telefone: 'Telefone', vaga: 'Vaga' };
+    var rotulos = {
+      motivo: 'Motivo', remetente: 'Remetente', assunto: 'Assunto', anexo: 'Anexo',
+      nome: 'Nome', email: 'E-mail', telefone: 'Telefone', vaga: 'Vaga'
+    };
+    var podeImportar = podeEditarTela('banco_talentos') || perfilAtual === 'admin';
     alertasLista.innerHTML = alertas.map(function (a) {
       var dados = Object.keys(rotulos).filter(function (k) { return a.dados && a.dados[k]; }).map(function (k) {
         return '<dt>' + rotulos[k] + '</dt><dd>' + escapeHtml(a.dados[k]) + '</dd>';
       }).join('');
       var acoes = (a.candidato_id ? '<button type="button" data-alerta-abrir="' + a.candidato_id + '">Abrir cadastro</button>' : '') +
+        (a.tipo === 'email_curriculo_erro' && a.status === 'pendente' && podeImportar ? '<button type="button" data-alerta-importar>Importar currículo</button>' : '') +
         (a.status === 'pendente' && podeResolver ? '<button type="button" class="is-primario" data-alerta-resolver="' + a.id + '">Marcar como resolvido</button>' : '');
       return '<div class="alerta-item">' +
         '<div class="alerta-item__cabeca"><span class="alerta-item__titulo">' + escapeHtml(a.titulo) + '</span>' +
@@ -3129,6 +3134,11 @@ Vale Transporte para Boituva</textarea>
     if (abrir) {
       abrirPainelAlertas(false);
       abrirCandidatoDetalhePorId(abrir.getAttribute('data-alerta-abrir'));
+      return;
+    }
+    if (evt.target.closest('[data-alerta-importar]')) {
+      abrirPainelAlertas(false);
+      mostrarView('banco-talentos', 'importar');
       return;
     }
     var resolver = evt.target.closest('[data-alerta-resolver]');
