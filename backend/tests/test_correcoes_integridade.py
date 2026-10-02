@@ -92,3 +92,54 @@ def test_importacao_reconhece_cpf_formatado_e_descarta_cpf_incompleto(db_session
 
     assert buscar_candidato_existente(db_session, "outro@teste.com", "123.456.789-01").id == existente.id
     assert buscar_candidato_existente(db_session, "outro@teste.com", "123.456") is None
+
+
+def test_site_nao_sobrescreve_cadastro_quando_cpf_e_de_outro_email(client, db_session, criar_candidato):
+    from app.models import AuditoriaEvento
+
+    vitima = criar_candidato(nome="Maria Original", email="maria@teste.com", cpf="12345678901")
+
+    resposta = client.post("/api/candidatos/cadastro", data=_cadastro(
+        nome="Outra Pessoa", email="outra@teste.com", cpf="123.456.789-01", telefone="(15) 99999-0000"))
+
+    assert resposta.status_code == 409
+    db_session.expire_all()
+    assert (vitima.nome, vitima.email) == ("Maria Original", "maria@teste.com")
+    assert db_session.query(Candidato).count() == 1
+    evento = db_session.query(AuditoriaEvento).filter_by(acao="candidatura recusada").one()
+    assert evento.entidade_id == vitima.id and "outra@teste.com" in evento.descricao
+
+
+def test_site_recusa_email_de_um_cadastro_e_cpf_de_outro(client, db_session, criar_candidato):
+    criar_candidato(email="ana@teste.com", cpf="11111111111")
+    criar_candidato(email="bia@teste.com", cpf="22222222222")
+
+    resposta = client.post("/api/candidatos/cadastro", data=_cadastro(email="ana@teste.com", cpf="22222222222"))
+
+    assert resposta.status_code == 409
+
+
+def test_site_completa_cpf_de_importado_sem_cpf_e_atualiza_quando_confere(client, db_session, criar_candidato):
+    importado = criar_candidato(nome="Importado", email="imp@teste.com", cpf=None)
+    completo = criar_candidato(nome="Completo", email="comp@teste.com", cpf="33333333333")
+
+    assert client.post("/api/candidatos/cadastro", data=_cadastro(nome="Importado Silva", email="imp@teste.com", cpf="44444444444")).status_code == 201
+    assert client.post("/api/candidatos/cadastro", data=_cadastro(nome="Completo Souza", email="COMP@teste.com", cpf="333.333.333-33")).status_code == 201
+
+    db_session.expire_all()
+    assert (importado.cpf, importado.nome) == ("44444444444", "Importado Silva")
+    assert completo.nome == "Completo Souza"
+    assert db_session.query(Candidato).count() == 2
+
+
+def test_vaga_publicada_nao_fica_sem_posicao_livre(client, criar_vaga, criar_recrutador, token_recrutador):
+    vaga = criar_vaga(status="publicada", quantidade=3, quantidade_preenchida=2)
+    headers = token_recrutador(criar_recrutador())
+
+    reduzir = client.put(f"/api/vagas/{vaga.id}", json={"quantidade": 2}, headers=headers)
+    pausar_e_reduzir = client.put(f"/api/vagas/{vaga.id}", json={"quantidade": 2, "status": "pausada"}, headers=headers)
+    republicar = client.put(f"/api/vagas/{vaga.id}", json={"status": "publicada"}, headers=headers)
+
+    assert reduzir.status_code == 400 and "Encerrada" in reduzir.json()["detail"]
+    assert pausar_e_reduzir.status_code == 200
+    assert republicar.status_code == 400
