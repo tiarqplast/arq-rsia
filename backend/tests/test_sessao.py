@@ -122,3 +122,17 @@ def test_rotas_de_candidatura_com_login_foram_removidas(client):
     assert client.get("/api/candidatos/me").status_code in (401, 404, 405)
     assert client.post("/api/candidaturas", json={"vaga_id": 1}).status_code in (404, 405)
     assert client.get("/api/candidaturas/minhas").status_code in (401, 404, 405, 422)
+
+
+def test_lista_de_usuarios_mostra_o_ultimo_login(client, db_session, criar_recrutador, token_recrutador):
+    admin = criar_recrutador(email="admin@teste.com")
+    usuario = criar_recrutador(email="maria@teste.com", senha="minhasenha", perfil="recrutador")
+    assert client.post("/api/auth/login", json={"email": "maria@teste.com", "senha": "minhasenha"}).status_code == 200
+    # Tentativa recusada depois do login não conta como acesso.
+    assert client.post("/api/auth/login", json={"email": "maria@teste.com", "senha": "errada"}).status_code == 401
+    login = db_session.query(AuditoriaEvento).filter_by(acao="login realizado").one()
+
+    usuarios = {u["id"]: u for u in client.get("/api/recrutadores", headers=token_recrutador(admin)).json()}
+
+    assert usuarios[usuario.id]["ultimo_acesso"] == login.criado_em.isoformat()
+    assert usuarios[admin.id]["ultimo_acesso"] is None

@@ -886,6 +886,8 @@
   .ad-tag--ativo{background:#dcfce7;color:#166534;}
   .ad-tag--inativo{background:#f3f4f6;color:var(--ink-500);}
   .ad-tag--admin{background:#fef3c7;color:#92400e;}
+  .ad-table .ad-col-id{width:44px;text-align:right;color:var(--ink-500);font-variant-numeric:tabular-nums;}
+  .ad-nunca{color:var(--neutral);font-style:italic;}
   .ad-vazio{padding:1.2rem;color:var(--ink-500);text-align:center;}
   .ad-props{padding:.6rem .75rem;background:#fcfdfe;overflow-y:auto;max-height:calc(100dvh - 250px);}
   .ad-props__head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-bottom:.4rem;margin-bottom:.55rem;border-bottom:1px solid var(--line-soft);}
@@ -8583,10 +8585,7 @@ Vale Transporte para Boituva</textarea>
     if (!partes.length) return '?';
     return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
   }
-  function dataCurtaAd(valor) {
-    var data = valor ? new Date(valor) : null;
-    return data && !isNaN(data) ? data.toLocaleDateString('pt-BR') : '—';
-  }
+  function dataCurtaAd(valor) { return formatarDataBR(valor) || '—'; }
   function plural(n, singular, pluralTexto) { return n + ' ' + (n === 1 ? singular : pluralTexto); }
 
   // ---- Perfis de acesso ----
@@ -8744,8 +8743,8 @@ Vale Transporte para Boituva</textarea>
   recrutadoresList.setAttribute('aria-label', 'Lista de usuários');
 
   var COLUNAS_USUARIOS = [
-    ['nome', 'Nome', ''], ['email', 'E-mail', 'ad-col-media'], ['login', 'Login AD', 'ad-col-opcional'],
-    ['perfil', 'Perfil', ''], ['status', 'Status', ''], ['criado_em', 'Criado em', 'ad-col-opcional']
+    ['id', 'ID', 'ad-col-id ad-col-media'], ['nome', 'Nome', ''], ['email', 'E-mail', 'ad-col-media'], ['login', 'Login AD', 'ad-col-opcional'],
+    ['perfil', 'Perfil', ''], ['status', 'Status', ''], ['ultimo_acesso', 'Último acesso', 'ad-col-media'], ['criado_em', 'Criado em', 'ad-col-opcional']
   ];
 
   function usuarioSelecionado() {
@@ -8758,7 +8757,8 @@ Vale Transporte para Boituva</textarea>
   function valorOrdenacaoUsuario(r, campo) {
     if (campo === 'perfil') return nomePerfilAcesso(r.perfil).toLowerCase();
     if (campo === 'status') return r.ativo ? 0 : 1;
-    if (campo === 'criado_em') return r.criado_em || '';
+    if (campo === 'id') return r.id;
+    if (campo === 'criado_em' || campo === 'ultimo_acesso') return r[campo] || '';
     return String(r[campo] || '').toLowerCase();
   }
   function usuariosFiltrados() {
@@ -8796,11 +8796,13 @@ Vale Transporte para Boituva</textarea>
           var ehAdmin = r.perfil === 'admin';
           var classes = (r.id === recrutadorSelecionadoId ? 'is-selecionado ' : '') + (r.ativo ? '' : 'is-inativo');
           return '<tr data-recrutador-id="' + r.id + '"' + (classes.trim() ? ' class="' + classes.trim() + '"' : '') + '>' +
-            '<td title="' + escapeHtml(r.nome) + '"><span class="ad-table__nome"><span class="ad-icone' + (ehAdmin ? ' ad-icone--admin' : '') + '">' + escapeHtml(iniciaisAd(r.nome)) + '</span><span>' + escapeHtml(r.nome) + '<small class="ad-sub">' + escapeHtml(r.email) + '</small></span></span></td>' +
+            '<td class="ad-col-id ad-col-media">' + r.id + '</td>' +
+            '<td title="' + escapeHtml(r.nome) + '"><span class="ad-table__nome"><span class="ad-icone' + (ehAdmin ? ' ad-icone--admin' : '') + '">' + escapeHtml(iniciaisAd(r.nome)) + '</span><span>' + escapeHtml(r.nome) + '<small class="ad-sub">' + escapeHtml(r.email) + ' · #' + r.id + ' · ' + (r.ultimo_acesso ? formatarDataHoraISO(r.ultimo_acesso) : 'nunca acessou') + '</small></span></span></td>' +
             '<td class="ad-col-media" title="' + escapeHtml(r.email) + '">' + escapeHtml(r.email) + '</td>' +
             '<td class="ad-col-opcional">' + (r.login ? '<span class="ad-tag ad-tag--ad">' + escapeHtml(r.login) + '</span>' : '<span class="ad-tag">Senha local</span>') + '</td>' +
             '<td><span class="ad-tag' + (ehAdmin ? ' ad-tag--admin' : '') + '">' + escapeHtml(nomePerfilAcesso(r.perfil)) + '</span></td>' +
             '<td><span class="ad-tag ad-tag--' + (r.ativo ? 'ativo">Ativo' : 'inativo">Inativo') + '</span></td>' +
+            '<td class="ad-col-media"' + (r.ultimo_acesso ? '' : ' title="Nenhum login registrado na Auditoria"') + '>' + (r.ultimo_acesso ? formatarDataHoraISO(r.ultimo_acesso) : '<span class="ad-nunca">Nunca</span>') + '</td>' +
             '<td class="ad-col-opcional">' + dataCurtaAd(r.criado_em) + '</td></tr>';
         }).join('') + '</tbody></table>';
     }
@@ -8850,7 +8852,9 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('recrutador-ativo').checked = r.ativo;
     document.getElementById('recrutador-senha').value = '';
     var info = document.getElementById('recrutador-info');
-    info.textContent = 'ID #' + r.id + ' · criado em ' + dataCurtaAd(r.criado_em) + (r.login ? ' · autentica pelo AD' : ' · autentica com senha local');
+    info.textContent = 'ID #' + r.id + ' · criado em ' + dataCurtaAd(r.criado_em) +
+      ' · último acesso: ' + (r.ultimo_acesso ? formatarDataHoraISO(r.ultimo_acesso) : 'nunca') +
+      (r.login ? ' · autentica pelo AD' : ' · autentica com senha local');
     info.hidden = false;
     recrutadorFormTitle.textContent = 'Propriedades: ' + r.nome;
     btnSalvarRecrutador.textContent = 'Salvar alterações';

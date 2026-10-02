@@ -3,11 +3,11 @@ import re
 import unicodedata
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import PerfilAcesso, Recrutador
+from ..models import AuditoriaEvento, PerfilAcesso, Recrutador
 from ..schemas import PerfilAcessoCreate, PerfilAcessoOut, PerfilAcessoUpdate, RecrutadorCreate, RecrutadorOut, RecrutadorUpdate
 from ..security import get_admin_atual, hash_senha
 
@@ -57,7 +57,17 @@ def _admins_ativos_restantes(db: Session, ignorar_id: int) -> int:
 
 @router.get("", response_model=list[RecrutadorOut])
 def listar_recrutadores(db: Session = Depends(get_db), _admin: Recrutador = Depends(get_admin_atual)):
-    return db.query(Recrutador).order_by(Recrutador.id).all()
+    ultimos_logins = dict(
+        db.query(AuditoriaEvento.entidade_id, func.max(AuditoriaEvento.criado_em))
+        .filter(AuditoriaEvento.acao == "login realizado", AuditoriaEvento.entidade == "sessao")
+        .group_by(AuditoriaEvento.entidade_id)
+        .all()
+    )
+    recrutadores = db.query(Recrutador).order_by(Recrutador.id).all()
+    return [
+        RecrutadorOut.model_validate(r).model_copy(update={"ultimo_acesso": ultimos_logins.get(r.id)})
+        for r in recrutadores
+    ]
 
 
 @router.post("", response_model=RecrutadorOut, status_code=201)
