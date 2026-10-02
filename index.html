@@ -344,16 +344,6 @@
   .config-chip{display:inline-flex;align-items:center;padding:.35rem .75rem;border-radius:999px;background:#f1f5f9;border:1px solid var(--line-soft);font-size:.78rem;font-weight:600;color:var(--ink-800);}
   .config-chips .empty-state{padding:.5rem 0;text-align:left;}
 
-  .config-backups__cabecalho,.config-backup{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) minmax(0,.8fr) 12.5rem;gap:1rem;align-items:center;padding:.65rem 1.3rem;}
-  .config-backups__cabecalho{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-500);border-bottom:1px solid var(--line-soft);background:#f8fafc;}
-  .config-backups{max-height:420px;overflow-y:auto;}
-  .config-backup{border-bottom:1px solid var(--line-soft);font-size:.84rem;color:var(--ink-700);}
-  .config-backup:last-child{border-bottom:none;}
-  .config-backup:hover{background:#f8fafc;}
-  .config-backup__nome{display:flex;align-items:center;gap:.5rem;min-width:0;font-weight:600;color:var(--ink-900);}
-  .config-backup__nome code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .config-backup__selo{flex:0 0 auto;font-size:.66rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:#dcfce7;color:#166534;}
-  .config-backup__acoes{display:flex;gap:.4rem;justify-content:flex-end;}
 
   @media(max-width:1100px){
     .config-grid{grid-template-columns:1fr;}
@@ -367,10 +357,6 @@
     .config-card__rodape{flex-direction:column;align-items:stretch;}
     .config-card__acoes .btn{flex:1;}
     .config-inline-form{flex-direction:column;align-items:stretch;}
-    .config-backups__cabecalho{display:none;}
-    .config-backup{grid-template-columns:auto 1fr;gap:.3rem .8rem;}
-    .config-backup__nome{grid-column:1/-1;}
-    .config-backup__acoes{grid-column:1/-1;justify-content:flex-start;}
   }
 
   /* Dashboard compacto para notebooks: mantém métricas, filtros e os quatro
@@ -876,6 +862,7 @@
   .ad-tool--perigo:hover:not(:disabled){background:rgba(220,38,38,.06);border-color:rgba(220,38,38,.4);}
   .ad-tool--primario{background:var(--brand-700);border-color:var(--brand-700);color:#fff;}
   .ad-tool--primario:hover:not(:disabled){background:var(--brand-800);border-color:var(--brand-800);}
+  .ad-tool--primario svg{color:#fff;}
   .ad-input{height:28px;padding:0 .5rem;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:.76rem;color:var(--ink-700);min-width:0;}
   .ad-input:focus-visible,.ad-tool:focus-visible,.ad-tree__item:focus-visible{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 2px rgba(59,130,246,.2);}
   .ad-toolbar__busca{flex:1 1 200px;max-width:320px;}
@@ -922,6 +909,10 @@
   .ad-props__ok{font-size:.74rem;padding:.4rem .55rem;margin-bottom:.55rem;}
   .ad-tag--erro{background:#fee2e2;color:#991b1b;}
   .ad-tag--pendente{background:#e0ecf8;color:var(--brand-800);}
+  .ad-console__erro{margin:.5rem .6rem 0;font-size:.76rem;padding:.4rem .55rem;}
+  .ad-lista{margin:.4rem 0 .6rem 1rem;padding:0;font-size:.74rem;line-height:1.45;color:var(--ink-700);}
+  .ad-lista li{margin-bottom:.25rem;}
+  .ad-backup__politica{margin-top:.8rem;padding-top:.6rem;border-top:1px solid var(--line-soft);font-size:.72rem;color:var(--ink-500);}
   .ad-perfis{margin:0;padding:.45rem .6rem .5rem;border:1px solid var(--line-soft);border-radius:6px;}
   .ad-perfis legend{padding:0 .3rem;font-size:.66rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-500);}
   .ad-perfis .check-row{font-size:.76rem;margin:.15rem 0;}
@@ -1351,6 +1342,10 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
             <span class="app-nav__label">Configurações</span>
           </button>
+          <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="backup" id="nav-item-config-backup" hidden>
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg>
+            <span class="app-nav__label">Backup</span>
+          </button>
           <button type="button" class="app-nav__item app-nav__subitem" data-nav="configuracoes" data-subview-config="email" id="nav-item-config-email" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-mail"/></svg>
             <span class="app-nav__label">Currículos por e-mail</span>
@@ -1445,7 +1440,7 @@
           <div class="page-head"><h1>Configurações<span class="dot"></span></h1><p>Parâmetros administrativos, integrações, backup e restauração do sistema.</p></div>
 
           <div class="config-resumo" aria-label="Resumo das configurações">
-            <button type="button" class="config-resumo__item" id="config-resumo-backup" data-config-ir="config-card-backup">
+            <button type="button" class="config-resumo__item" id="config-resumo-backup" data-config-subtela="backup">
               <span class="config-resumo__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
               <span class="config-resumo__texto"><span class="config-resumo__rotulo">Último backup</span><strong data-resumo-valor>—</strong><small data-resumo-detalhe>Carregando…</small></span>
             </button>
@@ -1516,24 +1511,63 @@
             </section>
 
 
-            <section class="card config-card config-card--largo" id="config-card-backup">
-              <header class="config-card__head">
-                <span class="config-card__icone"><svg width="18" height="18" aria-hidden="true"><use href="#i-archive"/></svg></span>
-                <div class="config-card__titulo">
-                  <h2>Backup do banco de dados</h2>
-                  <p>Automático todo dia às 02:15, com retenção de 30 dias. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar".</p>
-                </div>
-                <div class="config-card__acoes">
-                  <button type="button" class="btn btn--ghost btn--small" id="btn-enviar-sharepoint" hidden>Enviar ao SharePoint agora</button>
-                  <button type="button" class="btn btn--ghost btn--small" id="btn-importar-backup">Importar backup</button>
-                  <button type="button" class="btn btn--primary btn--small" id="btn-criar-backup">Fazer backup agora</button>
-                </div>
+          </div>
+        </div>
+        <div id="subview-config-backup" class="ad-console" hidden>
+          <div class="page-head">
+            <h1>Backup<span class="dot"></span></h1>
+            <p>Backup do banco de dados e cópia externa no SharePoint (somente admin).</p>
+          </div>
+          <div class="ad-shell">
+            <nav class="ad-tree" aria-label="Seções">
+              <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-archive"/></svg><span>Banco de dados</span></span>
+              <button type="button" class="ad-tree__item is-ativo" data-backup-secao="backups"><svg width="13" height="13" aria-hidden="true"><use href="#i-archive"/></svg>Backups<span class="ad-tree__conta" id="backups-conta"></span></button>
+              <button type="button" class="ad-tree__item" data-backup-secao="sharepoint"><svg width="13" height="13" aria-hidden="true"><use href="#i-link"/></svg>Cópia no SharePoint</button>
+            </nav>
+
+            <section class="ad-pane" data-backup-pane="backups">
+              <div class="ad-toolbar" role="toolbar" aria-label="Ações de backup">
+                <button type="button" class="ad-tool ad-tool--primario" id="btn-criar-backup"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus"/></svg>Fazer backup agora</button>
+                <button type="button" class="ad-tool" id="btn-importar-backup"><svg width="13" height="13" aria-hidden="true"><use href="#i-download"/></svg>Importar backup</button>
                 <input type="file" id="importar-backup-arquivo" accept=".dump" hidden>
-              </header>
-              <p class="config-card__nota" id="sharepoint-status" style="margin:.8rem 1.3rem 0;" hidden></p>
-              <div id="backups-erro" class="form-error config-card__erro" hidden></div>
-              <div class="config-backups__cabecalho" aria-hidden="true"><span>Arquivo</span><span>Criado em</span><span>Tamanho</span><span></span></div>
-              <div id="backups-lista" class="config-backups"></div>
+                <span class="ad-toolbar__sep" aria-hidden="true"></span>
+                <button type="button" class="ad-tool" id="btn-baixar-backup" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-download"/></svg><span>Baixar</span></button>
+                <button type="button" class="ad-tool ad-tool--perigo" id="btn-restaurar-backup" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-refresh"/></svg>Restaurar</button>
+                <span class="ad-toolbar__sep" aria-hidden="true"></span>
+                <input type="search" class="ad-input ad-toolbar__busca" id="backups-busca" placeholder="Localizar arquivo" aria-label="Localizar backup">
+              </div>
+              <div id="backups-erro" class="form-error ad-console__erro" hidden></div>
+              <div class="ad-body">
+                <div class="ad-table-wrap" id="backups-lista" tabindex="0" aria-label="Lista de backups"></div>
+                <aside class="ad-props" aria-labelledby="backup-detalhe-titulo">
+                  <div class="ad-props__head"><h2 id="backup-detalhe-titulo">Detalhes</h2></div>
+                  <p class="ad-props__info" id="backup-detalhe-vazio">Selecione um backup na lista para baixar ou restaurar.</p>
+                  <dl class="ad-detalhes" id="backup-detalhe" hidden></dl>
+                  <p class="ad-props__descricao ad-backup__politica">Automático todo dia às 02:15, com retenção de 30 dias no servidor. "Importar backup" só adiciona o arquivo à lista; os dados atuais só mudam ao clicar em "Restaurar", que antes gera uma cópia de segurança do estado atual.</p>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="backups-status" aria-live="polite"></div>
+            </section>
+
+            <section class="ad-pane" data-backup-pane="sharepoint" hidden>
+              <div class="ad-toolbar" role="toolbar" aria-label="Ações do SharePoint">
+                <button type="button" class="ad-tool" id="btn-enviar-sharepoint" disabled><svg width="13" height="13" aria-hidden="true"><use href="#i-refresh"/></svg>Enviar ao SharePoint agora</button>
+              </div>
+              <div class="ad-body">
+                <div class="ad-table-wrap ad-situacao">
+                  <table class="ad-table"><thead><tr><th>Situação da cópia</th><th></th></tr></thead><tbody id="sharepoint-situacao"></tbody></table>
+                </div>
+                <aside class="ad-props" aria-label="Sobre a cópia no SharePoint">
+                  <div class="ad-props__head"><h2>Como funciona</h2></div>
+                  <p class="ad-props__descricao">Todo dia às 02:45, depois do backup, o sistema envia ao SharePoint:</p>
+                  <ul class="ad-lista">
+                    <li><strong>banco/</strong>: cada backup diário ainda não enviado; os mais antigos que a retenção são apagados de lá.</li>
+                    <li><strong>curriculos/</strong>: espelho da pasta de currículos do sistema. O que sai do sistema também sai do SharePoint (vai para a lixeira de lá).</li>
+                  </ul>
+                  <p class="ad-props__info" id="sharepoint-status"></p>
+                </aside>
+              </div>
+              <div class="ad-statusbar" id="sharepoint-statusbar" aria-live="polite"></div>
             </section>
           </div>
         </div>
@@ -3159,8 +3193,8 @@ Vale Transporte para Boituva</textarea>
       entrevista_sem_resultado: ['agenda-entrevistas', null, 'Abrir agenda', podeVerTela('agenda_entrevistas')],
       outlook_falha: ['agenda-entrevistas', null, 'Abrir agenda', podeVerTela('agenda_entrevistas')],
       aderencia_falha: ['pipeline', null, 'Abrir pipeline', podeVerTela('pipeline')],
-      backup_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin'],
-      sharepoint_falha: ['configuracoes', 'geral', 'Abrir configurações', perfilAtual === 'admin'],
+      backup_falha: ['configuracoes', 'backup', 'Abrir backup', perfilAtual === 'admin'],
+      sharepoint_falha: ['configuracoes', 'backup', 'Abrir backup', perfilAtual === 'admin'],
       caixa_email_falha: ['configuracoes', 'email', 'Abrir currículos por e-mail', perfilAtual === 'admin']
     };
     alertasLista.innerHTML = alertas.map(function (a) {
@@ -3354,10 +3388,12 @@ Vale Transporte para Boituva</textarea>
       document.getElementById('subview-config-geral').hidden = subview !== 'geral';
       document.getElementById('subview-config-alertas').hidden = subview !== 'alertas';
       document.getElementById('subview-config-email').hidden = subview !== 'email';
+      document.getElementById('subview-config-backup').hidden = subview !== 'backup';
       document.getElementById('view-configuracoes').classList.toggle('is-console', subview !== 'geral');
       if (subview === 'alertas') carregarConfigAlertas();
       else if (subview === 'email') carregarEmailCurriculos(true);
-      else { carregarBackups(); carregarEmailCurriculos(false); carregarStatusSharepoint(); }
+      else if (subview === 'backup') { carregarBackups(); carregarStatusSharepoint(); }
+      else { carregarBackups(); carregarEmailCurriculos(false); }
     }
     try { sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ nome: nome, subview: subview })); } catch (e) {}
   }
@@ -3628,22 +3664,31 @@ Vale Transporte para Boituva</textarea>
   }
   // ---- Cópia no SharePoint (card de Backup) ----
   function carregarStatusSharepoint() {
-    var el = document.getElementById('sharepoint-status');
     apiFetch('/sistema/sharepoint')
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (st) {
         if (!st) return;
-        document.getElementById('btn-enviar-sharepoint').hidden = !st.configurado;
-        if (!st.configurado) { el.textContent = 'Cópia no SharePoint: não configurada.'; el.hidden = false; return; }
+        document.getElementById('btn-enviar-sharepoint').disabled = !st.configurado;
         var u = st.ultimo_envio;
-        var texto = 'Cópia no SharePoint (' + st.destino + '): ';
-        if (!u) texto += 'ainda não enviada.';
-        else if (u.erro) texto += 'falhou em ' + formatarDataHoraISO(u.em) + ' — ' + u.erro;
-        else texto += 'última em ' + formatarDataHoraISO(u.em) + ' · ' + u.banco.enviados + ' backup(s) enviado(s), ' +
-          u.curriculos.total + ' currículos espelhados (' + u.curriculos.enviados + ' novos, ' + u.curriculos.removidos + ' removidos) · backups guardados por ' + st.retencao_banco_dias + ' dias.';
-        el.textContent = texto;
-        el.style.color = u && u.erro ? 'var(--danger)' : '';
-        el.hidden = false;
+        var situacao = !st.configurado ? '<span class="ad-tag ad-tag--inativo">Não configurada</span>'
+          : !u ? '<span class="ad-tag ad-tag--pendente">Ainda não enviada</span>'
+          : u.erro ? '<span class="ad-tag ad-tag--erro">Com falha</span>' : '<span class="ad-tag ad-tag--ativo">Em dia</span>';
+        var linhas = [['Situação', situacao], ['Destino', escapeHtml(st.destino || '—')]];
+        if (st.configurado) {
+          linhas.push(['Última cópia', u ? formatarDataHoraISO(u.em) : '—']);
+          if (u && u.erro) linhas.push(['Motivo da falha', escapeHtml(u.erro)]);
+          if (u && !u.erro) {
+            linhas.push(['Backups enviados', String(u.banco.enviados) + (u.banco.removidos ? ' · ' + u.banco.removidos + ' antigo(s) apagado(s)' : '')]);
+            linhas.push(['Currículos', u.curriculos.total + ' espelhados · ' + u.curriculos.enviados + ' novos · ' + u.curriculos.removidos + ' removidos']);
+          }
+          linhas.push(['Retenção dos backups', st.retencao_banco_dias + ' dias']);
+        }
+        document.getElementById('sharepoint-situacao').innerHTML = linhas.map(function (l) {
+          return '<tr><td>' + l[0] + '</td><td>' + l[1] + '</td></tr>';
+        }).join('');
+        document.getElementById('sharepoint-status').textContent = st.configurado ? '' : 'Configure as variáveis SHAREPOINT_* no .env do servidor para ativar a cópia.';
+        document.getElementById('sharepoint-statusbar').innerHTML = '<span>' + (!st.configurado ? 'Cópia não configurada'
+          : u ? 'Última cópia em ' + formatarDataHoraISO(u.em) : 'Aguardando a primeira cópia (02:45)') + '</span>';
       })
       .catch(function () {});
   }
@@ -3972,11 +4017,13 @@ Vale Transporte para Boituva</textarea>
 
   var backupsCache = [];
 
+  var backupSelecionado = null;
+
   function carregarBackups() {
     var lista = document.getElementById('backups-lista');
     var erro = document.getElementById('backups-erro');
     erro.hidden = true;
-    lista.innerHTML = '<div class="empty-state"><span class="btn-spinner" aria-hidden="true"></span>Carregando backups…</div>';
+    if (!backupsCache.length) lista.innerHTML = '<div class="ad-vazio">Carregando backups…</div>';
     apiFetch('/sistema/backups')
       .then(function (res) {
         if (!res.ok) throw new Error('Não foi possível carregar a lista de backups.');
@@ -3985,6 +4032,7 @@ Vale Transporte para Boituva</textarea>
       .then(function (backups) {
         backupsCache = backups;
         backupsSituacao = 'ok';
+        if (!backupsCache.some(function (b) { return b.nome === backupSelecionado; })) backupSelecionado = null;
         renderizarBackups();
       })
       .catch(function (err) {
@@ -4025,42 +4073,93 @@ Vale Transporte para Boituva</textarea>
       });
   }
 
+  function origemBackup(nome) {
+    if (/^arq-rsia-\d{8}-\d{6}\.dump$/.test(nome)) return 'Backup completo';
+    if (/^pre_/.test(nome)) return 'Antes de alteração no banco';
+    return 'Importado ou avulso';
+  }
+
   function renderizarBackups() {
     var lista = document.getElementById('backups-lista');
     atualizarResumoConfiguracoes();
-    if (!backupsCache.length) {
-      lista.innerHTML = '<div class="empty-state">Nenhum backup encontrado ainda.</div>';
-      return;
+    document.getElementById('backups-conta').textContent = backupsCache.length || '';
+    var busca = document.getElementById('backups-busca').value.trim().toLowerCase();
+    var itens = backupsCache.filter(function (b) { return !busca || b.nome.toLowerCase().indexOf(busca) !== -1; })
+      .sort(function (a, b) { return a.criado_em < b.criado_em ? 1 : a.criado_em > b.criado_em ? -1 : 0; });
+    var maisRecente = backupsCache.reduce(function (atual, b) { return !atual || b.criado_em > atual.criado_em ? b : atual; }, null);
+    lista.innerHTML = !backupsCache.length ? '<div class="ad-vazio">Nenhum backup encontrado ainda.</div>'
+      : !itens.length ? '<div class="ad-vazio">Nenhum backup com esse nome.</div>'
+      : '<table class="ad-table"><thead><tr><th>Arquivo</th><th class="ad-col-opcional">Origem</th><th>Criado em</th><th class="ad-col-media">Tamanho</th></tr></thead><tbody>' +
+        itens.map(function (b) {
+          return '<tr data-backup-nome="' + escapeHtml(b.nome) + '"' + (b.nome === backupSelecionado ? ' class="is-selecionado"' : '') + '>' +
+            '<td title="' + escapeHtml(b.nome) + '"><span class="ad-table__nome"><span class="ad-icone"><svg width="10" height="10" aria-hidden="true"><use href="#i-archive"/></svg></span><span>' + escapeHtml(b.nome) +
+              (b === maisRecente ? ' <span class="ad-tag ad-tag--ativo">Mais recente</span>' : '') + '</span></span></td>' +
+            '<td class="ad-col-opcional">' + origemBackup(b.nome) + '</td>' +
+            '<td>' + formatarDataHoraISO(b.criado_em) + '</td>' +
+            '<td class="ad-col-media">' + formatarTamanhoArquivo(b.tamanho_bytes) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    var total = backupsCache.reduce(function (soma, b) { return soma + (b.tamanho_bytes || 0); }, 0);
+    document.getElementById('backups-status').innerHTML = '<span>' + plural(backupsCache.length, 'backup', 'backups') + ' · ' + formatarTamanhoArquivo(total) +
+      (itens.length !== backupsCache.length ? ' · exibindo ' + itens.length : '') + '</span>' +
+      (backupSelecionado ? '<span>Selecionado: ' + escapeHtml(backupSelecionado) + '</span>' : '');
+    var selecionado = backupsCache.find(function (b) { return b.nome === backupSelecionado; });
+    document.getElementById('btn-baixar-backup').disabled = !selecionado;
+    document.getElementById('btn-restaurar-backup').disabled = !selecionado;
+    var dl = document.getElementById('backup-detalhe');
+    document.getElementById('backup-detalhe-vazio').hidden = !!selecionado;
+    dl.hidden = !selecionado;
+    document.getElementById('backup-detalhe-titulo').textContent = selecionado ? 'Propriedades do backup' : 'Detalhes';
+    if (selecionado) {
+      dl.innerHTML = [
+        ['Arquivo', escapeHtml(selecionado.nome)],
+        ['Origem', origemBackup(selecionado.nome)],
+        ['Criado em', formatarDataHoraISO(selecionado.criado_em)],
+        ['Tamanho', formatarTamanhoArquivo(selecionado.tamanho_bytes)]
+      ].map(function (c) { return '<dt>' + c[0] + '</dt><dd>' + c[1] + '</dd>'; }).join('');
     }
-    var maisRecente = backupsCache.reduce(function (atual, b) {
-      return !atual || b.criado_em > atual.criado_em ? b : atual;
-    }, null);
-    lista.innerHTML = backupsCache.map(function (b) {
-      return '' +
-        '<div class="config-backup">' +
-        '  <span class="config-backup__nome"><code title="' + escapeHtml(b.nome) + '">' + escapeHtml(b.nome) + '</code>' +
-             (b === maisRecente ? '<span class="config-backup__selo">Mais recente</span>' : '') + '</span>' +
-        '  <span>' + formatarDataHoraISO(b.criado_em) + '</span>' +
-        '  <span>' + formatarTamanhoArquivo(b.tamanho_bytes) + '</span>' +
-        '  <div class="config-backup__acoes">' +
-        '    <button type="button" class="btn btn--ghost btn--small" data-baixar-backup="' + escapeHtml(b.nome) + '"><svg width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg>Baixar</button>' +
-        '    <button type="button" class="btn btn--danger btn--small" data-restaurar-backup="' + escapeHtml(b.nome) + '" data-restaurar-data="' + escapeHtml(b.criado_em) + '">Restaurar</button>' +
-        '  </div>' +
-        '</div>';
-    }).join('');
-    lista.querySelectorAll('[data-baixar-backup]').forEach(function (btn) {
-      btn.addEventListener('click', function () { baixarBackup(btn.getAttribute('data-baixar-backup'), btn); });
-    });
-    lista.querySelectorAll('[data-restaurar-backup]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        abrirRestaurarBackup(btn.getAttribute('data-restaurar-backup'), btn.getAttribute('data-restaurar-data'));
-      });
-    });
   }
+
+  function selecionarBackup(nome) {
+    backupSelecionado = nome;
+    renderizarBackups();
+  }
+
+  var backupsLista = document.getElementById('backups-lista');
+  backupsLista.addEventListener('click', function (evt) {
+    var linha = evt.target.closest('tr[data-backup-nome]');
+    if (linha) selecionarBackup(linha.getAttribute('data-backup-nome'));
+  });
+  backupsLista.addEventListener('keydown', function (evt) {
+    var linhas = Array.prototype.slice.call(backupsLista.querySelectorAll('tr[data-backup-nome]'));
+    if (!linhas.length || (evt.key !== 'ArrowDown' && evt.key !== 'ArrowUp')) return;
+    evt.preventDefault();
+    var atual = linhas.findIndex(function (l) { return l.getAttribute('data-backup-nome') === backupSelecionado; });
+    var proximo = atual === -1 ? 0 : Math.max(0, Math.min(linhas.length - 1, atual + (evt.key === 'ArrowDown' ? 1 : -1)));
+    selecionarBackup(linhas[proximo].getAttribute('data-backup-nome'));
+    backupsLista.querySelectorAll('tr[data-backup-nome]')[proximo].scrollIntoView({ block: 'nearest' });
+  });
+  document.getElementById('backups-busca').addEventListener('input', renderizarBackups);
+  document.getElementById('btn-baixar-backup').addEventListener('click', function () {
+    if (backupSelecionado) baixarBackup(backupSelecionado, this);
+  });
+  document.getElementById('btn-restaurar-backup').addEventListener('click', function () {
+    var b = backupsCache.find(function (x) { return x.nome === backupSelecionado; });
+    if (b) abrirRestaurarBackup(b.nome, b.criado_em);
+  });
+  document.querySelectorAll('[data-backup-secao]').forEach(function (item) {
+    item.addEventListener('click', function () {
+      var secao = item.getAttribute('data-backup-secao');
+      document.querySelectorAll('[data-backup-secao]').forEach(function (b) {
+        b.classList.toggle('is-ativo', b === item);
+        if (b === item) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[data-backup-pane]').forEach(function (pane) { pane.hidden = pane.getAttribute('data-backup-pane') !== secao; });
+    });
+  });
 
   var btnCriarBackup = document.getElementById('btn-criar-backup');
   btnCriarBackup.addEventListener('click', function () {
-    var textoOriginal = btnCriarBackup.textContent;
+    var textoOriginal = btnCriarBackup.innerHTML;
     btnCriarBackup.disabled = true;
     btnCriarBackup.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Gerando backup…';
     apiFetch('/sistema/backups', { method: 'POST' })
@@ -4075,7 +4174,7 @@ Vale Transporte para Boituva</textarea>
       .catch(function (err) { mostrarVagaToast(err.message, 'error'); })
       .finally(function () {
         btnCriarBackup.disabled = false;
-        btnCriarBackup.textContent = textoOriginal;
+        btnCriarBackup.innerHTML = textoOriginal;
       });
   });
 
@@ -4086,7 +4185,7 @@ Vale Transporte para Boituva</textarea>
     var arquivo = importarBackupArquivo.files[0];
     importarBackupArquivo.value = '';
     if (!arquivo) return;
-    var textoOriginal = btnImportarBackup.textContent;
+    var textoOriginal = btnImportarBackup.innerHTML;
     btnImportarBackup.disabled = true;
     btnImportarBackup.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Importando…';
     var formulario = new FormData();
@@ -4103,7 +4202,7 @@ Vale Transporte para Boituva</textarea>
       .catch(function (err) { mostrarVagaToast(err.message, 'error'); })
       .finally(function () {
         btnImportarBackup.disabled = false;
-        btnImportarBackup.textContent = textoOriginal;
+        btnImportarBackup.innerHTML = textoOriginal;
       });
   });
 
@@ -4178,6 +4277,7 @@ Vale Transporte para Boituva</textarea>
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
     document.getElementById('nav-item-config-alertas').hidden = perfilAtual !== 'admin';
     document.getElementById('nav-item-config-email').hidden = perfilAtual !== 'admin';
+    document.getElementById('nav-item-config-backup').hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';
     if (perfilAtual === 'admin') carregarTiposReprovacaoConfiguracao();
     carregarConfigAgendaOutlook();
