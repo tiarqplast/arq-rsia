@@ -856,7 +856,8 @@
   .ad-console .page-head p{font-size:.78rem;}
   .ad-shell{flex:0 0 auto;display:grid;grid-template-columns:190px minmax(0,1fr);border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;font-size:.78rem;box-shadow:0 1px 3px rgba(15,23,42,.06);}
   .ad-tree{display:flex;flex-direction:column;gap:1px;padding:.5rem .4rem;background:#f8fafc;border-right:1px solid var(--line-soft);}
-  .ad-tree__raiz{display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;font-weight:700;color:var(--ink-900);}
+  .ad-tree__raiz{display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;font-weight:700;color:var(--ink-900);min-width:0;}
+  .ad-tree__raiz span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ad-tree__item{display:flex;align-items:center;gap:.4rem;width:100%;padding:.3rem .45rem .3rem 1.2rem;border:1px solid transparent;border-radius:4px;background:none;font:inherit;color:var(--ink-700);text-align:left;cursor:pointer;}
   .ad-tree__item:hover{background:#eef4fb;}
   .ad-tree__item.is-ativo{background:#dbeafe;border-color:#bfdbfe;color:var(--brand-800);font-weight:600;}
@@ -879,7 +880,7 @@
   .ad-input:focus-visible,.ad-tool:focus-visible,.ad-tree__item:focus-visible{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 2px rgba(59,130,246,.2);}
   .ad-toolbar__busca{flex:1 1 200px;max-width:320px;}
   .ad-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;}
-  .ad-console #recrutadores-list,.ad-console #perfis-acesso-list,.ad-console #alertas-config-lista{max-height:calc(100dvh - 250px);min-height:260px;overflow:auto;border-right:1px solid var(--line-soft);}
+  .ad-console .ad-table-wrap{max-height:calc(100dvh - 250px);min-height:260px;overflow:auto;border-right:1px solid var(--line-soft);}
   .ad-table{width:100%;border-collapse:collapse;font-size:.76rem;}
   .ad-table th,.ad-table td{padding:.28rem .55rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;}
   .ad-table thead th{position:sticky;top:0;z-index:1;background:#f3f4f6;border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);font-size:.7rem;font-weight:600;color:var(--ink-700);user-select:none;}
@@ -950,7 +951,7 @@
   .ad-statusbar{display:flex;justify-content:space-between;gap:1rem;padding:.25rem .6rem;border-top:1px solid var(--line-soft);background:#f8fafc;font-size:.7rem;color:var(--ink-500);}
   @media (max-width:1150px){
     .ad-body{grid-template-columns:1fr;}
-    .ad-console #recrutadores-list,.ad-console #perfis-acesso-list,.ad-console #alertas-config-lista{max-height:55vh;min-height:200px;border-right:0;border-bottom:1px solid var(--line-soft);}
+    .ad-console .ad-table-wrap{max-height:55vh;min-height:200px;border-right:0;border-bottom:1px solid var(--line-soft);}
     .ad-props{max-height:none;}
   }
   @media (max-width:1000px){
