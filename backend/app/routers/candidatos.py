@@ -187,11 +187,38 @@ def cadastro(
     # e reaproveita o registro (atualizando os dados e o currículo enviados)
     # em vez de bloquear uma segunda candidatura com 409 — a mesma pessoa pode
     # querer se candidatar a outra vaga, ou reenviar um currículo atualizado.
-    candidato = (
-        db.query(Candidato)
-        .filter(or_(func.lower(Candidato.email) == email, Candidato.cpf == cpf))
-        .first()
+    por_email = db.query(Candidato).filter(func.lower(Candidato.email) == email).first()
+    por_cpf = db.query(Candidato).filter(Candidato.cpf == cpf).first()
+    # Só é a mesma pessoa quando e-mail e CPF apontam para o mesmo cadastro
+    # (ou o cadastro achado pelo e-mail ainda não tem CPF, como os importados).
+    # Do contrário, quem digitasse o CPF ou o e-mail de outra pessoa
+    # sobrescreveria nome, e-mail e currículo dela: a candidatura é recusada
+    # sem alterar nada e o RH vê a tentativa na Auditoria.
+    dados_divergentes = (
+        (por_email is not None and por_cpf is not None and por_email.id != por_cpf.id)
+        or (por_cpf is not None and por_email is None)
+        or (por_email is not None and por_email.cpf is not None
+            and normalizar_cpf(por_email.cpf, estrito=False) != cpf)
     )
+    if dados_divergentes:
+        existente = por_cpf or por_email
+        vaga_texto = f" para a vaga #{vaga_id}" if vaga_id else ""
+        registrar_auditoria(
+            db, "candidatura recusada", "candidato", existente.id,
+            f'Candidatura pelo site{vaga_texto} recusada: o e-mail e o CPF informados não conferem com o '
+            f'cadastro #{existente.id} "{existente.nome}". Nenhum dado foi alterado. Dados informados: '
+            f'nome "{nome}", e-mail {email}, telefone {telefone or "não informado"}.',
+            "Site de vagas",
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Já existe um cadastro com este e-mail ou CPF, mas os dados não conferem. Use o mesmo e-mail "
+                "e CPF da sua primeira candidatura ou entre em contato com o RH da Arqplast."
+            ),
+        )
+    candidato = por_email or por_cpf
 
     try:
         if candidato:

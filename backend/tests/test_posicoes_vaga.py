@@ -185,5 +185,9 @@ def test_editar_quantidade_abaixo_do_preenchido_e_bloqueado(client, criar_vaga, 
     resposta_invalida = client.put(f"/api/vagas/{vaga.id}", json={"quantidade": 0}, headers=headers)
     assert resposta_invalida.status_code == 400
 
-    resposta_valida = client.put(f"/api/vagas/{vaga.id}", json={"quantidade": 1}, headers=headers)
+    # Igual ao preenchido, a vaga não pode continuar publicada (sem posição livre).
+    resposta_sem_posicao = client.put(f"/api/vagas/{vaga.id}", json={"quantidade": 1}, headers=headers)
+    assert resposta_sem_posicao.status_code == 400
+
+    resposta_valida = client.put(f"/api/vagas/{vaga.id}", json={"quantidade": 1, "status": "encerrada"}, headers=headers)
     assert resposta_valida.status_code == 200

@@ -436,6 +436,18 @@ def atualizar_vaga(
     smax = dados.get("salario_maximo", vaga.salario_maximo)
     _validar_vaga({**dados, "salario_minimo": smin, "salario_maximo": smax}, vaga_atual=vaga)
 
+    quantidade_final = dados.get("quantidade", vaga.quantidade)
+    if dados.get("status", vaga.status) == STATUS_PUBLICO_PADRAO and quantidade_final <= vaga.quantidade_preenchida:
+        # Publicada sem posição livre aparecia no site, mas ninguém mais
+        # conseguia ser aprovado.
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Todas as {vaga.quantidade_preenchida} posição(ões) desta vaga já estão preenchidas. Para mantê-la "
+                "publicada, aumente a quantidade; para finalizar, altere o status para Encerrada."
+            ),
+        )
+
     configuracao_mudou = any(
         campo in dados and dados[campo] != getattr(vaga, campo)
         for campo in _CAMPOS_AVALIACAO_IAAP

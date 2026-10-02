@@ -391,10 +391,15 @@ def atualizar_status_candidatura(
         vaga = db.query(Vaga).filter(Vaga.id == candidatura.vaga_id).with_for_update().first()
         if not vaga:
             raise HTTPException(status_code=404, detail="Vaga não encontrada")
-        if vaga.quantidade_disponivel < 1 or vaga.status == "encerrada":
+        if vaga.status == "encerrada":
             raise HTTPException(
                 status_code=400,
-                detail="Esta vaga já foi preenchida e encerrada — não há mais posições disponíveis para aprovação.",
+                detail="Esta vaga já foi encerrada — não há mais posições disponíveis para aprovação.",
+            )
+        if vaga.quantidade_disponivel < 1:
+            raise HTTPException(
+                status_code=400,
+                detail="Todas as posições desta vaga já estão preenchidas — não há mais posições disponíveis para aprovação.",
             )
 
         # Cada aprovação consome uma posição; ao chegar a zero disponíveis, a
