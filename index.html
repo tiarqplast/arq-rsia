@@ -246,6 +246,12 @@
   .page-head{flex:0 0 auto;margin-bottom:1.5rem;}
   #view-vagas-cadastro .page-head{margin-bottom:0.8rem;}
   #subview-vaga-form,#subview-perfis-vaga,#subview-banco-lista,#subview-importar-curriculo{flex:1;min-height:0;display:flex;flex-direction:column;}
+  /* Celular: os filtros do Banco de Talentos ocupavam toda a altura e a
+     tabela ficava com altura zero; ali a página rola e a tabela tem altura própria. */
+  @media (max-width:820px){
+    #view-banco-talentos,#subview-banco-lista,#subview-banco-lista .list-card{flex:none;min-height:auto;}
+    #subview-banco-lista .talent-table-wrap{flex:none;height:70vh;}
+  }
   .page-head h1{display:flex;align-items:center;gap:0.5rem;font-size:1.4rem;}
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
@@ -2823,10 +2829,6 @@ Vale Transporte para Boituva</textarea>
 
       <div id="view-banco-talentos" hidden>
         <div id="subview-banco-lista">
-          <div class="page-head">
-            <h1>Banco de Talentos<span class="dot"></span></h1>
-            <p>Candidatos cadastrados pelo site de vagas ou importados pela equipe de recrutamento.</p>
-          </div>
           <div class="card list-card" style="padding:0;">
           <div class="list-head" style="padding:1.1rem 1.4rem 0.8rem;">
             <h2>Candidatos cadastrados</h2>
