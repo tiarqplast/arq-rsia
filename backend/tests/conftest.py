@@ -102,8 +102,8 @@ def client(db_session, monkeypatch, tmp_path):
     app.dependency_overrides[get_db] = _override_get_db
 
     # Isola upload/leitura de currículo num diretório temporário, tanto no
-    # módulo de candidatos (upload) quanto no de candidaturas (análise IAAP
-    # lê o arquivo do currículo) — nunca a pasta real de produção.
+    # módulo de candidatos (upload) quanto no perfil_profissional (índice e
+    # análises IAAP leem o arquivo do currículo) — nunca a pasta real de produção.
     curriculos_dir = tmp_path / "curriculos"
     curriculos_dir.mkdir()
     import app.routers.candidatos as candidatos_router
@@ -111,7 +111,6 @@ def client(db_session, monkeypatch, tmp_path):
 
     monkeypatch.setattr(candidatos_router, "CURRICULOS_DIR", str(curriculos_dir))
     monkeypatch.setattr(candidatos_router, "SessionLocal", sessionmaker_teste)
-    monkeypatch.setattr(candidaturas_router, "CURRICULOS_DIR", str(curriculos_dir))
 
     # analisar_aderencia() salva o resultado abrindo sua própria sessão via
     # SessionLocal() (ver comentário em ia_utils.gerar_stream_ollama sobre a
@@ -276,7 +275,7 @@ def mock_ollama(monkeypatch):
         )
 
     monkeypatch.setattr(candidaturas_router, "gerar_texto_llm", _fake_gerar_texto_llm)
-    monkeypatch.setattr(candidaturas_router, "extrair_texto_curriculo", lambda caminho: "Texto de currículo fictício para teste.")
+    monkeypatch.setattr(candidaturas_router, "curriculo_para_analise", lambda sessao, candidato: "Texto de currículo fictício para teste.")
     return texto_resposta
 
 

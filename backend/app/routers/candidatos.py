@@ -23,7 +23,7 @@ from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_stream_llm, obter_modo_llm
 from ..models import AnaliseCompatibilidadeHistorico, Candidato, Candidatura, CandidaturaHistorico, Recrutador, SugestaoVagaIAAP, Vaga
 from ..passagem_empresa import atualizar_passagem_empresa
-from ..perfil_profissional import indexar_candidato
+from ..perfil_profissional import curriculo_para_analise, indexar_candidato
 from ..schemas import (
     BuscaTalentosInput,
     BuscaTalentosOut,
@@ -926,7 +926,7 @@ def preparar_sugestoes_vagas(db: Session, candidato: Candidato) -> tuple[Optiona
         caminho = os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo)
         if os.path.exists(caminho):
             try:
-                partes_candidato.append("Currículo:\n" + extrair_texto_curriculo(caminho))
+                partes_candidato.append("Currículo:\n" + curriculo_para_analise(db, candidato))
             except Exception:
                 partes_candidato.append("Currículo sem texto extraível; avalie apenas os dados cadastrais.")
 

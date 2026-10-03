@@ -103,14 +103,17 @@ def test_alterar_titulo_ou_area_incrementa_versao(
     assert vaga.avaliacao_iaap_versao == 3
 
 
-def test_prompt_pipeline_informa_area_e_localizacao_da_vaga(criar_vaga):
+def test_prompt_pipeline_informa_area_e_localizacao_da_vaga(criar_vaga, criar_candidato):
     from app.routers.candidaturas import _montar_prompt_aderencia
 
-    vaga = criar_vaga(area="Produção", localizacao="Boituva - SP")
-    prompt = _montar_prompt_aderencia(vaga, "Currículo de teste")
+    vaga = criar_vaga(area="Produção", localizacao="Boituva - SP", horario_trabalho="Turno noturno")
+    candidato = criar_candidato(cidade="Tatuí", estado="SP")
+    prompt = _montar_prompt_aderencia(vaga, candidato, "Currículo de teste")
 
     assert "Área da vaga: Produção" in prompt
     assert "Localização da vaga: Boituva - SP" in prompt
+    assert "Horário de trabalho da vaga: Turno noturno" in prompt
+    assert "Cidade/UF do candidato (cadastro): Tatuí / SP" in prompt
 
 
 def test_triagem_persiste_snapshot_e_historico(

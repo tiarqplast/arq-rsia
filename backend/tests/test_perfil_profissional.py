@@ -77,3 +77,32 @@ def test_falha_da_ia_guarda_texto_e_deixa_pendente(client, criar_candidato, db_s
     candidato = db_session.get(Candidato, candidato.id)
     assert candidato.perfil_indexado_em is None
     assert candidato.curriculo_texto == "trabalhei na injetemp"
+
+
+def test_curriculo_para_analise_curto_vai_inteiro(db_session, monkeypatch):
+    candidato = Candidato(nome="Ana", email="ana@teste.com", curriculo_arquivo="ana.pdf")
+    db_session.add(candidato)
+    db_session.commit()
+    monkeypatch.setattr(perfil_profissional, "extrair_texto_curriculo", lambda caminho, limite: "Currículo curto.")
+
+    assert perfil_profissional.curriculo_para_analise(db_session, candidato) == "Currículo curto."
+
+
+def test_curriculo_para_analise_longo_leva_experiencias_do_texto_inteiro(db_session, monkeypatch):
+    candidato = Candidato(nome="Bia", email="bia@teste.com", curriculo_arquivo="bia.pdf")
+    db_session.add(candidato)
+    db_session.commit()
+    db_session.add_all([
+        CandidatoExperiencia(candidato_id=candidato.id, empresa_normalizada="x", ordem=ordem, **exp)
+        for ordem, exp in enumerate(EXPERIENCIAS)
+    ])
+    db_session.commit()
+    texto_longo = "a" * (perfil_profissional.CURRICULO_TEXTO_LIMITE + 500) + " Jaguar no fim"
+    monkeypatch.setattr(perfil_profissional, "extrair_texto_curriculo", lambda caminho, limite: texto_longo)
+
+    resultado = perfil_profissional.curriculo_para_analise(db_session, candidato)
+
+    assert "Jaguar no fim" not in resultado
+    assert "texto do currículo cortado" in resultado
+    assert "- Operador de Injetora — Plasnew Indústria Ltda (Sorocaba, 2019 a atual)" in resultado
+    assert "- cargo não informado — Jaguar Plásticos (2015 a 2018)" in resultado

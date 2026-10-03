@@ -342,7 +342,7 @@ def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
         '"justificativa":"Experiência compatível.","pontos_fortes":["Logística"],'
         '"pontos_atencao":["Confirmar horário"]}]'
     )
-    monkeypatch.setattr(candidatos_router, "extrair_texto_curriculo", lambda caminho: "Experiência em logística")
+    monkeypatch.setattr(candidatos_router, "curriculo_para_analise", lambda sessao, candidato: "Experiência em logística")
 
     def gerar(prompt, ao_concluir=None, **kwargs):
         assert "Vaga encerrada" not in prompt
