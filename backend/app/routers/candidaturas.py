@@ -13,7 +13,7 @@ from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado, serializar_configuracao
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..database import SessionLocal, get_db
-from ..llm_gateway import gerar_texto_llm, obter_modo_llm
+from ..llm_gateway import gerar_texto_llm, modo_da_tarefa
 from ..models import (
     MODALIDADES_ENTREVISTA_VALIDAS,
     STATUS_CANDIDATURA_VALIDOS,
@@ -638,7 +638,7 @@ def analisar_aderencia(
     candidatura_id: int,
     forcar: bool = False,
     db: Session = Depends(get_db),
-    modo_llm: str = Depends(obter_modo_llm),
+    modo_llm: str = Depends(modo_da_tarefa("candidaturas.aderencia")),
     recrutador: Recrutador = Depends(exigir_permissao("pipeline", editar=True)),
 ):
     candidatura = db.get(Candidatura, candidatura_id)

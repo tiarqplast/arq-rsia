@@ -18,11 +18,64 @@ from . import config
 from .database import get_db
 from .ia_utils import gerar_texto_ollama
 
-MODOS_LLM = {"automatico", "local", "secundario"}
+# "automatico" = IAAP local e, se falhar, o secundário; "secundario_local" é
+# a sequência inversa.
+MODOS_LLM = {"automatico", "local", "secundario", "secundario_local"}
+MODOS_COM_SECUNDARIO = {"secundario", "secundario_local"}
 MARCADOR_ERRO_STREAM = "__IAAP_ERRO__::"
 # Chave em configuracoes_sistema com o modo escolhido pelo admin; vale para
 # todos os usuários. Sem registro, vale LLM_DEFAULT_MODE do .env.
 CHAVE_MODO_LLM = "ia.modo_llm"
+# Modo de uma tarefa específica (Configurações › IAAP): "ia.modo_tarefa.<chave>".
+# Sem registro, ou com "padrao", a tarefa segue o modo geral.
+PREFIXO_MODO_TAREFA = "ia.modo_tarefa."
+MODO_PADRAO_TAREFA = "padrao"
+
+# Tarefas que chamam a IAAP. A chave é o nome registrado em execucoes_llm sem
+# o sufixo de versão (".v1", ".v2"), para a configuração sobreviver a uma
+# mudança de prompt.
+TAREFAS_IAAP = {
+    "candidaturas.aderencia": {
+        "nome": "Análise de aderência",
+        "grupo": "Processo seletivo",
+        "descricao": "Compara o currículo com os requisitos da vaga no Pipeline e dá as notas por critério.",
+    },
+    "candidatos.sugestoes-vagas": {
+        "nome": "Sugestão de vagas compatíveis",
+        "grupo": "Processo seletivo",
+        "descricao": "Avalia o candidato contra as vagas publicadas, na importação e no Banco de Talentos.",
+    },
+    "perfis_vaga.gerar-descricao": {
+        "nome": "Descrição de cargo",
+        "grupo": "Processo seletivo",
+        "descricao": "Botão \"Sugerir com IAAP\" do Perfil de Vaga.",
+    },
+    "candidatos.importar-curriculo": {
+        "nome": "Importação de currículo",
+        "grupo": "Banco de Talentos",
+        "descricao": "Lê o currículo enviado no painel e preenche o cadastro do candidato.",
+    },
+    "candidatos.importar-curriculo-email": {
+        "nome": "Importação de currículo por e-mail",
+        "grupo": "Banco de Talentos",
+        "descricao": "Lê os currículos da caixa de e-mail e preenche o cadastro, sem ninguém esperando na tela.",
+    },
+    "candidatos.experiencias": {
+        "nome": "Índice da busca inteligente",
+        "grupo": "Banco de Talentos",
+        "descricao": "Extrai as experiências profissionais de cada currículo para a busca por empresa e cargo.",
+    },
+    "candidatos.passagem-empresa": {
+        "nome": "Verificação de passagem pela empresa",
+        "grupo": "Banco de Talentos",
+        "descricao": "Confere se o candidato já trabalhou na Arqplast.",
+    },
+    "banco.busca.interpretar": {
+        "nome": "Interpretação da busca",
+        "grupo": "Banco de Talentos",
+        "descricao": "Converte a frase da busca inteligente em filtros.",
+    },
+}
 
 
 @dataclass
@@ -39,9 +92,13 @@ def normalizar_modo_llm(modo: Optional[str]) -> str:
     valor = (modo or config.LLM_DEFAULT_MODE).strip().lower()
     if valor not in MODOS_LLM:
         raise HTTPException(status_code=400, detail="Modo de IA inválido.")
-    if valor == "secundario" and not config.LLM_SECONDARY_CONFIGURED:
+    if valor in MODOS_COM_SECUNDARIO and not config.LLM_SECONDARY_CONFIGURED:
         raise HTTPException(status_code=503, detail="O modelo secundário ainda não foi configurado.")
     return valor
+
+
+def _modo_utilizavel(valor: Optional[str]) -> bool:
+    return valor in MODOS_LLM and (valor not in MODOS_COM_SECUNDARIO or config.LLM_SECONDARY_CONFIGURED)
 
 
 def modo_llm_global(db: Session) -> str:
@@ -52,16 +109,38 @@ def modo_llm_global(db: Session) -> str:
 
     registro = db.get(ConfiguracaoSistema, CHAVE_MODO_LLM)
     valor = (registro.valor if registro else config.LLM_DEFAULT_MODE).strip().lower()
-    if valor not in MODOS_LLM or (valor == "secundario" and not config.LLM_SECONDARY_CONFIGURED):
-        return "automatico"
-    return valor
+    return valor if _modo_utilizavel(valor) else "automatico"
 
 
-def obter_modo_llm(db: Session = Depends(get_db)) -> str:
+def modo_configurado_tarefa(db: Session, tarefa: str) -> str:
+    """O que o admin escolheu para a tarefa ("padrao" se nada)."""
+    from .models import ConfiguracaoSistema
+
+    registro = db.get(ConfiguracaoSistema, PREFIXO_MODO_TAREFA + tarefa)
+    valor = (registro.valor if registro else MODO_PADRAO_TAREFA).strip().lower()
+    return valor if valor == MODO_PADRAO_TAREFA or valor in MODOS_LLM else MODO_PADRAO_TAREFA
+
+
+def modo_llm_tarefa(db: Session, tarefa: str) -> str:
+    """Modo efetivo de uma tarefa: o escolhido para ela ou, se for "padrao" ou
+    depender de um secundário que deixou de estar configurado, o modo geral."""
+    if tarefa not in TAREFAS_IAAP:
+        raise ValueError(f"Tarefa da IAAP desconhecida: {tarefa}")
+    valor = modo_configurado_tarefa(db, tarefa)
+    return valor if valor != MODO_PADRAO_TAREFA and _modo_utilizavel(valor) else modo_llm_global(db)
+
+
+def modo_da_tarefa(tarefa: str) -> Callable[..., str]:
     """Dependência das rotas que chamam a IAAP. Não aceita escolha do
-    navegador (o antigo cabeçalho X-LLM-Mode é ignorado): vale sempre o modo
-    global definido pelo admin."""
-    return modo_llm_global(db)
+    navegador (o antigo cabeçalho X-LLM-Mode é ignorado): vale o modo que o
+    admin definiu para a tarefa ou, sem isso, o modo geral."""
+    if tarefa not in TAREFAS_IAAP:
+        raise ValueError(f"Tarefa da IAAP desconhecida: {tarefa}")
+
+    def _obter(db: Session = Depends(get_db)) -> str:
+        return modo_llm_tarefa(db, tarefa)
+
+    return _obter
 
 
 def configuracao_publica(db: Session) -> dict:
@@ -172,6 +251,8 @@ def gerar_texto_llm(
         provedores = ["local"]
     elif modo_normalizado == "secundario":
         provedores = ["secundario"]
+    elif modo_normalizado == "secundario_local":
+        provedores = ["secundario", "local"]
     else:
         provedores = ["local"] + (["secundario"] if config.LLM_SECONDARY_CONFIGURED else [])
 

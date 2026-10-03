@@ -350,9 +350,12 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
 55. **Versão do prompt em `execucoes_llm`** — subir a versão da tarefa (`.v2`,
     `.v3`) a cada mudança de prompt e guardar um hash dele, para comparar a
     qualidade antes e depois.
-56. **Modo da IAAP por tarefa** — hoje o admin escolhe um modo global. Seria
-    possível deixar a aderência no secundário, que é rápido, e as tarefas
-    curtas (passagem pela empresa, interpretação da busca) no local.
+56. ~~**Modo da IAAP por tarefa**~~ (concluído no dev em 03/10/2026; falta
+    publicar) — Configurações › Modelos da IAAP lista as 8 tarefas que chamam
+    a IAAP. Para cada uma o admin escolhe seguir o modo geral, Automático
+    (local, depois secundário), secundário depois local, só local ou só
+    secundário, vendo o tempo médio de cada provedor nos últimos 30 dias. A
+    sequência "secundário, depois local" também entrou no seletor geral.
 57. **Filtro e ordenação por aderência IAAP no Banco de Talentos** — conclui o
     item 2: usar as notas guardadas em `AnaliseCompatibilidadeHistorico`.
 58. **Triagem reversa ao publicar uma vaga** — pré-filtro determinístico (área,

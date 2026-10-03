@@ -14,7 +14,7 @@ from typing import Optional
 from .config import CURRICULOS_DIR
 from .database import SessionLocal
 from .ia_utils import extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm, modo_llm_global
+from .llm_gateway import gerar_texto_llm, modo_llm_tarefa
 from .models import Candidato
 
 PADRAO_EMPRESA = re.compile(r"\barq[\s.\-]*pl[aá]st\w*", re.IGNORECASE)
@@ -93,7 +93,7 @@ def atualizar_passagem_empresa(candidato_id: int) -> None:
         if candidato.curriculo_arquivo:
             texto = extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))
         candidato.passagem_empresa, candidato.passagem_empresa_trecho = verificar(
-            candidato.ultima_empresa, texto, modo=modo_llm_global(sessao))
+            candidato.ultima_empresa, texto, modo=modo_llm_tarefa(sessao, "candidatos.passagem-empresa"))
         sessao.commit()
     except Exception as erro:
         sessao.rollback()

@@ -40,7 +40,7 @@ from .auditoria import registrar_auditoria
 from .dados_candidato import DadoInvalido, normalizar_dados_pessoais
 from .database import SessionLocal
 from .ia_utils import extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm, modo_llm_global
+from .llm_gateway import gerar_texto_llm, modo_llm_tarefa
 from .models import Candidato, ConfiguracaoSistema, EmailImportacao
 from .passagem_empresa import atualizar_passagem_empresa
 from .perfil_profissional import indexar_candidato
@@ -357,7 +357,7 @@ def _substituir_curriculo(sessao: Session, candidato: Candidato, conteudo: bytes
 
 
 def importar_anexo(sessao: Session, conteudo: bytes, nome_original: str, remetente: Optional[str],
-                   origem_email: str, modo: str) -> tuple[str, int]:
+                   origem_email: str) -> tuple[str, int]:
     """Devolve (status, candidato_id). Levanta ErroDefinitivo/ErroTemporario."""
     extensao = os.path.splitext(nome_original)[1].lower()
     if extensao not in EXTENSOES:
@@ -367,7 +367,7 @@ def importar_anexo(sessao: Session, conteudo: bytes, nome_original: str, remeten
     if len(conteudo) > config.CURRICULO_TAMANHO_MAXIMO:
         raise ErroDefinitivo("O currículo tem mais de 5 MB.")
     texto = _texto_do_anexo(conteudo, extensao)
-    dados = _cadastro_pela_iaap(texto, modo)
+    dados = _cadastro_pela_iaap(texto, modo_llm_tarefa(sessao, "candidatos.importar-curriculo-email"))
     email = _email_do_candidato(dados, remetente)
     campos = _campos_do_cadastro(dados, email)
 
@@ -388,7 +388,7 @@ def importar_anexo(sessao: Session, conteudo: bytes, nome_original: str, remeten
     atualizar_passagem_empresa(candidato_id)
     indexar_candidato(candidato_id)
     if status == "importado":
-        _gerar_sugestoes_vagas(candidato_id, modo)
+        _gerar_sugestoes_vagas(candidato_id, modo_llm_tarefa(sessao, "candidatos.sugestoes-vagas"))
     return status, candidato_id
 
 
@@ -453,7 +453,7 @@ def _registrar(sessao: Session, mensagem: dict, anexo_nome: str, status: str,
     return registro
 
 
-def processar_mensagem(sessao: Session, caixa: str, mensagem: dict, modo: str) -> str:
+def processar_mensagem(sessao: Session, caixa: str, mensagem: dict) -> str:
     """Devolve o destino da mensagem: "processados", "erros" ou "manter"."""
     message_id = mensagem.get("internetMessageId") or mensagem["id"]
     remetente = ((mensagem.get("from") or {}).get("emailAddress") or {}).get("address")
@@ -473,7 +473,7 @@ def processar_mensagem(sessao: Session, caixa: str, mensagem: dict, modo: str) -
             continue
         try:
             conteudo = base64.b64decode(anexo.get("contentBytes") or "")
-            status, candidato_id = importar_anexo(sessao, conteudo, nome, remetente, origem_email, modo)
+            status, candidato_id = importar_anexo(sessao, conteudo, nome, remetente, origem_email)
             _registrar(sessao, mensagem, nome, status, candidato_id)
             finais.append(status)
         except ErroDefinitivo as erro:
@@ -536,10 +536,9 @@ def _rodada(sessao: Session, cfg: dict) -> dict:
             raise ValueError(f'A pasta "{cfg["pasta"]}" não foi encontrada na caixa {caixa}.')
         mensagens = graph_listar_mensagens(caixa, pasta_id)
         destinos = {}
-        modo = modo_llm_global(sessao)
         for mensagem in mensagens:
             resultado["mensagens"] += 1
-            destino = processar_mensagem(sessao, caixa, mensagem, modo)
+            destino = processar_mensagem(sessao, caixa, mensagem)
             if destino == "manter":
                 resultado["pendentes"] += 1
                 continue
