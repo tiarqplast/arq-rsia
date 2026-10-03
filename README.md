@@ -388,8 +388,9 @@ reinicia os serviços e confere se voltaram. Se os testes falharem, nada é
 publicado.
 
 IA: servidor Ollama próprio na rede interna (`OLLAMA_URL` no `.env`), modelo
-`qwen3:4b-instruct`. O painel oferece os modos **Automático**, **IAAP local**
-e **Modelo secundário**. Para habilitar o secundário, configure uma API
+`qwen3:4b-instruct`. O painel oferece os modos **Automático** (IAAP local,
+depois o secundário), **IAAP local**, **Modelo secundário** e **Secundário,
+depois local**. Para habilitar o secundário, configure uma API
 OpenAI-compatible com `LLM_SECONDARY_URL`, `LLM_SECONDARY_MODEL` e, quando o
 servidor exigir, `LLM_SECONDARY_API_KEY`. Em Automático, dados só deixam a
 rede local se o Ollama falhar ou devolver uma resposta inválida e houver um
@@ -402,6 +403,15 @@ salva, vale `LLM_DEFAULT_MODE` do `.env`. As rotas ignoram qualquer modo
 enviado pelo navegador (o antigo cabeçalho `X-LLM-Mode`); trabalhos já na
 fila mantêm o modo com que foram pedidos. Se o secundário deixar de estar
 configurado depois de escolhido, o sistema volta ao Automático.
+Em **Configurações › Modelos da IAAP** o admin pode dar a cada tarefa
+(aderência, sugestão de vagas, importação, índice da busca etc.) um modo ou
+uma sequência própria; as demais seguem o modo geral. A tela mostra o tempo
+médio de cada provedor nos últimos 30 dias (`execucoes_llm`). A escolha fica
+em `configuracoes_sistema` (chave `ia.modo_tarefa.<tarefa>`, sem migração) e
+cada troca vai para a Auditoria. O catálogo de tarefas é `TAREFAS_IAAP` em
+`app/llm_gateway.py`; uma tarefa nova precisa entrar nele e usar
+`modo_da_tarefa`/`modo_llm_tarefa`. Se uma tarefa depender de um secundário
+que deixou de estar configurado, ela volta ao modo geral.
 Modelos que contabilizam raciocínio interno no limite de saída podem usar
 `LLM_SECONDARY_MIN_OUTPUT_TOKENS` (`4096` para o Gemini 2.5), evitando respostas
 truncadas sem obrigar o modelo a consumir todo esse teto. O raciocínio interno

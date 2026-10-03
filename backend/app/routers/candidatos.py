@@ -20,7 +20,7 @@ from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, C
 from ..dados_candidato import DadoInvalido, normalizar_cpf, normalizar_dados_pessoais
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo
-from ..llm_gateway import gerar_stream_llm, obter_modo_llm
+from ..llm_gateway import gerar_stream_llm, modo_da_tarefa
 from ..models import AnaliseCompatibilidadeHistorico, Candidato, Candidatura, CandidaturaHistorico, Recrutador, SugestaoVagaIAAP, Vaga
 from ..passagem_empresa import atualizar_passagem_empresa
 from ..perfil_profissional import curriculo_para_analise, indexar_candidato
@@ -592,7 +592,7 @@ def criar_candidato_importado(
 @router.post("/importar-curriculo/analisar")
 def analisar_curriculo_para_importacao(
     curriculo: UploadFile = File(...),
-    modo_llm: str = Depends(obter_modo_llm),
+    modo_llm: str = Depends(modo_da_tarefa("candidatos.importar-curriculo")),
     _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
     """Extrai o currículo e transmite o JSON sugerido pela IAAP.
@@ -718,7 +718,7 @@ def listar_banco_talentos(
 def busca_inteligente(
     payload: BuscaTalentosInput,
     db: Session = Depends(get_db),
-    modo_llm: str = Depends(obter_modo_llm),
+    modo_llm: str = Depends(modo_da_tarefa("banco.busca.interpretar")),
     _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos")),
 ):
     """Busca em linguagem natural no Banco de Talentos (app/busca_talentos.py).
@@ -941,7 +941,7 @@ def preparar_sugestoes_vagas(db: Session, candidato: Candidato) -> tuple[Optiona
 def analisar_vagas_compativeis(
     candidato_id: int,
     db: Session = Depends(get_db),
-    modo_llm: str = Depends(obter_modo_llm),
+    modo_llm: str = Depends(modo_da_tarefa("candidatos.sugestoes-vagas")),
     _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
     candidato = db.get(Candidato, candidato_id)

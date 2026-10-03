@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..avaliacao_iaap import validar_configuracao_avaliacao
-from ..llm_gateway import gerar_stream_llm, obter_modo_llm
+from ..llm_gateway import gerar_stream_llm, modo_da_tarefa
 from ..models import PerfilVaga, Recrutador, Vaga
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
 from ..security import exigir_permissao
@@ -70,7 +70,7 @@ def _validar_descricao_gerada(texto: str) -> None:
 @router.post("/gerar-descricao")
 def gerar_descricao_com_ia(
     payload: GerarDescricaoRequest,
-    modo_llm: str = Depends(obter_modo_llm),
+    modo_llm: str = Depends(modo_da_tarefa("perfis_vaga.gerar-descricao")),
     _recrutador: Recrutador = Depends(exigir_permissao("perfis_vaga", editar=True)),
 ):
     titulo = payload.titulo.strip()

@@ -17,7 +17,7 @@ from typing import Optional
 from .config import CURRICULOS_DIR
 from .database import SessionLocal
 from .ia_utils import CURRICULO_TEXTO_LIMITE, extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm, modo_llm_global
+from .llm_gateway import gerar_texto_llm, modo_llm_tarefa
 from .models import Candidato, CandidatoExperiencia
 
 MAXIMO_EXPERIENCIAS = 30
@@ -120,7 +120,7 @@ def indexar_candidato(candidato_id: int) -> None:
             synchronize_session=False)
         sessao.commit()
 
-        experiencias = extrair_experiencias(texto, modo=modo_llm_global(sessao))
+        experiencias = extrair_experiencias(texto, modo=modo_llm_tarefa(sessao, "candidatos.experiencias"))
         for ordem, experiencia in enumerate(experiencias):
             sessao.add(CandidatoExperiencia(
                 candidato_id=candidato_id,

@@ -30,7 +30,7 @@ def test_escolha_do_admin_vale_para_todos_e_fica_na_auditoria(client, db_session
     assert resposta.status_code == 200
     assert client.get("/api/ia/configuracao", headers=token_recrutador(recrutador)).json()["modo_atual"] == "local"
     evento = db_session.query(AuditoriaEvento).filter_by(acao="alterou modelo da IAAP").one()
-    assert "Automático para IAAP local" in evento.descricao and evento.responsavel == admin.nome
+    assert "de Automático (IAAP local, depois secundário) para IAAP local" in evento.descricao and evento.responsavel == admin.nome
 
 
 def test_analise_pedida_por_recrutador_usa_o_modo_global_e_ignora_o_navegador(
