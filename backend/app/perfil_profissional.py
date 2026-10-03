@@ -16,7 +16,7 @@ from typing import Optional
 
 from .config import CURRICULOS_DIR
 from .database import SessionLocal
-from .ia_utils import extrair_texto_curriculo
+from .ia_utils import CURRICULO_TEXTO_LIMITE, extrair_texto_curriculo
 from .llm_gateway import gerar_texto_llm, modo_llm_global
 from .models import Candidato, CandidatoExperiencia
 
@@ -135,3 +135,29 @@ def indexar_candidato(candidato_id: int) -> None:
         print(f"[perfil-profissional] candidato {candidato_id}: não foi possível indexar ({getattr(erro, 'detail', erro)})")
     finally:
         sessao.close()
+
+
+def curriculo_para_analise(sessao, candidato: Candidato) -> str:
+    """Texto do currículo para as análises de compatibilidade (Pipeline e
+    sugestão de vagas). O prompt só leva os primeiros CURRICULO_TEXTO_LIMITE
+    caracteres, por causa do servidor Ollama sem GPU; quando o currículo é
+    maior, acrescenta as experiências já extraídas do texto inteiro, para a
+    IAAP não avaliar "experiência" sem as empresas que ficaram no corte.
+    Levanta o mesmo erro de extrair_texto_curriculo se não houver texto."""
+    texto = extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo), limite=None)
+    if len(texto) <= CURRICULO_TEXTO_LIMITE:
+        return texto
+    partes = [texto[:CURRICULO_TEXTO_LIMITE], "[...texto do currículo cortado aqui...]"]
+    experiencias = (
+        sessao.query(CandidatoExperiencia)
+        .filter(CandidatoExperiencia.candidato_id == candidato.id)
+        .order_by(CandidatoExperiencia.ordem)
+        .all()
+    )
+    if experiencias:
+        partes.append("Experiências profissionais extraídas do currículo completo:")
+        for exp in experiencias:
+            periodo = " a ".join(p for p in (exp.inicio, exp.fim) if p)
+            detalhes = ", ".join(p for p in (exp.cidade, periodo) if p)
+            partes.append(f"- {exp.cargo or 'cargo não informado'} — {exp.empresa}" + (f" ({detalhes})" if detalhes else ""))
+    return "\n".join(partes)

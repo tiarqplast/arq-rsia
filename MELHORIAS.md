@@ -316,3 +316,63 @@ Os itens são tratados individualmente, mediante priorização explícita.
 50. **Cópia no SharePoint logo após o backup agendado** — sugestão pendente de
     decisão. A cópia segue fixa às 02:45; um backup agendado para depois disso
     só vai ao SharePoint na madrugada seguinte.
+
+## Revisão da IAAP (2026-10-03)
+
+Levantamento feito sobre o gateway (`app/llm_gateway.py`), as tarefas que
+chamam a IAAP e a tabela `execucoes_llm`. No dev, a análise de aderência levou
+em média 369 s no Ollama local e 12,5 s no modelo secundário.
+
+51. ~~**Aderência e sugestão de vagas sem perder o fim do currículo**~~
+    (concluído no dev em 03/10/2026; falta publicar) — as duas análises
+    mandavam só os primeiros 6.000 caracteres do currículo, e em produção 156
+    de 225 currículos (69%) passam disso, em geral os da ficha do RH Gestor com
+    o currículo original anexado. As empresas mais antigas ficavam de fora e a
+    nota de "experiência" saía baixa. O texto continua limitado (servidor sem
+    GPU), mas quando há corte o prompt leva também as experiências que a busca
+    inteligente já extraiu do currículo inteiro (`curriculo_para_analise` em
+    `app/perfil_profissional.py`). A tarefa passou a se chamar
+    `candidaturas.aderencia.v2` em `execucoes_llm`.
+52. ~~**Prompt de aderência com os dados que a régua avalia**~~ (concluído no
+    dev em 03/10/2026; falta publicar) — o critério "localização" pesa na nota,
+    mas o prompt do Pipeline não levava a cidade/UF do cadastro (a sugestão de
+    vagas já levava) nem o horário de trabalho da vaga, que já invalidava a
+    análise quando mudava. Agora leva os dois, e a IAAP usa a cidade do
+    cadastro, recorrendo à do currículo quando ela falta.
+53. **Nova tentativa quando o JSON vem malformado** — falha registrada:
+    `Expecting ',' delimiter`. No modo local não há segunda chance. Tentar de
+    novo com temperatura 0 e usar a saída estruturada nativa (`format: json` no
+    Ollama, `response_format` na API OpenAI-compatible).
+54. **OCR para currículo digitalizado e suporte a `.doc`** — hoje voltam o erro
+    422 ("pode ser uma imagem digitalizada") ou 415. Como fotos e scans chegam
+    pela importação por e-mail, a proposta é um OCR local (Tesseract via
+    `ocrmypdf`), sem tirar dados da rede.
+55. **Versão do prompt em `execucoes_llm`** — subir a versão da tarefa (`.v2`,
+    `.v3`) a cada mudança de prompt e guardar um hash dele, para comparar a
+    qualidade antes e depois.
+56. **Modo da IAAP por tarefa** — hoje o admin escolhe um modo global. Seria
+    possível deixar a aderência no secundário, que é rápido, e as tarefas
+    curtas (passagem pela empresa, interpretação da busca) no local.
+57. **Filtro e ordenação por aderência IAAP no Banco de Talentos** — conclui o
+    item 2: usar as notas guardadas em `AnaliseCompatibilidadeHistorico`.
+58. **Triagem reversa ao publicar uma vaga** — pré-filtro determinístico (área,
+    cargos aderentes, experiências) seguido da régua IAAP da vaga sobre o Banco
+    de Talentos, com uma lista curta como resultado. O reaproveitamento atual
+    só pontua pelo título do cargo.
+59. **Comparativo entre finalistas** — notas por critério de 2 a 4 candidatos
+    lado a lado, com um resumo das diferenças.
+60. **Roteiro de entrevista gerado pela IAAP** — perguntas a partir dos pontos
+    de atenção da análise e dos requisitos da vaga (combina com o item 3).
+61. **Parecer da entrevista** — a IAAP organiza as anotações do recrutador num
+    parecer padronizado (pontos fortes, riscos, recomendação) que fica no
+    histórico da candidatura.
+62. **Rascunhos de retorno ao candidato** — e-mail de reprovação ou de convite,
+    ajustado ao tipo de reprovação, sempre revisado antes do envio.
+63. **Detecção de duplicidade** — mesmo candidato com e-mail ou telefone
+    diferente (nome, nascimento, experiências). Pesa mais agora que a
+    importação por e-mail é automática.
+64. **Revisão da descrição da vaga** — além de gerar, a IAAP aponta linguagem
+    excludente, requisitos inflados e eliminatórios vagos.
+65. **Conjunto de avaliação da IAAP** — currículos com notas definidas pelo RH,
+    rodados a cada troca de modelo ou de prompt, antes de mudar o
+    `qwen3:4b-instruct`.

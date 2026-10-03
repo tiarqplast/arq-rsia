@@ -1,5 +1,4 @@
 import json
-import os
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -9,13 +8,11 @@ from sqlalchemy import func, tuple_
 from sqlalchemy.orm import Session
 
 from .. import outlook_agenda
-from ..config import CURRICULOS_DIR
 from ..alertas import TIPO_ADERENCIA_FALHA, criar_alerta, resolver_automaticamente
 from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado, serializar_configuracao
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..database import SessionLocal, get_db
-from ..ia_utils import extrair_texto_curriculo
 from ..llm_gateway import gerar_texto_llm, obter_modo_llm
 from ..models import (
     MODALIDADES_ENTREVISTA_VALIDAS,
@@ -30,6 +27,7 @@ from ..models import (
     SugestaoVagaIAAP,
     Vaga,
 )
+from ..perfil_profissional import curriculo_para_analise
 from ..schemas import CandidaturaHistoricoOut, CandidaturaObservacaoCreate, CandidaturaOut, CandidaturaUpdate
 from ..security import exigir_permissao
 from ..tipos_reprovacao import obter_tipo_reprovacao_valido
@@ -554,7 +552,7 @@ def adicionar_observacao_historico(
     return CandidaturaHistoricoOut.model_validate(entrada)
 
 
-def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
+def _montar_prompt_aderencia(vaga: Vaga, candidato: Candidato, texto_curriculo: str) -> str:
     """Prompt enxuto de propósito (mesma lição do IAAP: este servidor Ollama,
     sem GPU, é sensível ao tamanho do prompt) — usa só título e os dois
     campos de requisitos da vaga, não a descrição inteira.
@@ -562,7 +560,10 @@ def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
     Pede JSON estruturado (mesmo padrão de _extrair_lista_sugestoes_iaap em
     candidatos.py) em vez de texto livre — testado com currículos reais desta
     base antes de trocar: 100% de respostas em JSON válido, sem penalidade de
-    tempo perceptível frente ao formato anterior em prosa."""
+    tempo perceptível frente ao formato anterior em prosa.
+
+    A cidade do cadastro e o horário da vaga entram porque o critério
+    "localização" pesa na nota e o currículo nem sempre traz endereço."""
     return (
         "Você é um especialista em Recursos Humanos. Compare o currículo "
         f"abaixo com os requisitos da vaga de {vaga.titulo} e responda "
@@ -581,13 +582,16 @@ def _montar_prompt_aderencia(vaga: Vaga, texto_curriculo: str) -> str:
         '"resumo_pratico": "parágrafo curto com a recomendação objetiva '
         'para o recrutador"}\n\n'
         f"Área da vaga: {vaga.area or '(não informada)'}\n"
-        f"Localização da vaga: {vaga.localizacao or '(não informada)'}\n\n"
+        f"Localização da vaga: {vaga.localizacao or '(não informada)'}\n"
+        f"Horário de trabalho da vaga: {vaga.horario_trabalho or '(não informado)'}\n"
+        f"Cidade/UF do candidato (cadastro): {candidato.cidade or '(não informada)'} / {candidato.estado or '-'}\n\n"
         f"Requisitos indispensáveis da vaga:\n{vaga.requisitos_indispensaveis or '(não informado)'}\n\n"
         f"Requisitos desejáveis da vaga:\n{vaga.requisitos_desejaveis or '(não informado)'}\n\n"
         f"Requisitos eliminatórios da vaga:\n{vaga.requisitos_eliminatorios or '(nenhum)'}\n\n"
         "Atribua de 0 a 100 para cada critério com base apenas nas evidências. "
         "Não calcule a nota final e não aplique pesos; o sistema fará isso. "
         "Em cargos_aderentes, sugira de 1 a 5 títulos de cargos concisos e realistas com base no currículo como um todo, sem se limitar à vaga analisada e sem inventar qualificações; use [] se não houver evidência suficiente. "
+        "Para localização, considere a cidade do cadastro; se não informada, use a do currículo. "
         "Se não houver requisito eliminatório, use eliminatorios_atendidos=true.\n\n"
         f"Currículo do candidato:\n{texto_curriculo}\n\n"
         "Responda apenas com o objeto JSON, nada mais."
@@ -681,10 +685,10 @@ def processar_proxima_analise_iaap() -> bool:
         cand = sessao.get(Candidatura, job.candidatura_id); candidato = sessao.get(Candidato, cand.candidato_id) if cand else None; vaga = sessao.get(Vaga, cand.vaga_id) if cand else None
         if not cand or not candidato or not vaga or not candidato.curriculo_arquivo: raise HTTPException(status_code=400, detail="Candidatura ou currículo indisponível.")
         resultado_llm = gerar_texto_llm(
-            _montar_prompt_aderencia(vaga, extrair_texto_curriculo(os.path.join(CURRICULOS_DIR, candidato.curriculo_arquivo))),
+            _montar_prompt_aderencia(vaga, candidato, curriculo_para_analise(sessao, candidato)),
             modo=job.modo_llm,
             num_predict=900,
-            tarefa="candidaturas.aderencia.v1",
+            tarefa="candidaturas.aderencia.v2",
             validar=_extrair_analise_aderencia,
         )
         dados = _extrair_analise_aderencia(resultado_llm.texto)
