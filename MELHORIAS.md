@@ -197,8 +197,8 @@ Os itens são tratados individualmente, mediante priorização explícita.
 
 ## Busca inteligente IAAP (2026-09-30)
 
-38. **Busca em linguagem natural no Banco de Talentos** — em desenvolvimento
-    (dev). O recrutador descreve o perfil ("operador de injetora que passou
+38. ~~**Busca em linguagem natural no Banco de Talentos**~~ (em produção desde
+    01/10/2026). O recrutador descreve o perfil ("operador de injetora que passou
     pela Plasnew ou pela Jaguar, região de Sorocaba") ou cola uma lista de
     empresas. A IAAP só converte a frase em filtros (chips que podem ser
     removidos); a comparação é determinística e mostra a evidência de cada
@@ -253,3 +253,66 @@ Os itens são tratados individualmente, mediante priorização explícita.
     vão para `SP_TI/TI/99 - BACKUPS/04 - SISTEMA RSIA/banco` (90 dias) e a pasta
     de currículos é espelhada em `.../curriculos`. O app tem `Sites.Selected`
     com escrita liberada só no site SP_TI.
+
+## Administração, revisão e alertas (2026-10-02)
+
+42. ~~**Gerenciar usuários no estilo do console do AD**~~ (concluído em
+    02/10/2026) — árvore (Usuários / Perfis de acesso), lista compacta com
+    ordenação, filtros, teclado e menu do botão direito, painel de
+    propriedades. A lista mostra o ID e o último acesso (login mais recente
+    registrado na Auditoria; a sessão expira em 8 h).
+43. ~~**Auditoria de usuários e perfis de acesso**~~ (concluído em 02/10/2026)
+    — criação, edição (só o que mudou, sem senha) e exclusão de usuários, e
+    criação/edição de perfis de acesso. A exclusão do usuário 77 foi lançada
+    como registro retroativo; as mudanças de perfis feitas antes disso
+    (Recrutador e Cadastros) não aparecem.
+44. ~~**Cadastro de perfis de vaga separado do cadastro de vagas**~~ (concluído
+    em 02/10/2026) — as permissões já eram independentes por baixo; os rótulos
+    passaram a "Cadastro de vagas e vagas cadastradas" e "Cadastro de perfis de
+    vaga", e a lista de perfis fica liberada para quem cadastra vagas
+    ("Preencher a partir de um perfil"). Recrutador só visualiza perfis de
+    vaga; novo perfil **Cadastros** (Érica) pode editá-los.
+45. ~~**Revisão geral do sistema**~~ (concluída em 02/10/2026) — logs, 29
+    checagens de consistência no banco de produção, varredura das telas e
+    revisão dos fluxos. Corrigidos:
+    - editar usuário com e-mail/login de outra conta dava erro 500;
+    - excluir vaga com candidaturas e perfil de vaga em uso dava erro 500
+      (agora bloqueado com mensagem; os testes passaram a conferir chaves
+      estrangeiras no SQLite, que antes escondia esse tipo de erro);
+    - CPF gravado em formatos diferentes (agora só os 11 dígitos em todas as
+      entradas; os 4 CPFs formatados da carga em lote foram padronizados) e
+      e-mail do site sem padronizar;
+    - candidatura pelo site sobrescrevia o cadastro de outra pessoa quando o
+      e-mail **ou** o CPF batiam: agora, se não conferem com o mesmo cadastro,
+      é recusada sem alterar nada e gera alerta para o RH;
+    - vaga podia ficar publicada sem posição livre;
+    - falha da análise de aderência gravava resultados pela metade.
+46. ~~**Sino de alertas no cabeçalho**~~ (concluído em 02/10/2026) — tabela
+    `alertas` (`scripts/migrar_alertas.sql`), `app/alertas.py`. Tipos:
+    candidatura recusada pelo site, currículo por e-mail não importado,
+    entrevista sem resultado (24 h após o horário), falha ao sincronizar com o
+    Outlook, análise de aderência com falha, backup, cópia para o SharePoint e
+    leitura da caixa de currículos. Alertas com chave não se repetem e se
+    resolvem sozinhos quando o problema some. Em Configurações › Alertas o
+    admin ativa/desativa cada tipo e escolhe os perfis que recebem (padrão:
+    processo seletivo para quem acessa a tela relacionada; rotinas só Admin).
+    No dev, o alerta de backup está desativado (não há backup automático).
+47. ~~**Configurações em subtelas**~~ (concluído em 02/10/2026) — Geral virou
+    visão geral com os cartões-resumo; Alertas, Backup, Convites do Outlook,
+    Currículos por e-mail e Tipos de reprovação no mesmo console de Gerenciar
+    usuários, sem rolagem dupla. Os subitens só aparecem dentro de
+    Configurações. Tipos de reprovação mostram quantas candidaturas usaram cada
+    um.
+48. ~~**Agendamento de backups pela tela**~~ (concluído em 02/10/2026) — dias da
+    semana, horários e retenção (7 a 90 dias) em Configurações › Backup ›
+    Agendamento (`app/backup_agendamento.py`). O timer do servidor só verifica
+    a cada 5 minutos (`backup_postgres.py --agendado`); horário perdido roda
+    quando o servidor volta. O alerta de backup atrasado segue o agendamento,
+    e os backups manuais e de segurança usam a retenção configurada. Padrão
+    mantido: todo dia às 02:15, 30 dias.
+49. ~~**Banco de Talentos sem o cabeçalho da página**~~ (concluído em
+    02/10/2026) — a tabela ganhou altura; no celular deixou de ficar com
+    altura zero sob os filtros.
+50. **Cópia no SharePoint logo após o backup agendado** — sugestão pendente de
+    decisão. A cópia segue fixa às 02:45; um backup agendado para depois disso
+    só vai ao SharePoint na madrugada seguinte.
