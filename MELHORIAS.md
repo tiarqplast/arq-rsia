@@ -360,8 +360,8 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     `format: json` no Ollama e `response_format` `json_object` na API
     OpenAI-compatible. Sugestão de vagas devolve uma lista e a descrição de
     cargo é texto, então essas duas ficam só com a nova tentativa.
-54. ~~**OCR para currículo digitalizado e suporte a `.doc`**~~ (concluído em
-    2026-10-04) — antes voltavam o erro 422 ("pode ser uma imagem
+54. ~~**OCR para currículo digitalizado e suporte a `.doc`**~~ (em produção
+    desde 04/10/2026) — antes voltavam o erro 422 ("pode ser uma imagem
     digitalizada") ou 415. PDF com menos de 50 caracteres de texto passa por
     OCR local: `pdftoppm` a 300 dpi e Tesseract em português, até 6 páginas,
     com cache em memória para a indexação, a passagem pela empresa e a
@@ -371,9 +371,11 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     servidor só tinha o Calc), que também lê `.doc` que na verdade é RTF ou
     DOCX renomeado. Importação pelo painel, por e-mail e em lote passam a
     aceitar `.doc`. Medido no servidor: `.doc` em 1,5 s; scan de 6 páginas
-    densas em 32 s. Fica de fora: anexo de foto (JPG/PNG) por e-mail, que
-    ainda é ignorado.
-55. ~~**Versão do prompt em `execucoes_llm`**~~ (concluído em 2026-10-04) —
+    densas em 32 s. Pacotes do sistema instalados no servidor (valem para dev e
+    produção): `tesseract-ocr`, `tesseract-ocr-por` e `libreoffice-writer`.
+    Fica de fora: anexo de foto (JPG/PNG) por e-mail, que ainda é ignorado.
+55. ~~**Versão do prompt em `execucoes_llm`**~~ (em produção desde
+    04/10/2026) —
     cada tarefa de `TAREFAS_IAAP` declara a versão e as funções que montam o
     prompt; as chamadas usam `tarefa_versionada()` em vez do `.v1` escrito à
     mão. `execucoes_llm.prompt_hash` guarda o hash do código dessas funções
@@ -383,7 +385,18 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     subir a versão, então esquecer o `.v2` deixa de ser possível. Versões
     publicadas: aderência v2, demais tarefas v1. A tela de Configurações ›
     Modelos da IAAP ainda soma todas as versões no tempo médio; a comparação
-    é por SQL (ver README). Migração: `scripts/migrar_prompt_hash.sql`.
+    é por SQL (ver README). Migração: `scripts/migrar_prompt_hash.sql`,
+    aplicada na produção antes do deploy. Conferido na produção com uma
+    interpretação de busca de teste: execução 212,
+    `banco.busca.interpretar.v1`, Gemini em 867 ms, hash `7b821986eebf`.
+    Execuções anteriores ficam sem hash, e os `.v1` antigos podem misturar
+    prompts que mudaram sem subir a versão: a comparação confiável começa em
+    04/10/2026. Limites conhecidos: o hash cobre só as funções listadas e as
+    constantes do próprio módulo, então mudar uma função auxiliar (ex.: o
+    corte em `curriculo_para_analise` ou `trechos_com_mencao`) altera o que
+    vai ao modelo sem mudar o hash; e na sugestão de vagas o hash inclui as
+    consultas de `preparar_sugestoes_vagas`, então mexer só nelas pede uma
+    versão nova sem o prompt ter mudado.
 56. ~~**Modo da IAAP por tarefa**~~ (em produção desde 03/10/2026) —
     Configurações › Modelos da IAAP lista as 8 tarefas que chamam a IAAP. Para
     cada uma o admin escolhe seguir o modo geral, Automático (local, depois
@@ -423,3 +436,10 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     candidaturas ficaram entre 57 e 90, todas "aderentes". Subir para 70 ou 75
     faria o veredito separar o grupo. Mudar a nota cria uma nova versão da
     régua e marca as análises atuais como desatualizadas.
+67. **Desempenho por versão do prompt em Configurações** — a tela Modelos da
+    IAAP soma todas as versões de cada tarefa no tempo médio e nas falhas.
+    Separar por `tarefa`/`prompt_hash` (ou mostrar só a versão atual, com a
+    anterior ao lado) tornaria a comparação do item 55 visível sem SQL.
+68. **Foto de currículo (JPG/PNG) por e-mail** — complementa o item 54: hoje
+    o anexo de imagem é ignorado. Exige aceitar imagem como formato de
+    currículo também no armazenamento, no download e no cadastro público.

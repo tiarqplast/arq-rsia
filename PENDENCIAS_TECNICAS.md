@@ -16,6 +16,13 @@ implantação da primeira camada de permissões por perfil.
   contrato de objeto, e nova tentativa com temperatura 0 no mesmo provedor
   antes do fallback. O efeito ainda precisa ser medido comparando as falhas
   de `execucoes_llm` antes e depois dessa data.
+- OCR local para currículo digitalizado e leitura de `.doc` (2026-10-04):
+  Tesseract em português para PDF sem texto, LibreOffice headless para `.doc`.
+  Foto (JPG/PNG) anexada por e-mail continua ignorada (MELHORIAS, item 68).
+- Versão e hash do prompt da IAAP em `execucoes_llm` (2026-10-04): versão
+  central em `TAREFAS_IAAP`, coluna `prompt_hash` e teste que falha quando o
+  prompt muda sem subir a versão. A tela de Configurações ainda não separa o
+  desempenho por versão (MELHORIAS, item 67).
 
 ## Próximas correções, em ordem de prioridade
 
