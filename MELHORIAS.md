@@ -360,10 +360,19 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     `format: json` no Ollama e `response_format` `json_object` na API
     OpenAI-compatible. Sugestão de vagas devolve uma lista e a descrição de
     cargo é texto, então essas duas ficam só com a nova tentativa.
-54. **OCR para currículo digitalizado e suporte a `.doc`** — hoje voltam o erro
-    422 ("pode ser uma imagem digitalizada") ou 415. Como fotos e scans chegam
-    pela importação por e-mail, a proposta é um OCR local (Tesseract via
-    `ocrmypdf`), sem tirar dados da rede.
+54. ~~**OCR para currículo digitalizado e suporte a `.doc`**~~ (concluído em
+    2026-10-04) — antes voltavam o erro 422 ("pode ser uma imagem
+    digitalizada") ou 415. PDF com menos de 50 caracteres de texto passa por
+    OCR local: `pdftoppm` a 300 dpi e Tesseract em português, até 6 páginas,
+    com cache em memória para a indexação, a passagem pela empresa e a
+    aderência não repetirem o OCR. Ficou o Tesseract direto em vez do
+    `ocrmypdf`, que gera um PDF novo que não usamos e traz mais dependências.
+    `.doc` é convertido pelo LibreOffice headless (Writer instalado; o
+    servidor só tinha o Calc), que também lê `.doc` que na verdade é RTF ou
+    DOCX renomeado. Importação pelo painel, por e-mail e em lote passam a
+    aceitar `.doc`. Medido no servidor: `.doc` em 1,5 s; scan de 6 páginas
+    densas em 32 s. Fica de fora: anexo de foto (JPG/PNG) por e-mail, que
+    ainda é ignorado.
 55. **Versão do prompt em `execucoes_llm`** — subir a versão da tarefa (`.v2`,
     `.v3`) a cada mudança de prompt e guardar um hash dele, para comparar a
     qualidade antes e depois.

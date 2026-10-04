@@ -35,10 +35,11 @@ direto para o storage deixa duplicatas com nomes legíveis). Pasta de rede:
 
 ```bash
 mkdir -p "$TRABALHO/pdfs"
-smbclient //192.168.0.163/arquivos -N -c "cd curriculos; lcd $TRABALHO/pdfs; prompt OFF; mget *.pdf; mget *.docx"
+smbclient //192.168.0.163/arquivos -N -c "cd curriculos; lcd $TRABALHO/pdfs; prompt OFF; mget *.pdf; mget *.doc; mget *.docx"
 ```
 
-Só PDF e DOCX são lidos (`.doc` antigo não tem texto extraível).
+PDF, DOC e DOCX são lidos. PDF digitalizado passa pelo OCR local (Tesseract),
+então a preparação demora uns 5 s a mais por página escaneada.
 
 ## 3. Preparar
 

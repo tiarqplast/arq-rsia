@@ -4,8 +4,13 @@ routers/perfis_vaga.py) e pela análise de aderência de currículo (em
 routers/candidaturas.py). Extraído de perfis_vaga.py quando a segunda feature
 foi criada, para não duplicar a lógica de streaming/filtro/log."""
 
+import functools
+import glob
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 from typing import Optional
 
 import httpx
@@ -161,14 +166,74 @@ def gerar_texto_ollama(
 
 
 CURRICULO_TEXTO_LIMITE = 6000  # caracteres — evita estourar o contexto do modelo
+# Abaixo disso o PDF é tratado como digitalizado: scans às vezes trazem só um
+# cabeçalho ou número de página como texto real.
+OCR_TEXTO_MINIMO = 50
+
+
+OCR_MAXIMO_PAGINAS = 6  # currículo escaneado raramente passa disso; limita o tempo do OCR
+OCR_TEMPO_LIMITE = 120  # segundos por etapa (rasterização ou OCR de uma página)
+
+
+def _ocr_pdf(caminho: str) -> str:
+    """Mesmo arquivo (caminho, data e tamanho) não passa pelo OCR de novo: a
+    indexação, a passagem pela empresa e a aderência leem o mesmo currículo
+    logo depois do upload."""
+    info = os.stat(caminho)
+    return _ocr_pdf_cache(caminho, info.st_mtime_ns, info.st_size)
+
+
+@functools.lru_cache(maxsize=32)
+def _ocr_pdf_cache(caminho: str, _mtime_ns: int, _tamanho: int) -> str:
+    """OCR local de um PDF digitalizado: pdftoppm (poppler) rasteriza as
+    primeiras páginas a 300 dpi e o Tesseract lê cada uma em português.
+    Nada sai do servidor. Sem as ferramentas instaladas devolve vazio e o
+    chamador mantém o erro 422 de antes."""
+    if not (shutil.which("pdftoppm") and shutil.which("tesseract")):
+        print("[ocr] pdftoppm/tesseract não instalados — OCR indisponível")
+        return ""
+    with tempfile.TemporaryDirectory(prefix="ocr-") as pasta:
+        subprocess.run(
+            ["pdftoppm", "-r", "300", "-gray", "-png", "-l", str(OCR_MAXIMO_PAGINAS), caminho, os.path.join(pasta, "p")],
+            check=True, capture_output=True, timeout=OCR_TEMPO_LIMITE,
+        )
+        paginas = []
+        for imagem in sorted(glob.glob(os.path.join(pasta, "p*.png"))):
+            saida = subprocess.run(
+                ["tesseract", imagem, "stdout", "-l", "por+eng", "--psm", "3"],
+                check=True, capture_output=True, timeout=OCR_TEMPO_LIMITE,
+            )
+            paginas.append(saida.stdout.decode("utf-8", errors="replace"))
+    return "\n".join(paginas)
+
+
+def _texto_doc(caminho: str) -> str:
+    """.doc (Word 97-2003) via LibreOffice headless, convertendo para texto.
+    Cada chamada usa um perfil próprio para não esbarrar no bloqueio de
+    perfil quando duas conversões rodam ao mesmo tempo."""
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        raise HTTPException(
+            status_code=415,
+            detail="O servidor não tem o LibreOffice instalado para ler currículos .doc — envie em PDF ou DOCX.",
+        )
+    with tempfile.TemporaryDirectory(prefix="doc-") as pasta:
+        subprocess.run(
+            [soffice, f"-env:UserInstallation=file://{pasta}/perfil", "--headless",
+             "--convert-to", "txt:Text (encoded):UTF8", "--outdir", pasta, caminho],
+            check=True, capture_output=True, timeout=OCR_TEMPO_LIMITE,
+        )
+        saida = os.path.join(pasta, os.path.splitext(os.path.basename(caminho))[0] + ".txt")
+        if not os.path.exists(saida):
+            return ""
+        with open(saida, encoding="utf-8-sig", errors="replace") as arquivo:
+            return arquivo.read()
 
 
 def extrair_texto_curriculo(caminho: str, limite: Optional[int] = CURRICULO_TEXTO_LIMITE) -> str:
-    """Extrai o texto de um currículo em PDF ou DOCX para uso em prompts de
-    IA. .doc (formato binário legado) não é suportado — exigiria ferramentas
-    externas pesadas (LibreOffice/antiword) que não fazem sentido só para
-    esta função opcional; o download do arquivo continua funcionando
-    normalmente nesse caso, só a análise por IA fica indisponível.
+    """Extrai o texto de um currículo em PDF, DOCX ou DOC para uso em prompts
+    de IA. PDF sem camada de texto (scan ou foto convertida) passa pelo OCR
+    local (_ocr_pdf); .doc é convertido pelo LibreOffice (_texto_doc).
 
     `limite=None` devolve o texto inteiro (índice da busca inteligente, que
     não pode perder as experiências mais antigas no fim do currículo)."""
@@ -178,20 +243,34 @@ def extrair_texto_curriculo(caminho: str, limite: Optional[int] = CURRICULO_TEXT
 
         leitor = pypdf.PdfReader(caminho)
         texto = "\n".join((pagina.extract_text() or "") for pagina in leitor.pages)
+        if len(texto.strip()) < OCR_TEXTO_MINIMO:
+            try:
+                texto_ocr = _ocr_pdf(caminho)
+            except (subprocess.SubprocessError, OSError) as erro:
+                print(f"[ocr] falha no OCR de {os.path.basename(caminho)}: {erro}")
+                texto_ocr = ""
+            if len(texto_ocr.strip()) > len(texto.strip()):
+                texto = texto_ocr
     elif extensao == ".docx":
         import docx2txt
 
         texto = docx2txt.process(caminho) or ""
+    elif extensao == ".doc":
+        try:
+            texto = _texto_doc(caminho)
+        except (subprocess.SubprocessError, OSError) as erro:
+            print(f"[doc] falha ao converter {os.path.basename(caminho)}: {erro}")
+            texto = ""
     else:
         raise HTTPException(
             status_code=415,
-            detail="Não é possível analisar automaticamente currículos em formato .doc — só PDF e DOCX são suportados para essa função.",
+            detail="Formato não suportado para análise automática — só PDF, DOC e DOCX.",
         )
 
     texto = texto.strip()
     if not texto:
         raise HTTPException(
             status_code=422,
-            detail="Não foi possível extrair texto deste currículo (pode ser uma imagem digitalizada, sem texto real).",
+            detail="Não foi possível extrair texto deste currículo, nem por OCR (imagem ilegível, arquivo protegido ou corrompido).",
         )
     return texto if limite is None else texto[:limite]

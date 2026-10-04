@@ -126,8 +126,8 @@ def test_candidato_existente_so_tem_o_curriculo_substituido(caixa, db_session, c
 
 
 @pytest.mark.parametrize("anexos, motivo", [
-    ([], "Nenhum currículo PDF ou DOCX anexado."),
-    ([_anexo("foto.jpg")], "Nenhum currículo PDF ou DOCX anexado."),
+    ([], "Nenhum currículo PDF, DOC ou DOCX anexado."),
+    ([_anexo("foto.jpg")], "Nenhum currículo PDF, DOC ou DOCX anexado."),
     ([_anexo("grande.pdf", b"x" * (5 * 1024 * 1024 + 1))], "O currículo tem mais de 5 MB."),
 ])
 def test_mensagem_sem_curriculo_valido_vai_para_com_erro(caixa, db_session, anexos, motivo):

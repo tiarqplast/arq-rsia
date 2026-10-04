@@ -43,7 +43,7 @@ arq-rsia/
       auth_service.py             # Login local + AD, troca de senha
       ad_auth.py                   # Bind LDAP/Active Directory
       ia_utils.py                   # Chamada de streaming ao Ollama (IAAP) + extração de
-                                      # texto de currículo (PDF/DOCX) — compartilhado
+                                      # texto de currículo (PDF/DOC/DOCX, OCR em scan) — compartilhado
       seed.py                        # Seed de vagas de exemplo e recrutador inicial
       outlook_agenda.py              # Entrevistas → agenda Outlook (Microsoft Graph)
       graph.py                       # Cliente do Microsoft Graph (token de aplicação)
@@ -73,6 +73,20 @@ pip install -r requirements.txt
 cp .env.example .env   # preencha DATABASE_URL, JWT_SECRET, config de AD, Ollama e CORS
 uvicorn app.main:app --reload --port 8001
 ```
+
+Pacotes do sistema para ler currículo digitalizado (OCR local, nada sai da
+rede) e `.doc` legado:
+
+```bash
+sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-por
+sudo apt-get install -y --no-install-recommends libreoffice-writer
+```
+
+PDF com menos de 50 caracteres de texto é tratado como scan: `pdftoppm`
+rasteriza as 6 primeiras páginas a 300 dpi e o Tesseract lê em português
+(~5 s por página; o resultado fica em cache na memória do processo). `.doc` é
+convertido para texto pelo LibreOffice headless. Sem esses pacotes, o scan
+continua devolvendo 422 e o `.doc`, 415.
 
 `Base.metadata.create_all()` só cria tabelas que ainda não existem — nunca
 altera colunas de tabelas já criadas. Qualquer mudança de schema em produção
@@ -794,7 +808,7 @@ caixa ficam com "Falha no envio".
 ### Currículos por e-mail
 
 Uma pasta da caixa de seleção (ex.: `selecao@arqplast.com.br`, pasta
-"Currículos") é lida periodicamente e cada anexo PDF/DOCX é importado para o
+"Currículos") é lida periodicamente e cada anexo PDF/DOC/DOCX é importado (scan passa por OCR) para o
 Banco de Talentos pelo **mesmo fluxo da importação manual**: a IAAP extrai o
 cadastro (mesmo prompt), os dados pessoais passam pela mesma normalização, e o
 candidato recebe a verificação de passagem pela empresa, o índice da busca
@@ -986,8 +1000,8 @@ As funcionalidades atendidas são:
   mercado (não específica da Arqplast) a partir só do título, em 3 seções
   fixas (O que é a vaga / Principais atividades / Perfil da vaga). ~1-2 min.
 - **"Analisar aderência com IAAP"** (Pipeline / Banco de Talentos, por
-  processo seletivo) — lê o currículo anexado (PDF/DOCX; `.doc` legado não é
-  suportado) e compara com os requisitos da vaga, retornando Veredito /
+  processo seletivo) — lê o currículo anexado (PDF, DOC ou DOCX; PDF
+  digitalizado passa por OCR local) e compara com os requisitos da vaga, retornando Veredito /
   Pontos fortes / Pontos de atenção / Resumo prático. ~2-3 min na primeira
   vez; instantâneo depois, porque o resultado fica salvo na candidatura
   (`Candidatura.analise_aderencia_*`) — reabrir mostra o texto salvo sem

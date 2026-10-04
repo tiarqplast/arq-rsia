@@ -1641,7 +1641,7 @@
         <div id="subview-config-email" class="ad-console" hidden>
           <div class="page-head">
             <h1>Currículos por e-mail<span class="dot"></span></h1>
-            <p>Lê uma pasta da caixa de seleção e importa cada currículo anexado (PDF ou DOCX) para o Banco de Talentos, com o mesmo fluxo da importação manual.</p>
+            <p>Lê uma pasta da caixa de seleção e importa cada currículo anexado (PDF, DOC ou DOCX) para o Banco de Talentos, com o mesmo fluxo da importação manual.</p>
           </div>
           <div class="ad-shell">
             <nav class="ad-tree" aria-label="Seções">
@@ -2879,12 +2879,12 @@ Vale Transporte para Boituva</textarea>
           <div class="import-layout" id="importar-curriculo-etapas-iniciais">
             <section class="card import-upload-card">
               <h2>1. Selecione o currículo</h2>
-              <p class="import-intro">Envie um PDF ou DOCX com texto selecionável. O arquivo só será armazenado quando você confirmar o cadastro.</p>
+              <p class="import-intro">Envie um PDF, DOC ou DOCX. PDF digitalizado é lido por OCR (pode levar até um minuto). O arquivo só será armazenado quando você confirmar o cadastro.</p>
               <label class="import-dropzone" for="importar-curriculo-arquivo">
                 <svg width="34" height="34" aria-hidden="true"><use href="#i-download"/></svg>
                 <strong>Escolher currículo</strong>
                 <span id="importar-curriculo-nome">Nenhum arquivo selecionado</span>
-                <input id="importar-curriculo-arquivo" type="file" accept=".pdf,.docx">
+                <input id="importar-curriculo-arquivo" type="file" accept=".pdf,.doc,.docx">
               </label>
               <button type="button" class="btn btn--primary" id="btn-analisar-curriculo-iaap">Analisar com IAAP</button>
               <div id="importar-curriculo-erro" class="form-error" hidden></div>
@@ -7675,7 +7675,7 @@ Vale Transporte para Boituva</textarea>
 
   btnAnalisarCurriculo.addEventListener('click', function () {
     var arquivo = importarCurriculoArquivo.files[0];
-    if (!arquivo) { mostrarErroImportacao('Selecione um currículo em PDF ou DOCX.'); return; }
+    if (!arquivo) { mostrarErroImportacao('Selecione um currículo em PDF, DOC ou DOCX.'); return; }
     if (arquivo.size > 5 * 1024 * 1024) { mostrarErroImportacao('O currículo deve ter no máximo 5 MB.'); return; }
 
     mostrarErroImportacao('');
