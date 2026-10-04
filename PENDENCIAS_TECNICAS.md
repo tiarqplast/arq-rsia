@@ -11,6 +11,11 @@ implantação da primeira camada de permissões por perfil.
 - Ocultação, no painel, das telas que o perfil não pode visualizar.
 - Gateway IAAP com Ollama local, Gemini 2.5 Flash secundário, seleção manual,
   fallback automático, validação por contrato e rastreabilidade das execuções.
+- Defesas contra JSON malformado na IAAP (2026-10-04): saída JSON nativa
+  (`format: json` no Ollama, `response_format` no secundário) nas tarefas com
+  contrato de objeto, e nova tentativa com temperatura 0 no mesmo provedor
+  antes do fallback. O efeito ainda precisa ser medido comparando as falhas
+  de `execucoes_llm` antes e depois dessa data.
 
 ## Próximas correções, em ordem de prioridade
 
