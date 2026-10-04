@@ -272,9 +272,11 @@ anteriores e registro retroativo no mesmo dia), além da integração com o
 Outlook (Graph substituído por um fake).
 
 Também cobre o gateway de LLM: seleção forçada do modelo local, fallback por
-indisponibilidade, fallback por quebra do formato esperado e bloqueio do modo
-secundário quando ele não está configurado, além do piso de tokens necessário
-para modelos com raciocínio interno.
+indisponibilidade, fallback por quebra do formato esperado, nova tentativa com
+temperatura 0 quando o JSON vem malformado, envio do JSON estruturado nativo
+aos dois provedores e bloqueio do modo secundário quando ele não está
+configurado, além do piso de tokens necessário para modelos com raciocínio
+interno.
 
 Use `backend/scripts/testar.sh` para criar (uma única vez) um ambiente de
 testes separado e executar a suíte. Ele fixa versões compatíveis de
@@ -987,6 +989,24 @@ secundária. As respostas são validadas antes de serem aceitas e cada execuçã
 registra tarefa, modo solicitado, provedor/modelo efetivamente usado, duração,
 sucesso e uso de fallback, sem gravar prompt, currículo ou resposta no log
 técnico.
+
+Defesas contra JSON malformado (ex.: `Expecting ',' delimiter`):
+
+- **JSON estruturado nativo** — as tarefas cujo contrato é um objeto JSON
+  (aderência, importação de currículo pelo painel e por e-mail, índice de
+  experiências, passagem pela empresa e interpretação da busca) chamam o
+  gateway com `json_estruturado=True`, que envia `format: "json"` ao Ollama e
+  `response_format: {"type": "json_object"}` à API OpenAI-compatible. Isso
+  garante a sintaxe, não os campos: a validação por contrato continua.
+  Sugestão de vagas (lista na raiz) e descrição de cargo (texto) não usam,
+  porque os dois provedores só aceitam objeto na raiz nesse modo.
+- **Nova tentativa com temperatura 0** — resposta completa que não passa na
+  validação é pedida de novo ao mesmo provedor com temperatura 0, antes do
+  fallback. Não se repete quando a tarefa já roda em temperatura 0, nem em
+  falha de conexão, tempo esgotado ou resposta cortada pelo limite de tokens.
+  Cada nova tentativa aparece no log da API como
+  `[<tarefa>] provedor <provedor> violou o contrato (...); nova tentativa com
+  temperatura 0` (`journalctl -u arq-rsia-api | grep "nova tentativa"`).
 
 O seletor do cabeçalho vale para todas as operações abaixo:
 
