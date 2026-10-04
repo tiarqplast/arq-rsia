@@ -17,7 +17,7 @@ from typing import Optional
 from .config import CURRICULOS_DIR
 from .database import SessionLocal
 from .ia_utils import CURRICULO_TEXTO_LIMITE, extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm, modo_llm_tarefa
+from .llm_gateway import gerar_texto_llm, modo_llm_tarefa, tarefa_versionada
 from .models import Candidato, CandidatoExperiencia
 
 MAXIMO_EXPERIENCIAS = 30
@@ -87,7 +87,7 @@ def extrair_experiencias(texto_curriculo: str, modo: Optional[str] = None) -> li
         num_ctx=8192,
         num_predict=1500,
         temperature=0.0,
-        tarefa="candidatos.experiencias.v1",
+        tarefa=tarefa_versionada("candidatos.experiencias"),
         validar=extrair_resposta,
         json_estruturado=True,
     )

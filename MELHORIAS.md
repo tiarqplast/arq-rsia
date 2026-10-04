@@ -373,9 +373,17 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     aceitar `.doc`. Medido no servidor: `.doc` em 1,5 s; scan de 6 páginas
     densas em 32 s. Fica de fora: anexo de foto (JPG/PNG) por e-mail, que
     ainda é ignorado.
-55. **Versão do prompt em `execucoes_llm`** — subir a versão da tarefa (`.v2`,
-    `.v3`) a cada mudança de prompt e guardar um hash dele, para comparar a
-    qualidade antes e depois.
+55. ~~**Versão do prompt em `execucoes_llm`**~~ (concluído em 2026-10-04) —
+    cada tarefa de `TAREFAS_IAAP` declara a versão e as funções que montam o
+    prompt; as chamadas usam `tarefa_versionada()` em vez do `.v1` escrito à
+    mão. `execucoes_llm.prompt_hash` guarda o hash do código dessas funções
+    (sem comentários e docstrings) e das constantes do módulo que elas citam;
+    as importadas, como `CURRICULOS_DIR`, ficam de fora por mudarem entre
+    ambientes. `tests/test_versao_prompts.py` falha quando o hash muda sem
+    subir a versão, então esquecer o `.v2` deixa de ser possível. Versões
+    publicadas: aderência v2, demais tarefas v1. A tela de Configurações ›
+    Modelos da IAAP ainda soma todas as versões no tempo médio; a comparação
+    é por SQL (ver README). Migração: `scripts/migrar_prompt_hash.sql`.
 56. ~~**Modo da IAAP por tarefa**~~ (em produção desde 03/10/2026) —
     Configurações › Modelos da IAAP lista as 8 tarefas que chamam a IAAP. Para
     cada uma o admin escolhe seguir o modo geral, Automático (local, depois
