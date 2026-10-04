@@ -324,7 +324,7 @@ chamam a IAAP e a tabela `execucoes_llm`. No dev, a análise de aderência levou
 em média 369 s no Ollama local e 12,5 s no modelo secundário.
 
 51. ~~**Aderência e sugestão de vagas sem perder o fim do currículo**~~
-    (concluído no dev em 03/10/2026; falta publicar) — as duas análises
+    (em produção desde 03/10/2026) — as duas análises
     mandavam só os primeiros 6.000 caracteres do currículo, e em produção 156
     de 225 currículos (69%) passam disso, em geral os da ficha do RH Gestor com
     o currículo original anexado. As empresas mais antigas ficavam de fora e a
@@ -333,12 +333,22 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     inteligente já extraiu do currículo inteiro (`curriculo_para_analise` em
     `app/perfil_profissional.py`). A tarefa passou a se chamar
     `candidaturas.aderencia.v2` em `execucoes_llm`.
-52. ~~**Prompt de aderência com os dados que a régua avalia**~~ (concluído no
-    dev em 03/10/2026; falta publicar) — o critério "localização" pesa na nota,
+52. ~~**Prompt de aderência com os dados que a régua avalia**~~ (em produção
+    desde 03/10/2026) — o critério "localização" pesa na nota,
     mas o prompt do Pipeline não levava a cidade/UF do cadastro (a sugestão de
     vagas já levava) nem o horário de trabalho da vaga, que já invalidava a
     análise quando mudava. Agora leva os dois, e a IAAP usa a cidade do
     cadastro, recorrendo à do currículo quando ela falta.
+
+    Depois da publicação, as 14 candidaturas ativas com análise (Analisados,
+    Analisados IAAP e Banco de Talentos) foram reanalisadas pelo Claude, sem a
+    IAAP, lendo o currículo inteiro com o prompt novo. A gravação seguiu o
+    caminho do sistema (nota, veredito, histórico de compatibilidade e um
+    evento "reanalisou aderência" na Auditoria), sem mudar a etapa; a origem
+    aparece como "Claude Opus 5.5 (reanálise manual)". As notas, antes entre
+    80 e 94 para quase todos, passaram a variar de 57 a 90, porque a distância
+    e a falta de injeção plástica agora pesam. As 6 reprovadas ficaram com a
+    análise antiga.
 53. **Nova tentativa quando o JSON vem malformado** — falha registrada:
     `Expecting ',' delimiter`. No modo local não há segunda chance. Tentar de
     novo com temperatura 0 e usar a saída estruturada nativa (`format: json` no
@@ -350,12 +360,17 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
 55. **Versão do prompt em `execucoes_llm`** — subir a versão da tarefa (`.v2`,
     `.v3`) a cada mudança de prompt e guardar um hash dele, para comparar a
     qualidade antes e depois.
-56. ~~**Modo da IAAP por tarefa**~~ (concluído no dev em 03/10/2026; falta
-    publicar) — Configurações › Modelos da IAAP lista as 8 tarefas que chamam
-    a IAAP. Para cada uma o admin escolhe seguir o modo geral, Automático
-    (local, depois secundário), secundário depois local, só local ou só
-    secundário, vendo o tempo médio de cada provedor nos últimos 30 dias. A
-    sequência "secundário, depois local" também entrou no seletor geral.
+56. ~~**Modo da IAAP por tarefa**~~ (em produção desde 03/10/2026) —
+    Configurações › Modelos da IAAP lista as 8 tarefas que chamam a IAAP. Para
+    cada uma o admin escolhe seguir o modo geral, Automático (local, depois
+    secundário), secundário depois local, só local ou só secundário, vendo o
+    tempo médio de cada provedor nos últimos 30 dias. A sequência "secundário,
+    depois local" também entrou no seletor geral. Na publicação, o modo geral
+    da produção era "só secundário" e nenhuma tarefa tinha modo próprio. Nos
+    30 dias anteriores, a aderência levou 6 min 18 s no local e 14 s no Gemini,
+    com 7 falhas em 32 execuções sem segunda tentativa. Sugestão, a decidir:
+    aderência, sugestão de vagas e importação de currículo em "secundário,
+    depois local".
 57. **Filtro e ordenação por aderência IAAP no Banco de Talentos** — conclui o
     item 2: usar as notas guardadas em `AnaliseCompatibilidadeHistorico`.
 58. **Triagem reversa ao publicar uma vaga** — pré-filtro determinístico (área,
@@ -379,3 +394,8 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
 65. **Conjunto de avaliação da IAAP** — currículos com notas definidas pelo RH,
     rodados a cada troca de modelo ou de prompt, antes de mudar o
     `qwen3:4b-instruct`.
+66. **Nota mínima da vaga Gerente de Produção** — sugestão pendente de
+    decisão. A nota mínima é 55, e depois da reanálise de 03/10/2026 as 14
+    candidaturas ficaram entre 57 e 90, todas "aderentes". Subir para 70 ou 75
+    faria o veredito separar o grupo. Mudar a nota cria uma nova versão da
+    régua e marca as análises atuais como desatualizadas.
