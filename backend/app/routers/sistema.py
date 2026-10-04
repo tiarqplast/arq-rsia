@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import subprocess
@@ -49,6 +50,23 @@ TAMANHO_MAXIMO_IMPORTACAO = 100 * 1024 * 1024
 # pg_restore — e o --clean da restauração misturaria as tabelas dele com as
 # nossas. Exigir estas tabelas garante que o arquivo é um backup deste sistema.
 TABELAS_OBRIGATORIAS_BACKUP = ("candidatos", "candidaturas", "vagas", "recrutadores")
+
+
+# Notas de versão exibidas no painel (tela "Notas de versão"). Cada função
+# nova ou melhoria visível ao usuário ganha uma entrada no mesmo commit.
+NOTAS_VERSAO = Path(__file__).resolve().parents[1] / "notas_versao.json"
+TIPOS_NOTA_VERSAO = ("nova_funcao", "melhoria", "correcao")
+
+
+def carregar_notas_versao() -> list[dict]:
+    """Notas da mais recente para a mais antiga (a ordem do arquivo desempata)."""
+    notas = json.loads(NOTAS_VERSAO.read_text(encoding="utf-8"))
+    return sorted(notas, key=lambda nota: nota["data"], reverse=True)
+
+
+@router.get("/notas-versao")
+def listar_notas_versao(_recrutador: Recrutador = Depends(get_recrutador_atual)):
+    return carregar_notas_versao()
 
 
 @router.get("/tipos-reprovacao", response_model=list[str])

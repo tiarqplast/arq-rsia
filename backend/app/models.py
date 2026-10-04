@@ -500,3 +500,17 @@ class Entrevista(Base):
     outlook_link_teams = Column(String, nullable=True)
     outlook_erro = Column(Text, nullable=True)
     outlook_sincronizado_em = Column(DateTime, nullable=True)
+    # Roteiro de perguntas gerado pela IAAP a partir da análise de aderência
+    # (ver routers/entrevistas.py). O próprio roteiro_status serve de fila:
+    # "nao_gerado" | "pendente" | "processando" | "concluido" | "erro".
+    roteiro_iaap = Column(Text, nullable=True)
+    roteiro_status = Column(String, nullable=False, default="nao_gerado", index=True)
+    roteiro_erro = Column(Text, nullable=True)
+    roteiro_solicitado_por = Column(String, nullable=True)
+    roteiro_gerado_em = Column(DateTime, nullable=True)
+    roteiro_modo_llm = Column(String, nullable=True)
+    roteiro_provedor = Column(String, nullable=True)
+    roteiro_modelo = Column(String, nullable=True)
+    # analise_aderencia_em da candidatura usada no roteiro: se a análise for
+    # refeita depois, o roteiro aparece como desatualizado.
+    roteiro_analise_em = Column(DateTime, nullable=True)

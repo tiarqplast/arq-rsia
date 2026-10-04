@@ -2,7 +2,7 @@
 
 1. **LGPD e retenção de dados** — em implantação: consentimento obrigatório e versionado, política pública e, na próxima etapa, rotina controlada de anonimização após o prazo definido.
 2. **Busca inteligente no Banco de Talentos** — filtros por localização, formação, experiência, aderência IAAP e texto de currículo. Em parte coberto pelo filtro por coluna no modelo do Excel (item 23: formação, último cargo, última empresa, idade etc., além da barra com cidade/área). A busca no texto e nas experiências do currículo foi entregue no item 38. Falta a aderência IAAP.
-3. **Templates de entrevista** — roteiros por perfil, avaliação padronizada e decisão registrada.
+3. **Templates de entrevista** — roteiros por perfil, avaliação padronizada e decisão registrada. O roteiro gerado pela IAAP a partir da análise de aderência já existe (item 60); faltam as perguntas-base por Perfil de Vaga e a avaliação padronizada.
 4. **SLA de recrutamento** — alertas visuais para candidatos parados em cada etapa.
 5. **Exportação gerencial** — relatórios por vaga em Excel/PDF com funil, entrevistas e resultados.
 
@@ -403,8 +403,18 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     só pontua pelo título do cargo.
 59. **Comparativo entre finalistas** — notas por critério de 2 a 4 candidatos
     lado a lado, com um resumo das diferenças.
-60. **Roteiro de entrevista gerado pela IAAP** — perguntas a partir dos pontos
-    de atenção da análise e dos requisitos da vaga (combina com o item 3).
+60. ~~**Roteiro de entrevista gerado pela IAAP**~~ (em produção desde
+    04/10/2026) — no detalhe da entrevista da Agenda, "Gerar roteiro com IAAP"
+    monta de 6 a 10 perguntas a partir dos pontos de atenção, pontos fortes e
+    resumo da análise de aderência e dos requisitos da vaga, com objetivo,
+    referência e sinais de boa resposta e de alerta. Fica salvo por
+    entrevista, roda na fila do trabalhador e avisa quando a análise foi
+    refeita depois. Tarefa `entrevistas.roteiro` (v1). Migração:
+    `scripts/migrar_roteiro_entrevista.sql`. As perguntas-base por perfil
+    seguem no item 3. Na mesma entrega: detalhe da entrevista com 860 px,
+    topo e botões fixos, e a tela **Notas de versão** (menu lateral, todos os
+    perfis), alimentada por `backend/app/notas_versao.json` — toda entrega
+    visível ao usuário ganha uma nota com o passo a passo de uso.
 61. **Parecer da entrevista** — a IAAP organiza as anotações do recrutador num
     parecer padronizado (pontos fortes, riscos, recomendação) que fica no
     histórico da candidatura.

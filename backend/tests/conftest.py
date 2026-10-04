@@ -117,6 +117,10 @@ def client(db_session, monkeypatch, tmp_path):
     # sessão da requisição já poder ter sido fechada) — sem isso, ela cairia
     # no engine global de produção em vez do banco de teste isolado.
     monkeypatch.setattr(candidaturas_router, "SessionLocal", sessionmaker_teste)
+    # O roteiro de entrevista usa a mesma fila, com sessão própria.
+    import app.routers.entrevistas as entrevistas_router
+
+    monkeypatch.setattr(entrevistas_router, "SessionLocal", sessionmaker_teste)
 
     # A verificação de passagem pela empresa roda em segundo plano após salvar
     # currículo/última empresa, com sessão própria e podendo chamar a IAAP —

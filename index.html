@@ -244,6 +244,18 @@
   }
 
   .page-head{flex:0 0 auto;margin-bottom:1.5rem;}
+  /* ---- Notas de versão ---- */
+  .app-nav__item[data-nav="notas-versao"]{position:relative;}
+  .app-nav__novas{margin-left:auto;min-width:1.25rem;padding:0.05rem 0.4rem;border-radius:999px;background:var(--brand-500,#3b82f6);color:#fff;font-size:0.68rem;font-weight:700;text-align:center;}
+  .app-sidebar--collapsed .app-nav__novas{position:absolute;top:0.3rem;right:0.6rem;min-width:0;width:0.55rem;height:0.55rem;padding:0;font-size:0;}
+  .ad-tag.ad-tag--nova_funcao{background:#dcfce7;color:#166534;}
+  .ad-tag.ad-tag--melhoria{background:#dbeafe;color:#1e40af;}
+  .ad-tag.ad-tag--correcao{background:#fef3c7;color:#92400e;}
+  .ad-tag.ad-tag--novo{background:#3b82f6;color:#fff;font-weight:600;}
+  #view-notas-versao .ad-table th:nth-child(n+2),#view-notas-versao .ad-table td:nth-child(n+2){width:1%;}
+  #view-notas-versao .ad-table td:first-child{max-width:0;width:100%;}
+  #view-notas-versao .ad-table__nome > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  #view-notas-versao .ad-props h3{margin:.8rem 0 .2rem;font-size:.66rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-500);}
   #view-vagas-cadastro .page-head{margin-bottom:0.8rem;}
   #subview-vaga-form,#subview-perfis-vaga,#subview-banco-lista,#subview-importar-curriculo{flex:1;min-height:0;display:flex;flex-direction:column;}
   /* Celular: os filtros do Banco de Talentos ocupavam toda a altura e a
@@ -256,7 +268,7 @@
   .page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand-500);display:inline-block;flex-shrink:0;}
   .page-head p{margin-top:0.25rem;font-size:0.85rem;color:var(--ink-500);}
 
-  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores,#view-auditoria{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #view-dashboard,#view-vagas-cadastro,#view-vagas-lista,#view-pipeline,#view-banco-talentos,#view-agenda-entrevistas,#view-recrutadores,#view-auditoria,#view-notas-versao{flex:1;min-height:0;display:flex;flex-direction:column;}
 
   .dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1.6fr;gap:1.5rem;align-items:stretch;}
   @media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
@@ -797,7 +809,26 @@
   .agenda-cal__semana-evento.is-dragging{opacity:0.35;}
   .agenda-cal__detalhe-linha{font-size:0.85rem;color:var(--ink-700);margin:0 0 0.4rem;}
   .agenda-cal__detalhe-linha strong{color:var(--ink-800);}
-  #entrevista-detalhe-acoes{display:inline-flex;flex-wrap:wrap;gap:0.4rem;justify-content:flex-end;}
+  .roteiro-entrevista{margin:0.6rem 0 0.8rem;padding:0.6rem 0.7rem;border:1px solid var(--line);border-radius:8px;font-size:0.82rem;color:var(--ink-700);}
+  .roteiro-entrevista__topo{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;}
+  .roteiro-entrevista__topo h3{margin:0;font-size:0.75rem;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.04em;}
+  .roteiro-entrevista__botoes{display:inline-flex;gap:0.3rem;}
+  .roteiro-entrevista__lista{margin:0.5rem 0 0;padding-left:1.2rem;}
+  .roteiro-entrevista__lista li{margin-bottom:0.5rem;}
+  .roteiro-entrevista__lista summary{cursor:pointer;color:var(--ink-800);font-weight:600;}
+  .roteiro-entrevista__lista details p{margin:0.25rem 0 0;}
+  .roteiro-entrevista__origem{display:inline-block;margin-left:0.3rem;font-size:0.68rem;font-weight:600;color:var(--ink-500);}
+  .roteiro-entrevista .form-hint,.roteiro-entrevista .form-error{margin:0.4rem 0 0;}
+  /* Detalhe da entrevista: cabeçalho (candidato e X) e rodapé fixos, só o
+     corpo rola; os botões do rodapé ficam compactos numa linha só. */
+  #entrevista-detalhe-dialog{width:min(860px,calc(100% - 32px));}
+  #entrevista-detalhe-dialog[open]{display:flex;flex-direction:column;overflow:hidden;}
+  #entrevista-detalhe-dialog .vf-modal-header{flex-shrink:0;}
+  #entrevista-detalhe-dialog .vf-compact-content{flex:1;min-height:0;overflow-y:auto;padding:20px 22px;}
+  #entrevista-detalhe-dialog .vf-modal-footer{flex-shrink:0;padding:12px 16px;}
+  #entrevista-detalhe-acoes{display:flex;flex-wrap:nowrap;gap:0.35rem;justify-content:flex-end;}
+  #entrevista-detalhe-acoes .btn{padding:0.4rem 0.6rem;font-size:0.75rem;white-space:nowrap;}
+  @media(max-width:560px){#entrevista-detalhe-acoes{flex-wrap:wrap;}}
 
   .agenda-cal__tooltip{position:fixed;z-index:60;width:250px;background:#fff;border:1px solid var(--line-soft);border-radius:var(--radius-card);box-shadow:var(--shadow-glass);padding:0.75rem 0.9rem;pointer-events:none;}
   .agenda-cal__tooltip__nome{font-size:0.86rem;font-weight:700;color:var(--ink-800);margin:0 0 0.45rem;}
@@ -930,7 +961,8 @@
   @media (min-width:1151px){
     #view-configuracoes.is-console{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;}
     #view-configuracoes.is-console > .ad-console:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;}
-    #view-recrutadores{overflow:hidden;}
+    #view-recrutadores,#view-notas-versao{overflow:hidden;}
+    #view-notas-versao .ad-body{grid-template-columns:minmax(0,1fr) 360px;}
     .ad-console .ad-shell{flex:1 1 auto;min-height:0;}
     .ad-console .ad-pane{min-height:0;}
     .ad-console .ad-body{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);}
@@ -1351,6 +1383,11 @@
             <svg width="16" height="16" aria-hidden="true"><use href="#i-sliders"/></svg>
             <span class="app-nav__label">Modelos da IAAP</span>
           </button>
+          <button type="button" class="app-nav__item" data-nav="notas-versao" id="nav-item-notas-versao">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-megaphone"/></svg>
+            <span class="app-nav__label">Notas de versão</span>
+            <span class="app-nav__novas" id="notas-versao-contador" hidden></span>
+          </button>
           <a class="app-nav__item" href="vagas.html" target="_blank" rel="noopener">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-eye"/></svg>
             <span class="app-nav__label">Site de vagas ↗</span>
@@ -1430,6 +1467,37 @@
           <div class="log-cabecalho" aria-hidden="true"><span>Data/hora</span><span>Ação</span><span>Origem</span><span>Responsável</span><span>Mensagem</span></div>
           <div class="log-console" id="auditoria-lista" role="log"></div>
         </section>
+      </div>
+
+      <div id="view-notas-versao" class="ad-console" hidden>
+        <div class="page-head">
+          <h1>Notas de versão<span class="dot"></span></h1>
+          <p>Novas funções, melhorias e correções do sistema — selecione uma nota para ver o passo a passo de uso.</p>
+        </div>
+        <div class="ad-shell">
+          <nav class="ad-tree" aria-label="Tipos de nota">
+            <span class="ad-tree__raiz"><svg width="13" height="13" aria-hidden="true"><use href="#i-megaphone"/></svg>Notas de versão</span>
+            <button type="button" class="ad-tree__item is-ativo" data-nota-tipo=""><svg width="13" height="13" aria-hidden="true"><use href="#i-list"/></svg>Todas<span class="ad-tree__conta" data-nota-tipo-conta=""></span></button>
+            <button type="button" class="ad-tree__item" data-nota-tipo="nova_funcao"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus"/></svg>Novas funções<span class="ad-tree__conta" data-nota-tipo-conta="nova_funcao"></span></button>
+            <button type="button" class="ad-tree__item" data-nota-tipo="melhoria"><svg width="13" height="13" aria-hidden="true"><use href="#i-refresh"/></svg>Melhorias<span class="ad-tree__conta" data-nota-tipo-conta="melhoria"></span></button>
+            <button type="button" class="ad-tree__item" data-nota-tipo="correcao"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Correções<span class="ad-tree__conta" data-nota-tipo-conta="correcao"></span></button>
+          </nav>
+          <section class="ad-pane">
+            <div class="ad-toolbar" role="toolbar" aria-label="Filtros das notas">
+              <input type="search" class="ad-input ad-toolbar__busca" id="notas-versao-busca" placeholder="Localizar nota" aria-label="Localizar nota">
+              <select class="ad-input" id="notas-versao-tela" aria-label="Filtrar por tela"><option value="">Todas as telas</option></select>
+            </div>
+            <div class="ad-body">
+              <div class="ad-table-wrap" id="notas-versao-lista" tabindex="0" aria-label="Lista de notas de versão"></div>
+              <aside class="ad-props" aria-labelledby="nota-versao-titulo">
+                <div class="ad-props__head"><h2 id="nota-versao-titulo">Detalhes</h2></div>
+                <p class="ad-props__info" id="nota-versao-vazio">Selecione uma nota na lista para ver o que mudou e como usar.</p>
+                <div id="nota-versao-detalhe" hidden></div>
+              </aside>
+            </div>
+            <div class="ad-statusbar" id="notas-versao-status" aria-live="polite"></div>
+          </section>
+        </div>
       </div>
 
       <div id="view-configuracoes" hidden>
@@ -2985,6 +3053,7 @@ Vale Transporte para Boituva</textarea>
         </div>
         <div class="vf-compact-content">
           <div id="entrevista-detalhe-corpo"></div>
+          <section class="roteiro-entrevista" id="entrevista-detalhe-roteiro" aria-live="polite"></section>
           <div class="field" id="entrevista-detalhe-reagendar-wrap" hidden>
             <div class="vf-row vf-row-halves">
               <div class="field">
@@ -3440,6 +3509,8 @@ Vale Transporte para Boituva</textarea>
   // Telas só de administrador: nem aparecem no menu nem abrem por sessão
   // restaurada para os demais perfis (a API também recusa com 403).
   var TELAS_SO_ADMIN = ['recrutadores', 'configuracoes', 'auditoria'];
+  // Telas abertas a qualquer usuário logado, sem permissão no perfil de acesso.
+  var TELAS_LIVRES = ['notas-versao'];
 
   // ---- Sidebar recolhível (mesmo modelo/comportamento do ArqFinance) ----
   var SIDEBAR_COLLAPSED_KEY = 'arq_rsia_sidebar_collapsed';
@@ -3477,6 +3548,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
     document.getElementById('view-auditoria').hidden = nome !== 'auditoria';
     document.getElementById('view-configuracoes').hidden = nome !== 'configuracoes';
+    document.getElementById('view-notas-versao').hidden = nome !== 'notas-versao';
     if (nome === 'vagas-cadastro') {
       document.getElementById('subview-vaga-form').hidden = subview !== 'form';
       document.getElementById('subview-perfis-vaga').hidden = subview !== 'perfis';
@@ -3497,6 +3569,7 @@ Vale Transporte para Boituva</textarea>
     });
     if (nome === 'dashboard') carregarDashboard();
     if (nome === 'auditoria') carregarAuditoria();
+    if (nome === 'notas-versao') abrirNotasVersao();
     // Os subitens de Configurações só aparecem dentro de Configurações, para
     // o menu lateral não precisar rolar em telas de notebook.
     document.querySelectorAll('.app-nav__subitem[data-nav="configuracoes"]').forEach(function (item) {
@@ -4533,6 +4606,162 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-aplicar-indicadores').addEventListener('click', carregarIndicadores);
   document.getElementById('btn-atualizar-auditoria').addEventListener('click', carregarAuditoria);
 
+  // ---- Notas de versão ----
+  // As notas vêm de backend/app/notas_versao.json (uma entrada por função
+  // nova ou melhoria). O que cada usuário já viu fica neste navegador: é só
+  // uma conveniência para o selo de novidades no menu.
+  var NOTAS_TIPO_LABEL = { nova_funcao: 'Nova função', melhoria: 'Melhoria', correcao: 'Correção' };
+  var notasVersaoCache = [];
+  var notasVersaoNovasNaVisita = [];
+  var notasVersaoFiltro = '';
+
+  function chaveNotasVistas() {
+    return 'arq-rsia:notas-vistas:' + (document.getElementById('user-email-side').textContent || 'anonimo');
+  }
+  function lerNotasVistas() {
+    try { return JSON.parse(localStorage.getItem(chaveNotasVistas()) || '[]'); } catch (e) { return []; }
+  }
+  function marcarNotasComoVistas() {
+    try { localStorage.setItem(chaveNotasVistas(), JSON.stringify(notasVersaoCache.map(function (n) { return n.id; }))); } catch (e) {}
+    atualizarContadorNotas();
+  }
+  function atualizarContadorNotas() {
+    var vistas = lerNotasVistas();
+    var novas = notasVersaoCache.filter(function (n) { return vistas.indexOf(n.id) === -1; }).length;
+    var contador = document.getElementById('notas-versao-contador');
+    contador.hidden = !novas;
+    contador.textContent = novas;
+    contador.title = novas === 1 ? '1 novidade' : novas + ' novidades';
+    return novas;
+  }
+
+  function carregarNotasVersao(aoEntrar) {
+    return apiFetch('/sistema/notas-versao')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar as notas de versão.'); return res.json(); })
+      .then(function (notas) {
+        notasVersaoCache = notas;
+        var novas = atualizarContadorNotas();
+        var avisada = false;
+        try { avisada = sessionStorage.getItem('arq-rsia:notas-avisadas') === '1'; sessionStorage.setItem('arq-rsia:notas-avisadas', '1'); } catch (e) {}
+        if (aoEntrar && novas && !avisada) {
+          mostrarVagaToast(novas === 1 ? 'Há 1 novidade no sistema: veja em Notas de versão.' : 'Há ' + novas + ' novidades no sistema: veja em Notas de versão.');
+        }
+      });
+  }
+
+  var notasVersaoSelecionada = null;
+
+  function notaVersaoSelecionada() {
+    return notasVersaoCache.find(function (n) { return n.id === notasVersaoSelecionada; }) || null;
+  }
+  function formatarDataNota(data) {
+    var partes = data.split('-');
+    return partes[2] + '/' + partes[1] + '/' + partes[0];
+  }
+
+  function renderizarNotasVersao() {
+    var lista = document.getElementById('notas-versao-lista');
+    var busca = document.getElementById('notas-versao-busca').value.trim().toLowerCase();
+    var tela = document.getElementById('notas-versao-tela').value;
+    var notas = notasVersaoCache.filter(function (n) {
+      if (notasVersaoFiltro && n.tipo !== notasVersaoFiltro) return false;
+      if (tela && n.tela !== tela) return false;
+      return !busca || [n.titulo, n.tela, n.resumo].concat(n.como_usar).join(' ').toLowerCase().indexOf(busca) !== -1;
+    });
+    document.querySelectorAll('[data-nota-tipo-conta]').forEach(function (el) {
+      var tipo = el.getAttribute('data-nota-tipo-conta');
+      el.textContent = notasVersaoCache.filter(function (n) { return !tipo || n.tipo === tipo; }).length || '';
+    });
+    lista.innerHTML = !notas.length
+      ? '<div class="ad-vazio">Nenhuma nota encontrada.</div>'
+      : '<table class="ad-table"><thead><tr><th>Nota</th><th>Tipo</th><th>Data</th></tr></thead><tbody>' +
+        notas.map(function (n) {
+          var nova = notasVersaoNovasNaVisita.indexOf(n.id) !== -1;
+          return '<tr data-nota-id="' + escapeHtml(n.id) + '"' + (n.id === notasVersaoSelecionada ? ' class="is-selecionado"' : '') + '>' +
+            '<td title="' + escapeHtml(n.tela + ' — ' + n.resumo) + '"><span class="ad-table__nome"><span class="ad-icone"><svg width="10" height="10" aria-hidden="true"><use href="#i-megaphone"/></svg></span>' +
+              '<span>' + escapeHtml(n.titulo) + (nova ? ' <span class="ad-tag ad-tag--novo">Novo</span>' : '') +
+              '</span></span></td>' +
+            '<td><span class="ad-tag ad-tag--' + escapeHtml(n.tipo) + '">' + escapeHtml(NOTAS_TIPO_LABEL[n.tipo] || n.tipo) + '</span></td>' +
+            '<td>' + formatarDataNota(n.data) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    var selecionada = notaVersaoSelecionada();
+    document.getElementById('notas-versao-status').innerHTML = '<span>' + plural(notasVersaoCache.length, 'nota', 'notas') +
+      (notasVersaoNovasNaVisita.length ? ' · ' + plural(notasVersaoNovasNaVisita.length, 'nova', 'novas') : '') +
+      (notas.length !== notasVersaoCache.length ? ' · exibindo ' + notas.length : '') + '</span>' +
+      (selecionada ? '<span>Selecionada: ' + escapeHtml(selecionada.titulo) + '</span>' : '');
+  }
+
+  function preencherDetalheNota() {
+    var n = notaVersaoSelecionada();
+    var detalhe = document.getElementById('nota-versao-detalhe');
+    document.getElementById('nota-versao-vazio').hidden = !!n;
+    detalhe.hidden = !n;
+    document.getElementById('nota-versao-titulo').textContent = n ? n.titulo : 'Detalhes';
+    if (!n) return;
+    detalhe.innerHTML =
+      '<dl class="ad-detalhes">' +
+        '<dt>Tipo</dt><dd><span class="ad-tag ad-tag--' + escapeHtml(n.tipo) + '">' + escapeHtml(NOTAS_TIPO_LABEL[n.tipo] || n.tipo) + '</span></dd>' +
+        '<dt>Tela</dt><dd>' + escapeHtml(n.tela) + '</dd>' +
+        '<dt>Data</dt><dd>' + formatarDataNota(n.data) + '</dd>' +
+        (n.quem_pode ? '<dt>Quem pode</dt><dd>' + escapeHtml(n.quem_pode) + '</dd>' : '') +
+      '</dl>' +
+      '<h3>O que mudou</h3><p class="ad-props__descricao">' + escapeHtml(n.resumo) + '</p>' +
+      '<h3>Como usar</h3><ol class="ad-lista">' + n.como_usar.map(function (passo) { return '<li>' + escapeHtml(passo) + '</li>'; }).join('') + '</ol>';
+  }
+
+  function selecionarNotaVersao(id) {
+    notasVersaoSelecionada = id;
+    preencherDetalheNota();
+    renderizarNotasVersao();
+  }
+
+  function abrirNotasVersao() {
+    var lista = document.getElementById('notas-versao-lista');
+    lista.innerHTML = '<div class="ad-vazio">Carregando…</div>';
+    carregarNotasVersao(false)
+      .then(function () {
+        // O selo "Novo" vale para esta visita; ao abrir a tela, tudo conta como visto.
+        var vistas = lerNotasVistas();
+        notasVersaoNovasNaVisita = notasVersaoCache.filter(function (n) { return vistas.indexOf(n.id) === -1; }).map(function (n) { return n.id; });
+        var telaSelect = document.getElementById('notas-versao-tela');
+        var telaAtual = telaSelect.value;
+        var telas = notasVersaoCache.map(function (n) { return n.tela; }).filter(function (t, i, todas) { return todas.indexOf(t) === i; }).sort();
+        telaSelect.innerHTML = '<option value="">Todas as telas</option>' + telas.map(function (t) {
+          return '<option value="' + escapeHtml(t) + '"' + (t === telaAtual ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
+        }).join('');
+        if (!notaVersaoSelecionada() && notasVersaoCache.length) notasVersaoSelecionada = notasVersaoCache[0].id;
+        preencherDetalheNota();
+        renderizarNotasVersao();
+        marcarNotasComoVistas();
+      })
+      .catch(function (err) { lista.innerHTML = '<div class="ad-vazio">' + escapeHtml(err.message) + '</div>'; });
+  }
+
+  document.querySelectorAll('[data-nota-tipo]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+      notasVersaoFiltro = botao.getAttribute('data-nota-tipo');
+      document.querySelectorAll('[data-nota-tipo]').forEach(function (b) { b.classList.toggle('is-ativo', b === botao); });
+      renderizarNotasVersao();
+    });
+  });
+  document.getElementById('notas-versao-busca').addEventListener('input', renderizarNotasVersao);
+  document.getElementById('notas-versao-tela').addEventListener('change', renderizarNotasVersao);
+  var notasVersaoLista = document.getElementById('notas-versao-lista');
+  notasVersaoLista.addEventListener('click', function (evt) {
+    var linha = evt.target.closest('tr[data-nota-id]');
+    if (linha) selecionarNotaVersao(linha.getAttribute('data-nota-id'));
+  });
+  notasVersaoLista.addEventListener('keydown', function (evt) {
+    var linhas = Array.prototype.slice.call(notasVersaoLista.querySelectorAll('tr[data-nota-id]'));
+    if (!linhas.length || (evt.key !== 'ArrowDown' && evt.key !== 'ArrowUp')) return;
+    evt.preventDefault();
+    var atual = linhas.findIndex(function (l) { return l.getAttribute('data-nota-id') === notasVersaoSelecionada; });
+    var proximo = atual === -1 ? 0 : Math.max(0, Math.min(linhas.length - 1, atual + (evt.key === 'ArrowDown' ? 1 : -1)));
+    selecionarNotaVersao(linhas[proximo].getAttribute('data-nota-id'));
+    var linhaAtiva = notasVersaoLista.querySelector('tr.is-selecionado');
+    if (linhaAtiva) linhaAtiva.scrollIntoView({ block: 'nearest' });
+  });
+
   function showDashboard(nome, perfil, email, permissoes) {
     loginScreen.hidden = true;
     dashboard.hidden = false;
@@ -4548,13 +4777,14 @@ Vale Transporte para Boituva</textarea>
     carregarConfigAgendaOutlook();
     carregarConfiguracaoIA();
     iniciarAlertas();
+    carregarNotasVersao(true);
     aplicarPermissoesEdicaoEstaticas();
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var tela = item.getAttribute('data-nav');
       var subview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco') || item.getAttribute('data-subview-config');
       var chave = tela === 'vagas-cadastro' ? (subview === 'perfis' ? 'perfis_vaga' : 'vagas') :
         (tela === 'vagas-lista' ? 'vagas' : tela.replace(/-/g, '_'));
-      if (TELAS_SO_ADMIN.indexOf(tela) === -1) {
+      if (TELAS_SO_ADMIN.indexOf(tela) === -1 && TELAS_LIVRES.indexOf(tela) === -1) {
         var temAcesso = ['visualizar', 'editar'].includes(permissoesAtuais[chave]);
         if (item.getAttribute('data-requer-edicao')) temAcesso = permissoesAtuais[chave] === 'editar';
         item.hidden = !temAcesso;
@@ -7242,6 +7472,7 @@ Vale Transporte para Boituva</textarea>
     // Convidados só são editáveis enquanto o evento existe no Outlook.
     var outlookEditavel = !!e.outlook_organizador && e.outlook_status !== 'cancelado' && e.outlook_status !== 'nao_enviado';
     conviteOutlookDetalhe.preparar(e.outlook_participantes || [], outlookEditavel);
+    carregarRoteiroEntrevista(e);
 
     if (!podeEditarTela('agenda_entrevistas')) {
       reagendarWrap.hidden = true;
@@ -7268,7 +7499,7 @@ Vale Transporte para Boituva</textarea>
     var podeEnviarOutlook = agendaOutlookConfig.habilitada && (e.outlook_status === 'erro' || e.outlook_status === 'nao_enviado');
     acoesEl.innerHTML =
       (podeEnviarOutlook
-        ? '<button type="button" class="btn btn--ghost" id="btn-detalhe-outlook">' + (e.outlook_status === 'erro' ? 'Tentar novamente no Outlook' : 'Enviar para o Outlook') + '</button>'
+        ? '<button type="button" class="btn btn--ghost" id="btn-detalhe-outlook">' + (e.outlook_status === 'erro' ? 'Reenviar ao Outlook' : 'Enviar ao Outlook') + '</button>'
         : '') +
       '<button type="button" class="btn btn--ghost" id="btn-detalhe-salvar-reagendamento">Salvar alterações</button>' +
       '<button type="button" class="btn btn--ghost" id="btn-detalhe-realizada">Realizada</button>' +
@@ -7363,6 +7594,115 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-fechar-entrevista-detalhe-x').addEventListener('click', function () {
     entrevistaDetalheDialog.close();
   });
+
+  // ---- Roteiro de entrevista gerado pela IAAP ----
+  // Gerado na fila da IAAP a partir dos pontos de atenção da análise de
+  // aderência; fica salvo por entrevista (ver routers/entrevistas.py).
+  var roteiroEntrevistaEl = document.getElementById('entrevista-detalhe-roteiro');
+  var roteiroEntrevistaAtualId = null;
+  var ROTEIRO_ORIGEM_LABEL = { ponto_atencao: 'ponto de atenção', requisito: 'requisito', ponto_forte: 'ponto forte' };
+
+  function roteiroComoTexto(entrevista, roteiro) {
+    var linhas = ['Roteiro de entrevista: ' + (entrevista.candidato_nome || '') + ' · ' + (entrevista.vaga_titulo || ''), ''];
+    roteiro.perguntas.forEach(function (p, i) {
+      linhas.push((i + 1) + '. ' + p.pergunta);
+      if (p.objetivo) linhas.push('   Objetivo: ' + p.objetivo);
+      if (p.referencia) linhas.push('   Referência: ' + p.referencia);
+      if (p.sinais_positivos) linhas.push('   Boa resposta: ' + p.sinais_positivos);
+      if (p.sinais_de_alerta) linhas.push('   Alerta: ' + p.sinais_de_alerta);
+      linhas.push('');
+    });
+    return linhas.join('\n');
+  }
+
+  function renderizarRoteiroEntrevista(entrevista, dados) {
+    if (roteiroEntrevistaAtualId !== entrevista.id) return;
+    var podeEditar = podeEditarTela('agenda_entrevistas');
+    var podeGerar = podeEditar && entrevista.status !== 'cancelada' && entrevista.status !== 'nao_compareceu';
+    var emFila = dados.status === 'pendente' || dados.status === 'processando';
+    var roteiro = dados.roteiro;
+    var botoes = '';
+    if (roteiro) botoes += '<button type="button" class="btn btn--ghost btn--small" data-roteiro-copiar>Copiar</button>';
+    if (podeGerar && !emFila && dados.possui_analise) {
+      botoes += '<button type="button" class="btn btn--ghost btn--small" data-roteiro-gerar>' + (roteiro ? 'Gerar novamente' : 'Gerar roteiro com IAAP') + '</button>';
+    }
+    var corpo = '';
+    if (emFila) {
+      corpo += '<p class="form-hint"><span class="btn-spinner" aria-hidden="true"></span>' + (dados.status === 'pendente' ? 'Aguardando na fila IAAP…' : 'Montando as perguntas…') + '</p>';
+    }
+    if (dados.status === 'erro') {
+      corpo += '<p class="form-error">A IAAP não concluiu o roteiro: ' + escapeHtml(dados.erro || 'erro desconhecido') + '</p>';
+    }
+    if (!roteiro && !emFila && dados.status !== 'erro') {
+      corpo += '<p class="form-hint">' + (dados.possui_analise
+        ? 'Perguntas a partir dos pontos de atenção da análise de aderência e dos requisitos da vaga.'
+        : 'Analise a aderência deste candidato no Pipeline para gerar o roteiro.') + '</p>';
+    }
+    if (roteiro) {
+      if (dados.desatualizado) {
+        corpo += '<p class="form-error">A análise de aderência foi refeita depois deste roteiro. Use “Gerar novamente” para atualizar as perguntas.</p>';
+      }
+      corpo += '<ol class="roteiro-entrevista__lista">' + roteiro.perguntas.map(function (p) {
+        var detalhes = (p.objetivo ? '<p><strong>Objetivo:</strong> ' + escapeHtml(p.objetivo) + '</p>' : '') +
+          (p.referencia ? '<p><strong>Referência:</strong> ' + escapeHtml(p.referencia) + '</p>' : '') +
+          (p.sinais_positivos ? '<p><strong>Boa resposta:</strong> ' + escapeHtml(p.sinais_positivos) + '</p>' : '') +
+          (p.sinais_de_alerta ? '<p><strong>Alerta:</strong> ' + escapeHtml(p.sinais_de_alerta) + '</p>' : '');
+        return '<li><details><summary>' + escapeHtml(p.pergunta) +
+          '<span class="roteiro-entrevista__origem">' + escapeHtml(ROTEIRO_ORIGEM_LABEL[p.origem] || p.origem) + '</span></summary>' + detalhes + '</details></li>';
+      }).join('') + '</ol>';
+      if (dados.provedor_usado) {
+        corpo += '<p class="form-hint">Gerado por ' + (dados.provedor_usado === 'local' ? 'IAAP local' : 'Modelo secundário') +
+          (dados.modelo_usado ? ' · ' + escapeHtml(dados.modelo_usado) : '') +
+          (dados.gerado_em ? ' em ' + formatarDataHoraBR(dados.gerado_em) : '') + '</p>';
+      }
+    }
+    roteiroEntrevistaEl.innerHTML =
+      '<div class="roteiro-entrevista__topo"><h3>Roteiro (IAAP)</h3><span class="roteiro-entrevista__botoes">' + botoes + '</span></div>' + corpo;
+
+    var btnGerar = roteiroEntrevistaEl.querySelector('[data-roteiro-gerar]');
+    if (btnGerar) btnGerar.addEventListener('click', function () { gerarRoteiroEntrevista(entrevista, !!roteiro); });
+    var btnCopiar = roteiroEntrevistaEl.querySelector('[data-roteiro-copiar]');
+    if (btnCopiar) btnCopiar.addEventListener('click', function () {
+      copiarLinkParaAreaTransferencia(roteiroComoTexto(entrevista, roteiro))
+        .then(function () { mostrarVagaToast('Roteiro copiado.'); })
+        .catch(function () { mostrarVagaToast('Não foi possível copiar o roteiro.', 'error'); });
+    });
+    if (emFila) setTimeout(function () { consultarRoteiroEntrevista(entrevista); }, 2000);
+  }
+
+  function consultarRoteiroEntrevista(entrevista) {
+    // O modal pode ter sido fechado ou trocado de entrevista enquanto a
+    // IAAP trabalhava: só a entrevista aberta continua sendo consultada.
+    if (roteiroEntrevistaAtualId !== entrevista.id || !entrevistaDetalheDialog.open) return;
+    apiFetch('/entrevistas/' + entrevista.id + '/roteiro')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar o roteiro.'); return res.json(); })
+      .then(function (dados) { renderizarRoteiroEntrevista(entrevista, dados); })
+      .catch(function (err) {
+        if (roteiroEntrevistaAtualId === entrevista.id) roteiroEntrevistaEl.innerHTML = '<p class="form-error">' + escapeHtml(err.message) + '</p>';
+      });
+  }
+
+  function gerarRoteiroEntrevista(entrevista, forcar) {
+    roteiroEntrevistaEl.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    apiFetch('/entrevistas/' + entrevista.id + '/roteiro' + (forcar ? '?forcar=true' : ''), { method: 'POST' })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível gerar o roteiro.'); });
+        return res.json();
+      })
+      .then(function (dados) { renderizarRoteiroEntrevista(entrevista, dados); })
+      .catch(function (err) {
+        mostrarVagaToast(err.message, 'error');
+        consultarRoteiroEntrevista(entrevista);
+      });
+  }
+
+  function carregarRoteiroEntrevista(entrevista) {
+    roteiroEntrevistaAtualId = entrevista.id;
+    roteiroEntrevistaEl.innerHTML = '<div class="roteiro-entrevista__topo"><h3>Roteiro (IAAP)</h3></div><p class="form-hint">Carregando…</p>';
+    // showModal() acontece logo depois, no mesmo ciclo: a consulta espera
+    // o modal abrir para não ser descartada pela checagem de "open".
+    setTimeout(function () { consultarRoteiroEntrevista(entrevista); }, 0);
+  }
 
   // ---- Nova entrevista extra (candidato já na etapa Entrevista) ----
   var novaEntrevistaExtraDialog = document.getElementById('nova-entrevista-extra-dialog');
