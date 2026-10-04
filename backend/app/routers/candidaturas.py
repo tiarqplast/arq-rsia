@@ -690,6 +690,7 @@ def processar_proxima_analise_iaap() -> bool:
             num_predict=900,
             tarefa="candidaturas.aderencia.v2",
             validar=_extrair_analise_aderencia,
+            json_estruturado=True,
         )
         dados = _extrair_analise_aderencia(resultado_llm.texto)
         if "cargos_aderentes" in dados:

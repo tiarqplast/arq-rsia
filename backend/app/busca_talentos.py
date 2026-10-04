@@ -113,6 +113,7 @@ def interpretar_consulta(consulta: str, modo: Optional[str] = None) -> dict:
         temperature=0.0,
         tarefa="banco.busca.interpretar.v1",
         validar=_extrair_resposta,
+        json_estruturado=True,
     )
     return _extrair_resposta(resultado.texto)
 

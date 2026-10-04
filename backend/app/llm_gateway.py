@@ -164,6 +164,7 @@ def _gerar_texto_secundario(
     prompt: str,
     num_predict: int,
     temperature: float,
+    formato_json: bool = False,
 ) -> str:
     headers = {"Content-Type": "application/json"}
     if config.LLM_SECONDARY_API_KEY:
@@ -180,6 +181,8 @@ def _gerar_texto_secundario(
     }
     if config.LLM_SECONDARY_REASONING_EFFORT:
         payload["reasoning_effort"] = config.LLM_SECONDARY_REASONING_EFFORT
+    if formato_json:
+        payload["response_format"] = {"type": "json_object"}
     try:
         with httpx.Client(timeout=config.LLM_SECONDARY_TIMEOUT_SECONDS) as cliente:
             resposta = cliente.post(_endpoint_secundario(), headers=headers, json=payload)
@@ -237,6 +240,64 @@ def _registrar_execucao(resultado: Optional[ResultadoLLM], tarefa: str, modo: st
             db.close()
 
 
+def _gerar_no_provedor(
+    provedor: str,
+    prompt: str,
+    num_ctx: int,
+    num_predict: int,
+    temperature: float,
+    tarefa: str,
+    json_estruturado: bool,
+) -> tuple[str, str]:
+    if provedor == "local":
+        texto = gerar_texto_ollama(
+            prompt,
+            num_ctx=num_ctx,
+            num_predict=num_predict,
+            temperature=temperature,
+            log_prefix=tarefa,
+            formato_json=json_estruturado,
+        )
+        return texto, config.OLLAMA_MODEL
+    texto = _gerar_texto_secundario(
+        prompt, num_predict=num_predict, temperature=temperature, formato_json=json_estruturado,
+    )
+    return texto, config.LLM_SECONDARY_MODEL
+
+
+def _gerar_e_validar(
+    provedor: str,
+    prompt: str,
+    num_ctx: int,
+    num_predict: int,
+    temperature: float,
+    tarefa: str,
+    validar: Optional[Callable[[str], object]],
+    json_estruturado: bool,
+) -> tuple[str, str]:
+    """Uma resposta que chega inteira mas viola o contrato (ex.: "Expecting
+    ',' delimiter") ganha uma segunda chance no mesmo provedor, com
+    temperatura 0, antes de passar ao próximo. Falhas de transporte, tempo
+    esgotado e resposta cortada (HTTPException) não se repetem: ou não
+    mudariam, ou já cabem ao fallback. Com temperatura já em 0 a nova
+    tentativa repetiria a mesma resposta, então não é feita."""
+    texto, modelo = _gerar_no_provedor(provedor, prompt, num_ctx, num_predict, temperature, tarefa, json_estruturado)
+    if validar is None:
+        return texto, modelo
+    try:
+        validar(texto)
+        return texto, modelo
+    except HTTPException:
+        raise
+    except Exception as erro:
+        if temperature <= 0:
+            raise
+        print(f"[{tarefa}] provedor {provedor} violou o contrato ({erro}); nova tentativa com temperatura 0")
+    texto, modelo = _gerar_no_provedor(provedor, prompt, num_ctx, num_predict, 0.0, tarefa, json_estruturado)
+    validar(texto)
+    return texto, modelo
+
+
 def gerar_texto_llm(
     prompt: str,
     modo: Optional[str] = None,
@@ -245,7 +306,12 @@ def gerar_texto_llm(
     temperature: float = 0.3,
     tarefa: str = "iaap",
     validar: Optional[Callable[[str], object]] = None,
+    json_estruturado: bool = False,
 ) -> ResultadoLLM:
+    """`json_estruturado` pede saída JSON nativa ao provedor (format: "json"
+    no Ollama, response_format json_object na API OpenAI-compatible). Ambos
+    só produzem um objeto na raiz: tarefas cujo contrato é uma lista JSON
+    não podem ligá-lo."""
     modo_normalizado = normalizar_modo_llm(modo)
     if modo_normalizado == "local":
         provedores = ["local"]
@@ -260,20 +326,9 @@ def gerar_texto_llm(
     ultimo_erro: Exception | None = None
     for indice, provedor in enumerate(provedores):
         try:
-            if provedor == "local":
-                texto = gerar_texto_ollama(
-                    prompt,
-                    num_ctx=num_ctx,
-                    num_predict=num_predict,
-                    temperature=temperature,
-                    log_prefix=tarefa,
-                )
-                modelo = config.OLLAMA_MODEL
-            else:
-                texto = _gerar_texto_secundario(prompt, num_predict=num_predict, temperature=temperature)
-                modelo = config.LLM_SECONDARY_MODEL
-            if validar is not None:
-                validar(texto)
+            texto, modelo = _gerar_e_validar(
+                provedor, prompt, num_ctx, num_predict, temperature, tarefa, validar, json_estruturado,
+            )
             duracao = int((time.monotonic() - inicio) * 1000)
             resultado = ResultadoLLM(
                 texto=texto,
@@ -304,6 +359,7 @@ def gerar_stream_llm(
     temperature: float = 0.3,
     tarefa: str = "iaap",
     validar: Optional[Callable[[str], object]] = None,
+    json_estruturado: bool = False,
     ao_concluir: Optional[Callable[[str], None]] = None,
     ao_metadata: Optional[Callable[[ResultadoLLM], None]] = None,
 ) -> StreamingResponse:
@@ -320,6 +376,7 @@ def gerar_stream_llm(
                 temperature,
                 tarefa,
                 validar,
+                json_estruturado,
             )
             # Espaços são neutros para texto e JSON, e mantêm vivo o proxy
             # enquanto aguardamos uma resposta completa e validada.

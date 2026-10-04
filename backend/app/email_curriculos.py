@@ -264,6 +264,7 @@ def _cadastro_pela_iaap(texto: str, modo: str) -> dict:
             temperature=0.1,
             tarefa="candidatos.importar-curriculo-email.v1",
             validar=rotas_candidatos._validar_json_cadastro_iaap,
+            json_estruturado=True,
         )
     except Exception as erro:
         raise ErroTemporario(f"A IAAP não respondeu: {getattr(erro, 'detail', erro)}") from erro

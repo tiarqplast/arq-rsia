@@ -627,6 +627,7 @@ def analisar_curriculo_para_importacao(
         temperature=0.1,
         tarefa="candidatos.importar-curriculo.v1",
         validar=_validar_json_cadastro_iaap,
+        json_estruturado=True,
     )
 
 

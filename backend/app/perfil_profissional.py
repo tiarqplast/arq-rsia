@@ -89,6 +89,7 @@ def extrair_experiencias(texto_curriculo: str, modo: Optional[str] = None) -> li
         temperature=0.0,
         tarefa="candidatos.experiencias.v1",
         validar=extrair_resposta,
+        json_estruturado=True,
     )
     return extrair_resposta(resultado.texto)
 

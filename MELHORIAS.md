@@ -349,10 +349,17 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     80 e 94 para quase todos, passaram a variar de 57 a 90, porque a distância
     e a falta de injeção plástica agora pesam. As 6 reprovadas ficaram com a
     análise antiga.
-53. **Nova tentativa quando o JSON vem malformado** — falha registrada:
-    `Expecting ',' delimiter`. No modo local não há segunda chance. Tentar de
-    novo com temperatura 0 e usar a saída estruturada nativa (`format: json` no
-    Ollama, `response_format` na API OpenAI-compatible).
+53. ~~**Nova tentativa quando o JSON vem malformado**~~ (concluído em
+    2026-10-04) — falha registrada: `Expecting ',' delimiter`. Quando a
+    resposta chega inteira mas não passa na validação, o gateway tenta de novo
+    no mesmo provedor com temperatura 0, antes do fallback; não repete se a
+    temperatura já era 0 nem em falha de conexão, tempo esgotado ou resposta
+    cortada. As tarefas cujo contrato é um objeto JSON (aderência, importação
+    de currículo pelo painel e por e-mail, índice da busca, passagem pela
+    empresa e interpretação da busca) pedem a saída estruturada nativa:
+    `format: json` no Ollama e `response_format` `json_object` na API
+    OpenAI-compatible. Sugestão de vagas devolve uma lista e a descrição de
+    cargo é texto, então essas duas ficam só com a nova tentativa.
 54. **OCR para currículo digitalizado e suporte a `.doc`** — hoje voltam o erro
     422 ("pode ser uma imagem digitalizada") ou 415. Como fotos e scans chegam
     pela importação por e-mail, a proposta é um OCR local (Tesseract via

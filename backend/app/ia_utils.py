@@ -130,10 +130,16 @@ def gerar_texto_ollama(
     num_predict: int = 700,
     temperature: float = 0.3,
     log_prefix: str = "ia",
+    formato_json: bool = False,
 ) -> str:
     """Versão síncrona para o trabalhador da fila; só devolve texto quando
-    o Ollama confirma término normal, nunca resultado parcial."""
+    o Ollama confirma término normal, nunca resultado parcial.
+
+    `formato_json` liga a saída JSON nativa do Ollama (format: "json"), que
+    restringe a geração a um objeto JSON sintaticamente válido."""
     payload = {"model": config.OLLAMA_MODEL, "stream": True, "keep_alive": "30m", "options": {"temperature": temperature, "num_ctx": num_ctx, "num_predict": num_predict}, "messages": [{"role": "user", "content": prompt}]}
+    if formato_json:
+        payload["format"] = "json"
     try:
         with httpx.Client(timeout=config.OLLAMA_TIMEOUT_SECONDS) as cliente:
             with cliente.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=payload) as resposta:
