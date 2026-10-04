@@ -148,3 +148,116 @@ def test_secundario_cortado_pelo_limite_de_tokens_explica_o_motivo(monkeypatch):
         gateway._gerar_texto_secundario("prompt", num_predict=900, temperature=0.2)
 
     assert "cortada pelo limite de tokens" in erro.value.detail
+
+
+def _validar_objeto(texto):
+    if not texto.startswith("{"):
+        raise ValueError("Expecting ',' delimiter")
+
+
+def test_json_malformado_tem_nova_tentativa_com_temperatura_zero(monkeypatch):
+    temperaturas = []
+    respostas = iter(['{"a": 1 "b": 2}', '{"a": 1, "b": 2}'])
+    monkeypatch.setattr(gateway, "gerar_texto_ollama",
+                        lambda *args, temperature, **kwargs: temperaturas.append(temperature) or next(respostas))
+
+    resultado = gateway.gerar_texto_llm("prompt", modo="local", temperature=0.3, tarefa="teste.retentativa",
+                                        validar=lambda texto: __import__("json").loads(texto))
+
+    assert resultado.texto == '{"a": 1, "b": 2}'
+    assert resultado.fallback_utilizado is False
+    assert temperaturas == [0.3, 0.0]
+
+
+def test_sem_nova_tentativa_quando_temperatura_ja_e_zero(monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(gateway, "gerar_texto_ollama", lambda *args, **kwargs: chamadas.append("local") or "texto")
+
+    with pytest.raises(HTTPException):
+        gateway.gerar_texto_llm("prompt", modo="local", temperature=0.0, tarefa="teste.sem-retentativa",
+                                validar=_validar_objeto)
+
+    assert chamadas == ["local"]
+
+
+def test_falha_de_transporte_nao_repete_no_mesmo_provedor(monkeypatch):
+    chamadas = []
+
+    def _falha(*args, **kwargs):
+        chamadas.append("local")
+        raise HTTPException(status_code=504, detail="demorou")
+
+    monkeypatch.setattr(gateway, "gerar_texto_ollama", _falha)
+
+    with pytest.raises(HTTPException):
+        gateway.gerar_texto_llm("prompt", modo="local", temperature=0.3, tarefa="teste.transporte",
+                                validar=_validar_objeto)
+
+    assert chamadas == ["local"]
+
+
+def test_json_estruturado_chega_aos_dois_provedores(monkeypatch):
+    monkeypatch.setattr(gateway.config, "LLM_SECONDARY_CONFIGURED", True)
+    formatos = []
+    monkeypatch.setattr(gateway, "gerar_texto_ollama",
+                        lambda *args, formato_json, **kwargs: formatos.append(("local", formato_json)) or "x")
+    monkeypatch.setattr(gateway, "_gerar_texto_secundario",
+                        lambda *args, formato_json, **kwargs: formatos.append(("secundario", formato_json)) or "{}")
+
+    gateway.gerar_texto_llm("prompt", modo="automatico", temperature=0.0, tarefa="teste.formato",
+                            validar=_validar_objeto, json_estruturado=True)
+
+    assert formatos == [("local", True), ("secundario", True)]
+
+
+def test_secundario_pede_response_format_json_so_quando_solicitado(monkeypatch):
+    requisicao = {}
+    _cliente_secundario_falso(monkeypatch, {"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]}, requisicao)
+
+    gateway._gerar_texto_secundario("prompt", num_predict=900, temperature=0.2, formato_json=True)
+    assert requisicao["response_format"] == {"type": "json_object"}
+
+    requisicao.clear()
+    gateway._gerar_texto_secundario("prompt", num_predict=900, temperature=0.2)
+    assert "response_format" not in requisicao
+
+
+def test_ollama_pede_format_json_so_quando_solicitado(monkeypatch):
+    import app.ia_utils as ia_utils
+
+    payloads = []
+
+    class Resposta:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def raise_for_status(self):
+            return None
+
+        def iter_lines(self):
+            return ['{"message": {"content": "{}"}, "done": true, "done_reason": "stop"}']
+
+    class Cliente:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def stream(self, metodo, url, json):
+            payloads.append(json)
+            return Resposta()
+
+    monkeypatch.setattr(ia_utils.httpx, "Client", Cliente)
+
+    assert ia_utils.gerar_texto_ollama("prompt", formato_json=True) == "{}"
+    ia_utils.gerar_texto_ollama("prompt")
+
+    assert payloads[0]["format"] == "json"
+    assert "format" not in payloads[1]

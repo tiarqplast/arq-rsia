@@ -71,6 +71,7 @@ def verificar(ultima_empresa: Optional[str], texto_curriculo: str, modo: Optiona
         temperature=0.0,
         tarefa="candidatos.passagem-empresa.v1",
         validar=_extrair_resposta,
+        json_estruturado=True,
     )
     dados = _extrair_resposta(resultado.texto)
     if not dados["trabalhou_na_empresa"]:
