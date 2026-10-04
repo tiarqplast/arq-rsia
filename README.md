@@ -239,6 +239,13 @@ aplique uma única vez (execuções anteriores ficam com `NULL`):
 psql "$DATABASE_URL" -f scripts/migrar_prompt_hash.sql
 ```
 
+Para o **roteiro de entrevista gerado pela IAAP** (colunas `roteiro_*` em
+`entrevistas`), aplique uma única vez:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_roteiro_entrevista.sql
+```
+
 Se a IAAP falhar logo após o upload, o currículo fica sem índice (na busca,
 a empresa só aparece como evidência fraca). A rotina diária
 `deploy/arq-rsia-indexacao.timer` (03:00, depois do backup) roda
@@ -599,7 +606,7 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Recrutadores (admin) | `GET/POST /api/recrutadores`, `PUT/DELETE /api/recrutadores/{id}` |
 | Candidatos | `POST /api/candidatos/cadastro` (multipart, com currículo; única forma de o candidato se inscrever — não há login de candidato), `GET /api/candidatos` (Banco de Talentos), `GET /api/candidatos/{id}`, `GET /api/candidatos/{id}/curriculo`, `GET /api/candidatos/contagem-por-area`, `POST /api/candidatos/{id}/inscrever` (`vaga_id`; inscreve em vaga publicada direto em Inscritos — botão direito no Banco de Talentos; exige editar Banco de Talentos e Pipeline), `POST /api/candidatos/{id}/marcar-revisado`, `POST /api/candidatos/busca-inteligente` |
 | Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `tipo_reprovacao` e `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
-| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"; aceita `enviar_outlook` e `participantes`), `PUT /api/entrevistas/{id}` (reagendar; `participantes` opcional), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu), `POST /api/entrevistas/{id}/outlook/sincronizar` (envia ou reenvia ao Outlook) |
+| Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"; aceita `enviar_outlook` e `participantes`), `PUT /api/entrevistas/{id}` (reagendar; `participantes` opcional), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu), `POST /api/entrevistas/{id}/outlook/sincronizar` (envia ou reenvia ao Outlook), `GET /api/entrevistas/{id}/roteiro`, `POST /api/entrevistas/{id}/roteiro?forcar=` (roteiro da IAAP, na fila) |
 | Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/agenda-outlook` (recrutador autenticado), `PUT /api/sistema/agenda-outlook/participantes-padrao` (somente admin), `GET`/`PUT /api/sistema/email-curriculos`, `POST /api/sistema/email-curriculos/testar`, `POST /api/sistema/email-curriculos/processar`, `GET /api/sistema/email-curriculos/historico` (currículos por e-mail, somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
 
@@ -796,6 +803,16 @@ alteração, independentemente do que estiver visível no navegador.
   Agenda (e do Outlook). Registros antigos que ficaram para trás são
   corrigidos por `backend/scripts/cancelar_entrevistas_orfas.py` (sem
   argumentos só lista; `--aplicar` cancela).
+- **Roteiro (IAAP)**: no diálogo de detalhe, "Gerar roteiro com IAAP" monta
+  de 6 a 10 perguntas a partir dos pontos de atenção, pontos fortes e resumo
+  da análise de aderência da candidatura e dos requisitos da vaga (o
+  currículo inteiro não entra no prompt). Exige uma análise de aderência
+  salva. Cada pergunta traz objetivo, referência e sinais de boa resposta e
+  de alerta; "Copiar" leva o roteiro em texto. O roteiro fica salvo por
+  entrevista e roda na mesma fila do trabalhador da aderência
+  (`Entrevista.roteiro_status`). Se a análise for refeita depois, o roteiro
+  aparece como desatualizado. Tarefa `entrevistas.roteiro` em Configurações ›
+  Modelos da IAAP.
 - Cor por status (agendada/realizada/cancelada/não compareceu — mesma
   legenda do calendário), tooltip customizado ao passar o mouse (candidato,
   vaga, horário, entrevistador, modalidade/local, status).
@@ -922,6 +939,34 @@ migração dos 157 currículos do RH Gestor em 23/09/2026), o próprio Claude
    vaga, alerta de ex-colaborador, índice da busca e, com
    `--inscrever-elegiveis`, candidaturas em Inscritos. Candidatos já
    cadastrados são pulados; os novos ficam com `origem = "lote"`.
+
+### Notas de versão
+
+Tela **Notas de versão** no menu lateral, aberta a todos os usuários logados
+(sem permissão no perfil de acesso), no mesmo formato de console da tela
+de Alertas: tipos à esquerda (novas funções, melhorias, correções), busca e
+filtro por tela, lista das notas e, à direita, o que mudou, o passo a passo
+de uso e quem pode usar. O menu mostra quantas notas o
+usuário ainda não viu, e ao entrar no sistema aparece um aviso (uma vez por
+sessão). O que cada um já viu fica no navegador (`localStorage`), por
+usuário.
+
+As notas ficam em `backend/app/notas_versao.json` e são servidas por
+`GET /api/sistema/notas-versao`. **Toda entrega que muda algo visível ao
+usuário acrescenta uma entrada no mesmo commit**, com os campos:
+
+| Campo | Conteúdo |
+|---|---|
+| `id` | identificador único, ex.: `2026-10-04-roteiro-entrevista-iaap` |
+| `data` | data da entrega, `AAAA-MM-DD` |
+| `tipo` | `nova_funcao`, `melhoria` ou `correcao` |
+| `titulo`, `tela`, `resumo` | o que mudou e onde |
+| `como_usar` | lista de passos |
+| `quem_pode` | opcional: permissão necessária |
+
+`tests/test_notas_versao.py` valida a estrutura. A nota vai para a produção
+junto com o código, por isso o usuário só a vê quando a função está
+disponível no ambiente dele.
 
 ## Banco de Talentos
 

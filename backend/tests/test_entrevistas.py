@@ -569,3 +569,138 @@ def test_reintegrar_e_reagendar_apos_reprovacao_mostra_so_a_nova_entrevista(clie
 
     entrevistas = client.get("/api/entrevistas", headers=headers).json()
     assert [(e["status"], e["data_hora"][:10]) for e in entrevistas] == [("agendada", data_futura_iso(9)[:10])]
+
+
+# --- Roteiro de entrevista gerado pela IAAP --------------------------------
+
+ROTEIRO_VALIDO = {
+    "perguntas": [
+        {"pergunta": f"Pergunta {n}?", "objetivo": "Esclarecer", "origem": origem,
+         "referencia": "Experiência com CLP", "sinais_positivos": ["Exemplo concreto"], "sinais_de_alerta": "Resposta vaga"}
+        for n, origem in enumerate(["ponto_atencao", "requisito", "ponto_forte", "inventada"], start=1)
+    ]
+}
+
+
+def _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers, data_futura_iso, analisada=True):
+    import json as _json
+
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    if analisada:
+        candidatura.analise_aderencia_texto = _json.dumps({
+            "pontos_fortes": ["Liderança de equipe"], "pontos_atencao": ["Não comprova experiência com CLP"],
+            "resumo_pratico": "Bom perfil, confirmar CLP.",
+        })
+        candidatura.analise_aderencia_em = datetime(2026, 10, 1, 12, 0)
+        db_session.commit()
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    return candidatura, client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+
+def _mock_roteiro(monkeypatch, resposta):
+    import json as _json
+    import app.routers.entrevistas as entrevistas_router
+    from app.llm_gateway import ResultadoLLM
+
+    chamadas = []
+
+    def falso(prompt, **kwargs):
+        chamadas.append(prompt)
+        texto = resposta if isinstance(resposta, str) else _json.dumps(resposta)
+        return ResultadoLLM(texto=texto, modo_solicitado=kwargs.get("modo") or "automatico",
+                            provedor_usado="local", modelo_usado="modelo-teste", fallback_utilizado=False, duracao_ms=1)
+
+    monkeypatch.setattr(entrevistas_router, "gerar_texto_llm", falso)
+    return chamadas
+
+
+def test_roteiro_exige_analise_de_aderencia(client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso):
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    _, entrevista_id = _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers, data_futura_iso, analisada=False)
+
+    resposta = client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers)
+
+    assert resposta.status_code == 400
+    assert "aderência" in resposta.json()["detail"]
+
+
+def test_roteiro_entra_na_fila_e_e_gerado_pelo_trabalhador(client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso, monkeypatch):
+    import app.routers.entrevistas as entrevistas_router
+
+    chamadas = _mock_roteiro(monkeypatch, ROTEIRO_VALIDO)
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    _, entrevista_id = _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers, data_futura_iso)
+
+    resposta = client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers)
+    assert resposta.json()["status"] == "pendente"
+    assert client.get("/api/entrevistas", headers=headers).json()[0]["roteiro_status"] == "pendente"
+
+    assert entrevistas_router.processar_proximo_roteiro() is True
+    assert entrevistas_router.processar_proximo_roteiro() is False
+
+    dados = client.get(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).json()
+    assert dados["status"] == "concluido"
+    assert dados["desatualizado"] is False
+    perguntas = dados["roteiro"]["perguntas"]
+    assert len(perguntas) == 4
+    assert perguntas[0]["sinais_positivos"] == "Exemplo concreto"
+    assert perguntas[3]["origem"] == "requisito"  # origem fora do contrato é normalizada
+    assert "Não comprova experiência com CLP" in chamadas[0]
+
+
+def test_roteiro_salvo_nao_chama_ia_de_novo_sem_forcar(client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso, monkeypatch):
+    import app.routers.entrevistas as entrevistas_router
+
+    chamadas = _mock_roteiro(monkeypatch, ROTEIRO_VALIDO)
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    _, entrevista_id = _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers, data_futura_iso)
+    client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers)
+    entrevistas_router.processar_proximo_roteiro()
+
+    assert client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).json()["status"] == "concluido"
+    assert entrevistas_router.processar_proximo_roteiro() is False
+
+    assert client.post(f"/api/entrevistas/{entrevista_id}/roteiro?forcar=true", headers=headers).json()["status"] == "pendente"
+    assert entrevistas_router.processar_proximo_roteiro() is True
+    assert len(chamadas) == 2
+
+
+def test_roteiro_invalido_fica_com_erro(client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso, monkeypatch):
+    import app.routers.entrevistas as entrevistas_router
+
+    _mock_roteiro(monkeypatch, '{"perguntas": [{"pergunta": "Só uma?"}]}')
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    _, entrevista_id = _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers, data_futura_iso)
+    client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers)
+    entrevistas_router.processar_proximo_roteiro()
+
+    dados = client.get(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).json()
+    assert dados["status"] == "erro"
+    assert "3 perguntas" in dados["erro"]
+    assert dados["roteiro"] is None
+
+
+def test_roteiro_fica_desatualizado_quando_a_analise_e_refeita(client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, data_futura_iso, monkeypatch):
+    import app.routers.entrevistas as entrevistas_router
+
+    _mock_roteiro(monkeypatch, ROTEIRO_VALIDO)
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    candidatura, entrevista_id = _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers, data_futura_iso)
+    client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers)
+    entrevistas_router.processar_proximo_roteiro()
+
+    db_session.refresh(candidatura)
+    candidatura.analise_aderencia_em = datetime(2026, 10, 2, 9, 0)
+    db_session.commit()
+
+    assert client.get(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).json()["desatualizado"] is True
+
+
+def test_roteiro_so_e_gerado_por_quem_edita_a_agenda(client, db_session, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, criar_perfil_acesso, token_recrutador, data_futura_iso):
+    headers_admin = _headers_admin(criar_recrutador, token_recrutador)
+    _, entrevista_id = _entrevista_com_analise(client, db_session, criar_vaga, criar_candidato, criar_candidatura, headers_admin, data_futura_iso)
+    criar_perfil_acesso("ve_agenda", agenda_entrevistas="visualizar")
+    headers = token_recrutador(criar_recrutador(email="leitor@teste.com", perfil="ve_agenda"))
+
+    assert client.get(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).status_code == 200
+    assert client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).status_code == 403

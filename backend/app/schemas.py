@@ -534,6 +534,7 @@ class EntrevistaOut(BaseModel):
     outlook_link_teams: Optional[str] = None
     outlook_erro: Optional[str] = None
     outlook_sincronizado_em: Optional[datetime] = None
+    roteiro_status: str = "nao_gerado"
 
     class Config:
         from_attributes = True

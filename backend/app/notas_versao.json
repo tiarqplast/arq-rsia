@@ -1,0 +1,44 @@
+[
+  {
+    "id": "2026-10-04-notas-de-versao",
+    "data": "2026-10-04",
+    "tipo": "nova_funcao",
+    "titulo": "Notas de versão",
+    "tela": "Menu lateral",
+    "resumo": "Nova tela que reúne as funções novas, melhorias e correções do sistema, com o que mudou e o passo a passo de uso de cada uma. O menu mostra quantas novidades você ainda não viu.",
+    "como_usar": [
+      "Quando houver novidades, um número aparece ao lado de \"Notas de versão\" no menu lateral e um aviso surge ao entrar no sistema.",
+      "Clique em \"Notas de versão\". As notas que você ainda não tinha visto aparecem com a etiqueta \"Novo\".",
+      "Clique numa nota da lista (ou use as setas do teclado) para ver, no painel à direita, o que mudou e como usar.",
+      "Use a lista à esquerda (Novas funções, Melhorias, Correções), a busca ou o filtro por tela para encontrar uma nota."
+    ],
+    "quem_pode": "Todos os usuários do painel."
+  },
+  {
+    "id": "2026-10-04-roteiro-entrevista-iaap",
+    "data": "2026-10-04",
+    "tipo": "nova_funcao",
+    "titulo": "Roteiro de entrevista gerado pela IAAP",
+    "tela": "Agenda de Entrevistas",
+    "resumo": "A IAAP monta um roteiro de 6 a 10 perguntas para a entrevista a partir dos pontos de atenção e dos pontos fortes da análise de aderência e dos requisitos da vaga. Cada pergunta traz o objetivo, o ponto que a motivou e o que indica uma boa resposta ou um sinal de alerta.",
+    "como_usar": [
+      "No Pipeline, analise a aderência do candidato com a IAAP (o roteiro parte dessa análise).",
+      "Na Agenda de Entrevistas, clique na entrevista para abrir o detalhe.",
+      "Na seção \"Roteiro (IAAP)\", clique em \"Gerar roteiro com IAAP\". A geração roda em segundo plano: pode fechar o detalhe e voltar depois.",
+      "Clique em cada pergunta para ver o objetivo, a referência e os sinais de boa resposta e de alerta.",
+      "Use \"Copiar\" para levar o roteiro a um e-mail ou documento. Se a análise de aderência for refeita, use \"Gerar novamente\"."
+    ],
+    "quem_pode": "Todos que acessam a Agenda veem o roteiro; gerar exige permissão de edição da Agenda de Entrevistas."
+  },
+  {
+    "id": "2026-10-04-detalhe-entrevista-layout",
+    "data": "2026-10-04",
+    "tipo": "melhoria",
+    "titulo": "Detalhe da entrevista mais largo, com topo e botões fixos",
+    "tela": "Agenda de Entrevistas",
+    "resumo": "O diálogo de detalhe da entrevista ficou mais largo, o nome do candidato e o botão de fechar ficam fixos no topo e os botões de ação ficam sempre visíveis numa única linha no rodapé.",
+    "como_usar": [
+      "Na Agenda de Entrevistas, clique numa entrevista: role o conteúdo normalmente; o topo e os botões continuam no lugar."
+    ]
+  }
+]

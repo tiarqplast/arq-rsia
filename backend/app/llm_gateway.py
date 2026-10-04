@@ -52,6 +52,13 @@ TAREFAS_IAAP = {
         "versao": 2,
         "prompt": ["app.routers.candidaturas:_montar_prompt_aderencia"],
     },
+    "entrevistas.roteiro": {
+        "nome": "Roteiro de entrevista",
+        "grupo": "Processo seletivo",
+        "descricao": "Monta as perguntas da entrevista a partir dos pontos de atenção da análise de aderência.",
+        "versao": 1,
+        "prompt": ["app.routers.entrevistas:_montar_prompt_roteiro"],
+    },
     "candidatos.sugestoes-vagas": {
         "nome": "Sugestão de vagas compatíveis",
         "grupo": "Processo seletivo",
