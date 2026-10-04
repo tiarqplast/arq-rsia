@@ -14,7 +14,7 @@ from typing import Optional
 from .config import CURRICULOS_DIR
 from .database import SessionLocal
 from .ia_utils import extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm, modo_llm_tarefa
+from .llm_gateway import gerar_texto_llm, modo_llm_tarefa, tarefa_versionada
 from .models import Candidato
 
 PADRAO_EMPRESA = re.compile(r"\barq[\s.\-]*pl[aá]st\w*", re.IGNORECASE)
@@ -69,7 +69,7 @@ def verificar(ultima_empresa: Optional[str], texto_curriculo: str, modo: Optiona
         modo=modo,
         num_predict=60,
         temperature=0.0,
-        tarefa="candidatos.passagem-empresa.v1",
+        tarefa=tarefa_versionada("candidatos.passagem-empresa"),
         validar=_extrair_resposta,
         json_estruturado=True,
     )

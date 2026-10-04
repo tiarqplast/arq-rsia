@@ -20,7 +20,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from .cargos_aderentes import normalizar_cargos_aderentes
-from .llm_gateway import gerar_texto_llm
+from .llm_gateway import gerar_texto_llm, tarefa_versionada
 from .models import Candidato, CandidatoExperiencia
 from .perfil_profissional import normalizar_busca
 
@@ -111,7 +111,7 @@ def interpretar_consulta(consulta: str, modo: Optional[str] = None) -> dict:
         modo=modo,
         num_predict=800,
         temperature=0.0,
-        tarefa="banco.busca.interpretar.v1",
+        tarefa=tarefa_versionada("banco.busca.interpretar"),
         validar=_extrair_resposta,
         json_estruturado=True,
     )

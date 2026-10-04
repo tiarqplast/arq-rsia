@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..avaliacao_iaap import validar_configuracao_avaliacao
-from ..llm_gateway import gerar_stream_llm, modo_da_tarefa
+from ..llm_gateway import gerar_stream_llm, modo_da_tarefa, tarefa_versionada
 from ..models import PerfilVaga, Recrutador, Vaga
 from ..schemas import PerfilVagaCreate, PerfilVagaOut, PerfilVagaUpdate
 from ..security import exigir_permissao
@@ -85,7 +85,7 @@ def gerar_descricao_com_ia(
         modo=modo_llm,
         num_ctx=2048,
         num_predict=900,
-        tarefa="perfis_vaga.gerar-descricao.v1",
+        tarefa=tarefa_versionada("perfis_vaga.gerar-descricao"),
         validar=_validar_descricao_gerada,
     )
 

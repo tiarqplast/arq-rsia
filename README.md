@@ -197,6 +197,13 @@ psql "$DATABASE_URL" -f scripts/migrar_busca_inteligente.sql
 .venv/bin/python scripts/indexar_perfis.py
 ```
 
+Para registrar o hash do prompt em cada execução da IAAP (`execucoes_llm.prompt_hash`),
+aplique uma única vez (execuções anteriores ficam com `NULL`):
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_prompt_hash.sql
+```
+
 Se a IAAP falhar logo após o upload, o currículo fica sem índice (na busca,
 a empresa só aparece como evidência fraca). A rotina diária
 `deploy/arq-rsia-indexacao.timer` (03:00, depois do backup) roda
@@ -967,6 +974,24 @@ secundária. As respostas são validadas antes de serem aceitas e cada execuçã
 registra tarefa, modo solicitado, provedor/modelo efetivamente usado, duração,
 sucesso e uso de fallback, sem gravar prompt, currículo ou resposta no log
 técnico.
+
+**Versão do prompt.** Cada tarefa em `TAREFAS_IAAP` declara `versao` e as
+funções que montam o prompt (`prompt: ["modulo:funcao"]`). O nome gravado em
+`execucoes_llm.tarefa` sai de `tarefa_versionada()` (ex.:
+`candidaturas.aderencia.v2`) e `execucoes_llm.prompt_hash` guarda 12 hex do
+SHA-256 do código dessas funções, sem docstrings nem comentários, mais as
+constantes do próprio módulo que elas citam (ex.: `INSTRUCOES_SUGESTOES_VAGAS`).
+`tests/test_versao_prompts.py` compara com `tests/hashes_prompts_iaap.json`:
+se o prompt mudou sem subir a versão, o teste falha e diz a linha a
+acrescentar. As versões antigas ficam no arquivo como histórico. Para comparar
+antes e depois:
+
+```sql
+SELECT tarefa, prompt_hash, provedor_usado, count(*) AS execucoes,
+       round(100.0 * avg(sucesso::int), 1) AS pct_sucesso, round(avg(duracao_ms)) AS ms_medio
+FROM execucoes_llm WHERE tarefa LIKE 'candidaturas.aderencia%'
+GROUP BY 1, 2, 3 ORDER BY 1, 2;
+```
 
 Defesas contra JSON malformado (ex.: `Expecting ',' delimiter`):
 

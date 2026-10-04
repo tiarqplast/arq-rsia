@@ -4,6 +4,13 @@ As funcionalidades conhecem apenas o contrato da tarefa; detalhes de Ollama
 ou de uma API OpenAI-compatible ficam isolados aqui.
 """
 
+import ast
+import functools
+import hashlib
+import importlib
+import inspect
+import re
+import textwrap
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -33,49 +40,134 @@ MODO_PADRAO_TAREFA = "padrao"
 
 # Tarefas que chamam a IAAP. A chave é o nome registrado em execucoes_llm sem
 # o sufixo de versão (".v1", ".v2"), para a configuração sobreviver a uma
-# mudança de prompt.
+# mudança de prompt. "versao" vai no nome registrado (tarefa_versionada) e
+# "prompt" lista as funções ("modulo:funcao") que montam o prompt: o hash
+# delas fica em execucoes_llm.prompt_hash. Mudou o prompt, suba a versão;
+# tests/test_versao_prompts.py falha se o hash mudar na mesma versão.
 TAREFAS_IAAP = {
     "candidaturas.aderencia": {
         "nome": "Análise de aderência",
         "grupo": "Processo seletivo",
         "descricao": "Compara o currículo com os requisitos da vaga no Pipeline e dá as notas por critério.",
+        "versao": 2,
+        "prompt": ["app.routers.candidaturas:_montar_prompt_aderencia"],
     },
     "candidatos.sugestoes-vagas": {
         "nome": "Sugestão de vagas compatíveis",
         "grupo": "Processo seletivo",
         "descricao": "Avalia o candidato contra as vagas publicadas, na importação e no Banco de Talentos.",
+        "versao": 1,
+        "prompt": [
+            "app.routers.candidatos:preparar_sugestoes_vagas",
+            "app.routers.candidatos:descrever_vagas_para_iaap",
+        ],
     },
     "perfis_vaga.gerar-descricao": {
         "nome": "Descrição de cargo",
         "grupo": "Processo seletivo",
         "descricao": "Botão \"Sugerir com IAAP\" do Perfil de Vaga.",
+        "versao": 1,
+        "prompt": ["app.routers.perfis_vaga:_montar_prompt_descricao"],
     },
     "candidatos.importar-curriculo": {
         "nome": "Importação de currículo",
         "grupo": "Banco de Talentos",
         "descricao": "Lê o currículo enviado no painel e preenche o cadastro do candidato.",
+        "versao": 1,
+        "prompt": ["app.routers.candidatos:prompt_extracao_cadastro"],
     },
     "candidatos.importar-curriculo-email": {
         "nome": "Importação de currículo por e-mail",
         "grupo": "Banco de Talentos",
         "descricao": "Lê os currículos da caixa de e-mail e preenche o cadastro, sem ninguém esperando na tela.",
+        "versao": 1,
+        "prompt": ["app.routers.candidatos:prompt_extracao_cadastro"],
     },
     "candidatos.experiencias": {
         "nome": "Índice da busca inteligente",
         "grupo": "Banco de Talentos",
         "descricao": "Extrai as experiências profissionais de cada currículo para a busca por empresa e cargo.",
+        "versao": 1,
+        "prompt": ["app.perfil_profissional:_montar_prompt"],
     },
     "candidatos.passagem-empresa": {
         "nome": "Verificação de passagem pela empresa",
         "grupo": "Banco de Talentos",
         "descricao": "Confere se o candidato já trabalhou na Arqplast.",
+        "versao": 1,
+        "prompt": ["app.passagem_empresa:_montar_prompt"],
     },
     "banco.busca.interpretar": {
         "nome": "Interpretação da busca",
         "grupo": "Banco de Talentos",
         "descricao": "Converte a frase da busca inteligente em filtros.",
+        "versao": 1,
+        "prompt": ["app.busca_talentos:_montar_prompt"],
     },
 }
+
+
+def tarefa_versionada(chave: str) -> str:
+    """Nome registrado em execucoes_llm: "candidaturas.aderencia" → "candidaturas.aderencia.v2"."""
+    return f"{chave}.v{TAREFAS_IAAP[chave]['versao']}"
+
+
+def _fonte_normalizada(funcao) -> str:
+    """Código da função sem docstrings, comentários e formatação: só o que
+    muda o prompt (ou a lógica que o monta) altera o hash."""
+    arvore = ast.parse(textwrap.dedent(inspect.getsource(funcao)))
+    for no in ast.walk(arvore):
+        corpo = getattr(no, "body", None)
+        if (isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and corpo
+                and isinstance(corpo[0], ast.Expr) and isinstance(corpo[0].value, ast.Constant)
+                and isinstance(corpo[0].value.value, str)):
+            no.body = corpo[1:] or [ast.Pass()]
+    return ast.unparse(arvore)
+
+
+@functools.lru_cache(maxsize=None)
+def _constantes_do_modulo(modulo) -> frozenset:
+    """Nomes atribuídos no nível do próprio módulo. Os importados (ex.:
+    CURRICULOS_DIR, de config) ficam de fora: dependem do ambiente e
+    mudariam o hash entre dev e produção."""
+    nomes = set()
+    for no in ast.parse(inspect.getsource(modulo)).body:
+        alvos = no.targets if isinstance(no, ast.Assign) else [no.target] if isinstance(no, ast.AnnAssign) else []
+        nomes.update(alvo.id for alvo in alvos if isinstance(alvo, ast.Name))
+    return frozenset(nomes)
+
+
+def _constantes_usadas(funcao) -> list[str]:
+    """Constantes do módulo citadas pela função (ex.: INSTRUCOES_SUGESTOES_VAGAS),
+    que fazem parte do prompt mesmo fora do corpo dela."""
+    nomes = {no.id for no in ast.walk(ast.parse(textwrap.dedent(inspect.getsource(funcao))))
+             if isinstance(no, ast.Name)}
+    proprias = _constantes_do_modulo(inspect.getmodule(funcao))
+    globais = funcao.__globals__
+    return [f"{nome}={globais[nome]!r}" for nome in sorted(nomes & proprias)
+            if isinstance(globais.get(nome), (str, int, float, tuple, list, dict, frozenset))]
+
+
+@functools.lru_cache(maxsize=None)
+def hash_prompt(chave: str) -> str:
+    """12 primeiros hex do SHA-256 do código que monta o prompt da tarefa."""
+    partes = []
+    for referencia in TAREFAS_IAAP[chave]["prompt"]:
+        modulo, nome = referencia.split(":")
+        funcao = getattr(importlib.import_module(modulo), nome)
+        partes += [referencia, _fonte_normalizada(funcao), *_constantes_usadas(funcao)]
+    return hashlib.sha256("\n".join(partes).encode("utf-8")).hexdigest()[:12]
+
+
+def _hash_da_tarefa_registrada(tarefa: str) -> Optional[str]:
+    chave = re.sub(r"\.v\d+$", "", tarefa)
+    if chave not in TAREFAS_IAAP:
+        return None
+    try:
+        return hash_prompt(chave)
+    except Exception as erro:  # rastreabilidade não pode derrubar a geração
+        print(f"[llm-gateway] não foi possível calcular o hash do prompt de {chave}: {erro}")
+        return None
 
 
 @dataclass
@@ -231,6 +323,7 @@ def _registrar_execucao(resultado: Optional[ResultadoLLM], tarefa: str, modo: st
             sucesso=resultado is not None,
             erro=erro,
             duracao_ms=duracao_ms,
+            prompt_hash=_hash_da_tarefa_registrada(tarefa),
         ))
         db.commit()
     except Exception as falha_log:

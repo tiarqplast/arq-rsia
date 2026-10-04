@@ -20,7 +20,7 @@ from ..config import CURRICULO_EXTENSOES_PERMITIDAS, CURRICULO_TAMANHO_MAXIMO, C
 from ..dados_candidato import DadoInvalido, normalizar_cpf, normalizar_dados_pessoais
 from ..database import SessionLocal, get_db
 from ..ia_utils import extrair_texto_curriculo
-from ..llm_gateway import gerar_stream_llm, modo_da_tarefa
+from ..llm_gateway import gerar_stream_llm, modo_da_tarefa, tarefa_versionada
 from ..models import AnaliseCompatibilidadeHistorico, Candidato, Candidatura, CandidaturaHistorico, Recrutador, SugestaoVagaIAAP, Vaga
 from ..passagem_empresa import atualizar_passagem_empresa
 from ..perfil_profissional import curriculo_para_analise, indexar_candidato
@@ -624,7 +624,7 @@ def analisar_curriculo_para_importacao(
         num_ctx=4096,
         num_predict=650,
         temperature=0.1,
-        tarefa="candidatos.importar-curriculo.v1",
+        tarefa=tarefa_versionada("candidatos.importar-curriculo"),
         validar=_validar_json_cadastro_iaap,
         json_estruturado=True,
     )
@@ -957,7 +957,7 @@ def analisar_vagas_compativeis(
         num_ctx=16384,
         num_predict=2200,
         temperature=0.1,
-        tarefa="candidatos.sugestoes-vagas.v1",
+        tarefa=tarefa_versionada("candidatos.sugestoes-vagas"),
         validar=_extrair_lista_sugestoes_iaap,
         ao_concluir=lambda texto: _persistir_sugestoes_iaap(candidato_id, vagas_permitidas, texto),
     )

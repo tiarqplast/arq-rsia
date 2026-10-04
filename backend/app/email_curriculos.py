@@ -40,7 +40,7 @@ from .auditoria import registrar_auditoria
 from .dados_candidato import DadoInvalido, normalizar_dados_pessoais
 from .database import SessionLocal
 from .ia_utils import extrair_texto_curriculo
-from .llm_gateway import gerar_texto_llm, modo_llm_tarefa
+from .llm_gateway import gerar_texto_llm, modo_llm_tarefa, tarefa_versionada
 from .models import Candidato, ConfiguracaoSistema, EmailImportacao
 from .passagem_empresa import atualizar_passagem_empresa
 from .perfil_profissional import indexar_candidato
@@ -262,7 +262,7 @@ def _cadastro_pela_iaap(texto: str, modo: str) -> dict:
             num_ctx=4096,
             num_predict=650,
             temperature=0.1,
-            tarefa="candidatos.importar-curriculo-email.v1",
+            tarefa=tarefa_versionada("candidatos.importar-curriculo-email"),
             validar=rotas_candidatos._validar_json_cadastro_iaap,
             json_estruturado=True,
         )
@@ -327,7 +327,7 @@ def _gerar_sugestoes_vagas(candidato_id: int, modo: str) -> None:
             return
         resultado = gerar_texto_llm(
             prompt, modo=modo, num_ctx=16384, num_predict=2200, temperature=0.1,
-            tarefa="candidatos.sugestoes-vagas.v1", validar=rotas_candidatos._extrair_lista_sugestoes_iaap,
+            tarefa=tarefa_versionada("candidatos.sugestoes-vagas"), validar=rotas_candidatos._extrair_lista_sugestoes_iaap,
         )
         rotas_candidatos._persistir_sugestoes_iaap(candidato_id, vagas_permitidas, resultado.texto)
     except Exception as erro:

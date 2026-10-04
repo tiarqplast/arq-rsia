@@ -438,6 +438,9 @@ class ExecucaoLLM(Base):
     sucesso = Column(Boolean, nullable=False, default=False, index=True)
     erro = Column(Text, nullable=True)
     duracao_ms = Column(Integer, nullable=True)
+    # Hash do código que monta o prompt (llm_gateway.hash_prompt): separa
+    # execuções de prompts diferentes mesmo se alguém esquecer de subir a versão.
+    prompt_hash = Column(String(12), nullable=True, index=True)
     criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
 

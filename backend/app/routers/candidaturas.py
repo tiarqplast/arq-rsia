@@ -13,7 +13,7 @@ from ..auditoria import registrar_auditoria
 from ..avaliacao_iaap import CRITERIOS_IAAP, calcular_resultado, serializar_configuracao
 from ..cargos_aderentes import normalizar_cargos_aderentes, serializar_cargos_aderentes
 from ..database import SessionLocal, get_db
-from ..llm_gateway import gerar_texto_llm, modo_da_tarefa
+from ..llm_gateway import gerar_texto_llm, modo_da_tarefa, tarefa_versionada
 from ..models import (
     MODALIDADES_ENTREVISTA_VALIDAS,
     STATUS_CANDIDATURA_VALIDOS,
@@ -688,7 +688,7 @@ def processar_proxima_analise_iaap() -> bool:
             _montar_prompt_aderencia(vaga, candidato, curriculo_para_analise(sessao, candidato)),
             modo=job.modo_llm,
             num_predict=900,
-            tarefa="candidaturas.aderencia.v2",
+            tarefa=tarefa_versionada("candidaturas.aderencia"),
             validar=_extrair_analise_aderencia,
             json_estruturado=True,
         )

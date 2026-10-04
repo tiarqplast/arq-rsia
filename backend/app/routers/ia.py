@@ -14,10 +14,12 @@ from ..llm_gateway import (
     PREFIXO_MODO_TAREFA,
     TAREFAS_IAAP,
     configuracao_publica,
+    hash_prompt,
     modo_configurado_tarefa,
     modo_llm_global,
     modo_llm_tarefa,
     normalizar_modo_llm,
+    tarefa_versionada,
 )
 from ..models import ConfiguracaoSistema, ExecucaoLLM, Recrutador
 from ..security import get_admin_atual, get_recrutador_atual
@@ -120,7 +122,9 @@ def listar_tarefas_ia(db: Session = Depends(get_db), _admin: Recrutador = Depend
         "tarefas": [
             {
                 "chave": chave,
-                **info,
+                **{campo: valor for campo, valor in info.items() if campo != "prompt"},
+                "tarefa_registrada": tarefa_versionada(chave),
+                "prompt_hash": hash_prompt(chave),
                 "modo": modo_configurado_tarefa(db, chave),
                 "modo_efetivo": modo_llm_tarefa(db, chave),
                 "atualizado_em": registros[PREFIXO_MODO_TAREFA + chave].atualizado_em if PREFIXO_MODO_TAREFA + chave in registros else None,
@@ -172,6 +176,7 @@ def listar_execucoes_ia(
             "sucesso": linha.sucesso,
             "erro": linha.erro,
             "duracao_ms": linha.duracao_ms,
+            "prompt_hash": linha.prompt_hash,
             "criado_em": linha.criado_em,
         }
         for linha in linhas
