@@ -37,7 +37,7 @@ from app.routers.candidatos import (  # noqa: E402
 )
 from app.routers.vagas import STATUS_PUBLICO_PADRAO  # noqa: E402
 
-EXTENSOES = {".pdf", ".docx"}
+EXTENSOES = {".pdf", ".doc", ".docx"}
 
 FORMATO_CADASTRO = """
 ## Regras adicionais do lote (mesmas da indexação e do alerta de ex-colaborador)

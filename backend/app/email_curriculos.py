@@ -53,7 +53,7 @@ INTERVALOS_PERMITIDOS = (5, 15, 30, 60)
 CONFIG_PADRAO = {"habilitado": False, "caixa": "", "pasta": "", "intervalo_min": 15}
 PASTA_PROCESSADOS = "Processados"
 PASTA_ERROS = "Com erro"
-EXTENSOES = {".pdf", ".docx"}
+EXTENSOES = {".pdf", ".doc", ".docx"}
 MAXIMO_TENTATIVAS = 3
 MENSAGENS_POR_RODADA = 50
 AUTOR = "IAAP (e-mail)"
@@ -247,7 +247,7 @@ def _texto_do_anexo(conteudo: bytes, extensao: str) -> str:
         return extrair_texto_curriculo(caminho)
     except Exception as erro:
         raise ErroDefinitivo(
-            "Não foi possível ler o texto do currículo (arquivo protegido, corrompido ou só imagem)."
+            "Não foi possível ler o texto do currículo, nem por OCR (arquivo protegido, corrompido ou imagem ilegível)."
         ) from erro
     finally:
         if caminho and os.path.exists(caminho):
@@ -362,7 +362,7 @@ def importar_anexo(sessao: Session, conteudo: bytes, nome_original: str, remeten
     """Devolve (status, candidato_id). Levanta ErroDefinitivo/ErroTemporario."""
     extensao = os.path.splitext(nome_original)[1].lower()
     if extensao not in EXTENSOES:
-        raise ErroDefinitivo("Formato não aceito — só PDF ou DOCX.")
+        raise ErroDefinitivo("Formato não aceito — só PDF, DOC ou DOCX.")
     if not conteudo:
         raise ErroDefinitivo("O anexo está vazio.")
     if len(conteudo) > config.CURRICULO_TAMANHO_MAXIMO:
@@ -462,7 +462,7 @@ def processar_mensagem(sessao: Session, caixa: str, mensagem: dict) -> str:
     anexos = [a for a in graph_listar_anexos(caixa, mensagem["id"])
               if os.path.splitext(a.get("name") or "")[1].lower() in EXTENSOES]
     if not anexos:
-        _registrar(sessao, mensagem, "", "erro", erro="Nenhum currículo PDF ou DOCX anexado.")
+        _registrar(sessao, mensagem, "", "erro", erro="Nenhum currículo PDF, DOC ou DOCX anexado.")
         return "erros"
 
     finais = []

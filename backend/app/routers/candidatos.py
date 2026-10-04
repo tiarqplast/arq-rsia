@@ -399,16 +399,15 @@ def _montar_candidato_banco(candidato: Candidato, processos: list) -> CandidatoB
 def _ler_curriculo_importado(arquivo: UploadFile, somente_analisavel: bool = False) -> tuple[str, str, bytes]:
     """Valida e lê um currículo enviado pelo painel interno.
 
-    A análise automática aceita apenas formatos dos quais conseguimos extrair
-    texto localmente. O cadastro público continua aceitando .doc para simples
-    armazenamento, mas ele não entra no fluxo de importação assistida.
+    Hoje os três formatos permitidos (PDF, DOC e DOCX) têm extração local de
+    texto; `somente_analisavel` fica para quando entrar um formato só de
+    armazenamento.
     """
     nome_original = (arquivo.filename or "").strip()
     extensao = os.path.splitext(nome_original)[1].lower()
-    extensoes = {".pdf", ".docx"} if somente_analisavel else set(CURRICULO_EXTENSOES_PERMITIDAS)
+    extensoes = {".pdf", ".doc", ".docx"} if somente_analisavel else set(CURRICULO_EXTENSOES_PERMITIDAS)
     if extensao not in extensoes:
-        formatos = "PDF ou DOCX" if somente_analisavel else "PDF, DOC ou DOCX"
-        raise HTTPException(status_code=400, detail=f"Formato não aceito — envie um currículo em {formatos}.")
+        raise HTTPException(status_code=400, detail="Formato não aceito — envie um currículo em PDF, DOC ou DOCX.")
 
     conteudo = arquivo.file.read()
     if not conteudo:
