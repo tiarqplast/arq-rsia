@@ -74,25 +74,32 @@
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   }
 
-  /* ---- Login (visual espelhado do ArqFinance: fundo escuro em gradiente,
-     cartão em vidro fosco) — classes com prefixo lf- só existem aqui, para
+  /* ---- Login (wallpaper institucional com cartão em vidro fosco) —
+     classes com prefixo lf- só existem aqui, para
      não colidir com o tema claro do dashboard abaixo. ---- */
   #login-screen{
-    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    min-height:100vh;display:flex;align-items:center;justify-content:flex-start;
+    padding:20px 20px 20px 18vw;
     position:relative;overflow:hidden;
-    background:linear-gradient(160deg,#232c40 0%,#161d2c 55%,#0f1420 100%);
+    background-color:#071526;
+    background-image:
+      linear-gradient(90deg,rgba(3,12,24,.58) 0%,rgba(3,12,24,.26) 46%,rgba(3,12,24,.08) 100%),
+      url("arquivos/wallpaperrsia.png?v=20261005");
+    background-position:center;
+    background-repeat:no-repeat;
+    background-size:cover;
   }
   #login-screen::before{
-    content:"";position:absolute;right:-160px;bottom:-160px;width:520px;height:520px;
-    border-radius:50%;background:rgba(59,130,246,0.14);filter:blur(90px);pointer-events:none;
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.2));pointer-events:none;
   }
-  .login-wrap{position:relative;width:100%;max-width:380px;}
+  .login-wrap{position:relative;z-index:1;width:100%;max-width:380px;}
   .login-logo{display:flex;justify-content:center;margin-bottom:1.5rem;}
   .login-logo img{height:96px;width:96px;object-fit:contain;}
   .login-card{
     width:100%;border-radius:16px;padding:1.75rem;
     border:1px solid rgba(255,255,255,0.1);
-    background:rgba(255,255,255,0.06);
+    background:rgba(7,21,38,0.64);
     backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
     box-shadow:0 20px 60px rgba(0,0,0,0.25);
   }
@@ -122,6 +129,16 @@
   }
   .login-btn:hover{background:#2f6fdb;}
   .login-btn:disabled{opacity:0.6;cursor:default;}
+  @media (max-width:768px){
+    #login-screen{
+      justify-content:center;
+      padding:20px;
+      background-position:62% center;
+      background-image:
+        linear-gradient(rgba(3,12,24,.48),rgba(3,12,24,.58)),
+        url("arquivos/wallpaperrsia.png?v=20261005");
+    }
+  }
 
   .field{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:1rem;}
   .field label{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);}
