@@ -853,6 +853,7 @@
   .agenda-cal__tooltip__linha{font-size:0.76rem;color:var(--ink-700);margin:0 0 0.22rem;line-height:1.4;}
   .agenda-cal__tooltip__linha:last-of-type{margin-bottom:0;}
   .agenda-cal__tooltip__linha strong{color:var(--ink-500);font-weight:600;text-transform:uppercase;font-size:0.64rem;letter-spacing:0.03em;display:block;}
+  .agenda-cal__tooltip__valor--resumido{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .agenda-cal__tooltip__status{display:inline-flex;align-items:center;gap:0.35rem;font-weight:700;font-size:0.74rem;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--line-soft);width:100%;}
   .agenda-cal__tooltip__vaga{display:inline-block;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:700;border-radius:999px;padding:0.1rem 0.55rem;}
   @media (max-width:700px){.pipeline-toolbar__filters,.pipeline-toolbar__field{width:100%;}.pipeline-toolbar__field select,.pipeline-toolbar__field input{min-width:0;width:100%;}}
@@ -7827,7 +7828,7 @@ Vale Transporte para Boituva</textarea>
       '<p class="agenda-cal__tooltip__linha"><strong>Vaga</strong><span class="agenda-cal__tooltip__vaga">' + escapeHtml(entrevista.vaga_titulo || '') + '</span></p>' +
       '<p class="agenda-cal__tooltip__linha"><strong>Quando</strong>' + formatarDataHoraEntrevista(entrevista.data_hora) + '</p>' +
       '<p class="agenda-cal__tooltip__linha"><strong>Entrevistador(a)</strong>' + escapeHtml(entrevista.entrevistador) + '</p>' +
-      '<p class="agenda-cal__tooltip__linha"><strong>' + escapeHtml(modalidadeEntrevistaLabel(entrevista.modalidade)) + '</strong>' + escapeHtml(entrevista.local_ou_link || '—') + '</p>' +
+      '<p class="agenda-cal__tooltip__linha"><strong>' + escapeHtml(modalidadeEntrevistaLabel(entrevista.modalidade)) + '</strong><span class="agenda-cal__tooltip__valor--resumido">' + escapeHtml(entrevista.local_ou_link || '—') + '</span></p>' +
       '<p class="agenda-cal__tooltip__status"><i class="agenda-cal__dot agenda-cal__dot--' + entrevista.status + '"></i>' + escapeHtml(statusLabel) + '</p>' +
       (entrevista.outlook_status && entrevista.outlook_status !== 'nao_enviado'
         ? '<p class="agenda-cal__tooltip__linha"><strong>Outlook</strong>' + escapeHtml(OUTLOOK_STATUS_LABEL[entrevista.outlook_status] || entrevista.outlook_status) + '</p>'

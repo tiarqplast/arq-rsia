@@ -325,12 +325,27 @@ def _gerar_sugestoes_vagas(candidato_id: int, modo: str) -> None:
         prompt, vagas_permitidas = rotas_candidatos.preparar_sugestoes_vagas(sessao, candidato)
         if prompt is None:
             return
+        registrar_auditoria(
+            sessao,
+            "solicitou triagem IAAP",
+            "candidato",
+            candidato.id,
+            f'Solicitou automaticamente a triagem IAAP de "{candidato.nome}" em {len(vagas_permitidas)} vaga(s).',
+            AUTOR,
+        )
+        sessao.commit()
         resultado = gerar_texto_llm(
             prompt, modo=modo, num_ctx=16384, num_predict=2200, temperature=0.1,
             tarefa=tarefa_versionada("candidatos.sugestoes-vagas"), validar=rotas_candidatos._extrair_lista_sugestoes_iaap,
         )
-        rotas_candidatos._persistir_sugestoes_iaap(candidato_id, vagas_permitidas, resultado.texto)
+        rotas_candidatos._persistir_sugestoes_iaap(
+            candidato_id, vagas_permitidas, resultado.texto, AUTOR,
+        )
     except Exception as erro:
+        try:
+            rotas_candidatos._registrar_falha_sugestoes_iaap(candidato_id, AUTOR, erro)
+        except Exception as erro_auditoria:
+            print(f"[email-curriculos] candidato {candidato_id}: falha não registrada na auditoria ({erro_auditoria})")
         print(f"[email-curriculos] candidato {candidato_id}: sugestões de vagas não geradas ({getattr(erro, 'detail', erro)})")
     finally:
         sessao.close()
