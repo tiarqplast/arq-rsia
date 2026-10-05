@@ -56,6 +56,16 @@ TABELAS_OBRIGATORIAS_BACKUP = ("candidatos", "candidaturas", "vagas", "recrutado
 # nova ou melhoria visível ao usuário ganha uma entrada no mesmo commit.
 NOTAS_VERSAO = Path(__file__).resolve().parents[1] / "notas_versao.json"
 TIPOS_NOTA_VERSAO = ("nova_funcao", "melhoria", "correcao")
+PACKAGE_JSON = Path(__file__).resolve().parents[3] / "package.json"
+VERSAO_SEMANTICA = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+
+
+def carregar_versao_sistema() -> str:
+    """Lê a fonte única da versão, atualizada pelo standard-version."""
+    versao = json.loads(PACKAGE_JSON.read_text(encoding="utf-8")).get("version", "")
+    if not isinstance(versao, str) or not VERSAO_SEMANTICA.fullmatch(versao):
+        raise RuntimeError("Versão inválida no package.json.")
+    return versao
 
 
 def carregar_notas_versao() -> list[dict]:
@@ -67,6 +77,11 @@ def carregar_notas_versao() -> list[dict]:
 @router.get("/notas-versao")
 def listar_notas_versao(_recrutador: Recrutador = Depends(get_recrutador_atual)):
     return carregar_notas_versao()
+
+
+@router.get("/versao")
+def obter_versao_sistema(_recrutador: Recrutador = Depends(get_recrutador_atual)):
+    return {"versao": carregar_versao_sistema()}
 
 
 @router.get("/tipos-reprovacao", response_model=list[str])

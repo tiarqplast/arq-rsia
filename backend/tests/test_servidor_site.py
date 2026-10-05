@@ -36,6 +36,8 @@ _spec.loader.exec_module(servidor_site)
     "/__pycache__/servidor_site.cpython-312.pyc",
     "/qualquer/__pycache__/x.pyc",
     "/script.py",
+    "/package.json",
+    "/package-lock.json",
 ])
 def test_arquivos_internos_sao_bloqueados(caminho):
     assert servidor_site._caminho_publico(caminho) is None

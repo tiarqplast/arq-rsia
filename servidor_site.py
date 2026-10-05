@@ -23,7 +23,7 @@ API_HOST = "127.0.0.1"
 # própria API no serviço systemd — sem isso o site de desenvolvimento
 # encaminharia /api para a API de produção.
 API_PORTA = int(os.getenv("ARQ_RSIA_API_PORTA", "8001"))
-_NOMES_SENSIVEIS = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519"}
+_NOMES_SENSIVEIS = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "package.json", "package-lock.json"}
 # Documentos do projeto (README, pendências, melhorias) e código Python
 # (inclusive este servidor e sua versão compilada) descrevem a arquitetura,
 # a operação e pendências de segurança: não são públicos.
