@@ -1,7 +1,11 @@
 """Candidatura, currículo e Banco de Talentos (item 2 do tópico de testes da
 PENDENCIAS_TECNICAS.md)."""
 
+from datetime import datetime, timedelta
+
 from fastapi.responses import StreamingResponse
+
+from app.models import AnaliseCompatibilidadeHistorico
 
 
 def _cadastro_payload(vaga_id=None, **overrides):
@@ -67,6 +71,40 @@ def test_cadastro_sem_vaga_nao_cria_candidatura(client):
     corpo = resposta.json()
     assert corpo["candidatura_registrada"] is False
     assert corpo["ja_candidatado"] is False
+
+
+def test_banco_talentos_usa_melhor_analise_recente_de_cada_vaga(
+    client, db_session, criar_vaga, criar_candidato, criar_recrutador, token_recrutador
+):
+    candidato = criar_candidato()
+    sem_analise = criar_candidato(email="sem.analise@teste.com")
+    vaga_a = criar_vaga(titulo="Analista")
+    vaga_b = criar_vaga(titulo="Coordenador")
+    agora = datetime.utcnow()
+
+    def analise(vaga, nota, quando, veredito):
+        return AnaliseCompatibilidadeHistorico(
+            candidato_id=candidato.id, vaga_id=vaga.id, origem="pipeline",
+            configuracao="{}", criterios_pontuacoes="{}", pontuacao=nota,
+            elegivel=True, veredito=veredito, criado_em=quando,
+        )
+
+    db_session.add_all([
+        analise(vaga_a, 95, agora - timedelta(days=2), "aderente"),
+        analise(vaga_a, 70, agora - timedelta(days=1), "parcial"),
+        analise(vaga_b, 84, agora, "aderente"),
+    ])
+    db_session.commit()
+
+    resposta = client.get("/api/candidatos", headers=token_recrutador(criar_recrutador()))
+
+    assert resposta.status_code == 200
+    por_id = {item["id"]: item for item in resposta.json()}
+    assert por_id[candidato.id]["melhor_aderencia_iaap_pontuacao"] == 84
+    assert por_id[candidato.id]["melhor_aderencia_iaap_veredito"] == "aderente"
+    assert por_id[candidato.id]["melhor_aderencia_iaap_vaga_titulo"] == "Coordenador"
+    assert por_id[candidato.id]["melhor_aderencia_iaap_em"] is not None
+    assert por_id[sem_analise.id]["melhor_aderencia_iaap_pontuacao"] is None
 
 
 def test_download_curriculo_sem_anexo_retorna_404(client, criar_candidato, criar_recrutador, token_recrutador):

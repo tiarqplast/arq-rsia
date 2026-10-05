@@ -1047,6 +1047,14 @@ filtro, busca ou ordenação estiver ativo, o cabeçalho exibe **Limpar filtros*
 um clique remove todos eles e restaura a listagem completa. Tudo roda no
 navegador, sobre a lista já carregada.
 
+A coluna **Melhor aderência IAAP** usa as notas já persistidas em
+`AnaliseCompatibilidadeHistorico`, sem executar a IA novamente. Para cada
+vaga vale somente a análise mais recente (uma reanálise substitui a nota
+anterior na listagem); entre as vagas, aparece a maior nota do candidato e o
+título correspondente. O filtro rápido separa aderência alta (80–100), média
+(65–79), baixa (0–64) e candidatos sem análise. O AutoFiltro da coluna também
+permite ordenar numericamente e informar limites ou intervalos.
+
 Além dos dados básicos, o cadastro aceita opcionalmente PCD, se possui
 filhos (Não / 1 / Mais de 1 / Mais de 5), pretensão salarial, última empresa
 e último salário — preenchidos pelo candidato no site público ou pelo
