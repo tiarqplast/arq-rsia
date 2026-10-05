@@ -1,0 +1,11 @@
+{
+  "types": [
+    { "type": "feat", "section": "Funcionalidades" },
+    { "type": "fix", "section": "Correções" },
+    { "type": "refactor", "section": "Refatorações" },
+    { "type": "docs", "section": "Documentação" },
+    { "type": "chore", "section": "Configuração", "hidden": true }
+  ],
+  "commitUrlFormat": "https://github.com/tiarqplast/arq-rsia/commit/{{hash}}",
+  "compareUrlFormat": "https://github.com/tiarqplast/arq-rsia/compare/{{previousTag}}...{{currentTag}}"
+}

@@ -4,7 +4,7 @@ o teste trava a estrutura antes de chegar à tela."""
 import re
 from datetime import date
 
-from app.routers.sistema import TIPOS_NOTA_VERSAO, carregar_notas_versao
+from app.routers.sistema import TIPOS_NOTA_VERSAO, carregar_notas_versao, carregar_versao_sistema
 
 
 def test_estrutura_das_notas_de_versao():
@@ -38,3 +38,20 @@ def test_qualquer_recrutador_logado_le_as_notas(client, criar_recrutador, criar_
 
 def test_notas_exigem_login(client):
     assert client.get("/api/sistema/notas-versao").status_code in (401, 403)
+
+
+def test_versao_semantica_do_sistema():
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", carregar_versao_sistema())
+
+
+def test_qualquer_recrutador_logado_le_a_versao(client, criar_recrutador, token_recrutador):
+    headers = token_recrutador(criar_recrutador())
+
+    resposta = client.get("/api/sistema/versao", headers=headers)
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"versao": carregar_versao_sistema()}
+
+
+def test_versao_exige_login(client):
+    assert client.get("/api/sistema/versao").status_code in (401, 403)

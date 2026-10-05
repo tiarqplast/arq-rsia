@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-10-05-versao-do-sistema",
+    "data": "2026-10-05",
+    "tipo": "melhoria",
+    "titulo": "Versão do sistema no menu",
+    "tela": "Menu lateral",
+    "resumo": "O rodapé do menu agora mostra a versão atual do sistema acima do e-mail e do perfil do usuário.",
+    "como_usar": [
+      "Consulte o rodapé do menu lateral para identificar a versão instalada, no formato v1.0.0."
+    ],
+    "quem_pode": "Todos os usuários do painel."
+  },
+  {
     "id": "2026-10-04-notas-de-versao",
     "data": "2026-10-04",
     "tipo": "nova_funcao",

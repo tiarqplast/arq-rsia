@@ -241,7 +241,8 @@
   .app-sidebar--collapsed .app-nav__label,.app-sidebar--collapsed .app-nav-toggle__label{display:none;}
   .app-sidebar__footer{padding:0.9rem 1.1rem 0;border-top:1px solid rgba(255,255,255,0.1);margin:0.4rem 0.6rem 0;}
   .app-sidebar__footer p{font-size:0.72rem;color:rgba(255,255,255,0.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .app-sidebar__footer p:first-child{color:rgba(255,255,255,0.55);}
+  .app-sidebar__version{margin-bottom:0.35rem;color:rgba(255,255,255,0.62)!important;font-size:0.66rem!important;font-weight:600;letter-spacing:0.06em;}
+  #user-email-side{color:rgba(255,255,255,0.55);}
   .app-sidebar--collapsed .app-sidebar__footer{display:none;}
 
   .app-main{flex:1;min-width:0;min-height:0;padding:2rem 2.2rem;overflow-y:auto;display:flex;flex-direction:column;}
@@ -1412,6 +1413,7 @@
         </nav>
       </div>
       <div class="app-sidebar__footer">
+        <p class="app-sidebar__version" id="app-version">v—</p>
         <p id="user-email-side"></p>
         <p id="user-perfil-side"></p>
       </div>
@@ -4787,6 +4789,14 @@ Vale Transporte para Boituva</textarea>
     permissoesAtuais = permissoes || {};
     document.getElementById('user-email-side').textContent = email || '';
     document.getElementById('user-perfil-side').textContent = perfilAtual === 'admin' ? 'Admin' : 'Recrutador';
+    apiFetch('/sistema/versao').then(function (res) {
+      if (!res.ok) throw new Error('Erro ao carregar versão (' + res.status + ').');
+      return res.json();
+    }).then(function (data) {
+      document.getElementById('app-version').textContent = 'v' + data.versao;
+    }).catch(function () {
+      document.getElementById('app-version').textContent = 'v—';
+    });
     navItemRecrutadores.hidden = perfilAtual !== 'admin';
     navItemConfiguracoes.hidden = perfilAtual !== 'admin';
     navItemAuditoria.hidden = perfilAtual !== 'admin';

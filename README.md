@@ -904,6 +904,52 @@ migração dos 157 currículos do RH Gestor em 23/09/2026), o próprio Claude
    `--inscrever-elegiveis`, candidaturas em Inscritos. Candidatos já
    cadastrados são pulados; os novos ficam com `origem = "lote"`.
 
+### Versionamento semântico
+
+A versão do sistema segue `MAJOR.MINOR.PATCH` e tem como fonte única o campo
+`version` do `package.json`. O painel a obtém pela rota autenticada
+`GET /api/sistema/versao` e mostra `vX.Y.Z` no rodapé do menu lateral, acima
+do e-mail e do perfil do usuário. O servidor estático bloqueia o acesso
+direto a `package.json` e `package-lock.json`.
+
+O incremento e o `CHANGELOG.md` são calculados pelos commits convencionais:
+
+| Commit | Incremento |
+|---|---|
+| `fix: ...` | patch (`1.0.0` → `1.0.1`) |
+| `feat: ...` | minor (`1.0.1` → `1.1.0`) |
+| `feat!: ...` ou corpo com `BREAKING CHANGE:` | major (`1.1.0` → `2.0.0`) |
+| `refactor:`, `docs:`, `chore:` | não incrementa automaticamente |
+
+Instale as dependências locais uma vez com `npm ci`. Depois de concluir e
+commitar uma entrega, execute na branch que será publicada:
+
+```bash
+npm run release          # escolhe major/minor/patch pelos commits
+npm run release:dry-run  # apenas confere o resultado, sem alterar arquivos
+git push --follow-tags   # envia o commit de release e a tag vX.Y.Z
+```
+
+Também existem `npm run release:patch`, `release:minor` e `release:major` para
+forçar um incremento. O release atualiza `package.json` e `package-lock.json`,
+gera o `CHANGELOG.md`, cria o commit `chore(release): X.Y.Z` e a tag `vX.Y.Z`.
+Vale sempre a maior alteração desde a última tag.
+
+Para iniciar o histórico sem reprocessar commits anteriores a esta adoção,
+crie e envie uma vez a tag da versão inicial no commit que introduzir estes
+arquivos:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Como a publicação deste projeto seleciona commits numa `main` separada, rode
+o release **no worktree da `main`, depois dos cherry-picks e dos testes**, e
+só então use `git push --follow-tags`. Não é necessário build do frontend:
+a API lê a versão instalada quando o usuário entra no painel; reiniciar os
+serviços pelo deploy já publica o novo número.
+
 ### Notas de versão
 
 Tela **Notas de versão** no menu lateral, aberta a todos os usuários logados
