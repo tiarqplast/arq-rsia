@@ -384,10 +384,12 @@ def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
     )
     monkeypatch.setattr(candidatos_router, "curriculo_para_analise", lambda sessao, candidato: "Experiência em logística")
 
-    def gerar(prompt, ao_concluir=None, **kwargs):
+    callbacks = {}
+
+    def gerar(prompt, ao_concluir=None, ao_erro=None, **kwargs):
         assert "Vaga encerrada" not in prompt
-        if ao_concluir:
-            ao_concluir(resposta_ia)
+        callbacks["concluir"] = ao_concluir
+        callbacks["erro"] = ao_erro
         return StreamingResponse(iter([resposta_ia]), media_type="application/json")
 
     monkeypatch.setattr(candidatos_router, "gerar_stream_llm", gerar)
@@ -396,6 +398,10 @@ def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
         headers=token_recrutador(admin),
     )
     assert resposta.status_code == 200
+    # O callback real roda durante/depois do streaming, quando a sessão da
+    # requisição já pode estar fechada. Ele não pode depender do objeto ORM do
+    # recrutador que foi carregado naquela sessão.
+    callbacks["concluir"](resposta_ia)
 
     sugestoes = client.get(
         f"/api/candidatos/{candidato.id}/sugestoes-vagas",

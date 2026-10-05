@@ -1035,13 +1035,17 @@ def analisar_vagas_compativeis(
     prompt, vagas_permitidas = preparar_sugestoes_vagas(db, candidato)
     if prompt is None:
         return PlainTextResponse("[]", media_type="application/json")
+    # O stream continua depois que a sessão HTTP pode ter sido encerrada.
+    # Capture somente valores simples; guardar o objeto ORM ``recrutador`` no
+    # callback causa DetachedInstanceError ao tentar recarregar ``nome``.
+    solicitado_por = recrutador.nome
     registrar_auditoria(
         db,
         "solicitou triagem IAAP",
         "candidato",
         candidato.id,
         f'Solicitou a triagem IAAP de "{candidato.nome}" em {len(vagas_permitidas)} vaga(s).',
-        recrutador.nome,
+        solicitado_por,
     )
     db.commit()
     return gerar_stream_llm(
@@ -1053,9 +1057,9 @@ def analisar_vagas_compativeis(
         tarefa=tarefa_versionada("candidatos.sugestoes-vagas"),
         validar=_extrair_lista_sugestoes_iaap,
         ao_concluir=lambda texto: _persistir_sugestoes_iaap(
-            candidato_id, vagas_permitidas, texto, recrutador.nome,
+            candidato_id, vagas_permitidas, texto, solicitado_por,
         ),
-        ao_erro=lambda erro: _registrar_falha_sugestoes_iaap(candidato_id, recrutador.nome, erro),
+        ao_erro=lambda erro: _registrar_falha_sugestoes_iaap(candidato_id, solicitado_por, erro),
     )
 
 
