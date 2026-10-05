@@ -1035,6 +1035,7 @@
   .talent-table th:nth-child(10),.talent-table td:nth-child(10){white-space:normal;overflow:visible;}
   .talent-table th:nth-child(4),.talent-table td:nth-child(4){white-space:normal;overflow:visible;}
   .talent-table td:nth-child(4) .badge{display:inline-block;font-size:0.62rem;font-weight:400;line-height:1.35;}
+  .talent-table td:nth-child(4) .badge--aderencia-neutra{background:#e5e7eb;color:#4b5563;}
   .badge--status-reprovado{background:rgba(220,38,38,0.1);color:var(--danger);}
   .badge--status-banco_talentos{background:rgba(124,58,237,0.12);color:#6d28d9;}
   .badge--black-flag-desistente{background:#1f2937;color:#fff;}
@@ -9433,7 +9434,7 @@ Vale Transporte para Boituva</textarea>
       var idade = calcularIdade(c.nascimento);
       var temAderencia = typeof c.melhor_aderencia_iaap_pontuacao === 'number';
       var aderenciaHtml = temAderencia
-        ? '<span class="badge ' + classeCorPontuacao(c.melhor_aderencia_iaap_pontuacao) + '" title="Melhor nota entre as análises mais recentes de cada vaga: ' + escapeHtml(c.melhor_aderencia_iaap_vaga_titulo || '') + '">' + c.melhor_aderencia_iaap_pontuacao + '% · ' + escapeHtml(c.melhor_aderencia_iaap_vaga_titulo || 'Vaga') + '</span>'
+        ? '<span class="badge badge--aderencia-neutra" title="Melhor nota entre as análises mais recentes de cada vaga: ' + escapeHtml(c.melhor_aderencia_iaap_vaga_titulo || '') + '">' + c.melhor_aderencia_iaap_pontuacao + '% · ' + escapeHtml(c.melhor_aderencia_iaap_vaga_titulo || 'Vaga') + '</span>'
         : '<span class="talent-table__vazio">—</span>';
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       var cargos = listaCargosAderentes(c.cargos_aderentes);
