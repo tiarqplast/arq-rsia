@@ -1,7 +1,7 @@
 # Melhorias planejadas
 
 1. **LGPD e retenção de dados** — em implantação: consentimento obrigatório e versionado, política pública e, na próxima etapa, rotina controlada de anonimização após o prazo definido.
-2. **Busca inteligente no Banco de Talentos** — filtros por localização, formação, experiência, aderência IAAP e texto de currículo. Em parte coberto pelo filtro por coluna no modelo do Excel (item 23: formação, último cargo, última empresa, idade etc., além da barra com cidade/área). A busca no texto e nas experiências do currículo foi entregue no item 38. Falta a aderência IAAP.
+2. ~~**Busca inteligente no Banco de Talentos**~~ (concluído em 05/10/2026) — filtros por localização, formação, experiência, aderência IAAP e texto de currículo. O filtro por coluna no modelo do Excel cobre formação, último cargo, última empresa, idade etc.; a barra cobre cidade/área; a busca no texto e nas experiências do currículo foi entregue no item 38. A aderência IAAP agora usa a análise mais recente de cada vaga em `AnaliseCompatibilidadeHistorico`, mostra a melhor nota do candidato e permite filtrar por faixa ou ordenar numericamente, sem chamar a IA novamente.
 3. **Templates de entrevista** — roteiros por perfil, avaliação padronizada e decisão registrada. O roteiro gerado pela IAAP a partir da análise de aderência já existe (item 60); faltam as perguntas-base por Perfil de Vaga e a avaliação padronizada.
 4. **SLA de recrutamento** — alertas visuais para candidatos parados em cada etapa.
 5. **Exportação gerencial** — relatórios por vaga em Excel/PDF com funil, entrevistas e resultados.

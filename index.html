@@ -1015,7 +1015,7 @@
      quebra linha (overflow vira "…", com o valor completo no title e no
      detalhe ao clicar na linha). */
   .talent-table-wrap{flex:1;min-height:0;overflow:auto;}
-  .talent-table{width:100%;min-width:2100px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
+  .talent-table{width:100%;min-width:3100px;table-layout:fixed;border-collapse:collapse;font-size:0.71rem;border:1px solid var(--line-soft);}
   .talent-table th,.talent-table td{border:1px solid var(--line-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .talent-table thead th{position:sticky;top:0;background:#f3f4f6;text-align:left;padding:0.5rem 0.6rem;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-500);z-index:1;}
   .talent-table tbody td{padding:0.5rem 0.6rem;color:var(--ink-700);vertical-align:middle;background:#fff;}
@@ -1024,9 +1024,17 @@
   .talent-table__nome{font-weight:600;color:var(--ink-800);}
   .talent-table__processos{display:flex;flex-wrap:nowrap;gap:0.3rem;overflow:hidden;}
   .talent-table__processos .badge{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:0;}
+  .talent-table td:nth-child(3) .badge{font-size:0.62rem;font-weight:400;}
   .talent-table__processos .talent-table__mais{flex-shrink:0;}
   .talent-table__vazio{color:var(--ink-500);font-size:0.82rem;}
   .talent-table__recorrente{background:rgba(99,102,241,0.14);color:#4338ca;font-weight:700;flex-shrink:0;}
+  .talent-table th:nth-child(2),.talent-table td:nth-child(2),
+  .talent-table th:nth-child(5),.talent-table td:nth-child(5),
+  .talent-table th:nth-child(8),.talent-table td:nth-child(8),
+  .talent-table th:nth-child(9),.talent-table td:nth-child(9),
+  .talent-table th:nth-child(10),.talent-table td:nth-child(10){white-space:normal;overflow:visible;}
+  .talent-table th:nth-child(4),.talent-table td:nth-child(4){white-space:normal;overflow:visible;}
+  .talent-table td:nth-child(4) .badge{display:inline-block;font-size:0.62rem;font-weight:400;line-height:1.35;}
   .badge--status-reprovado{background:rgba(220,38,38,0.1);color:var(--danger);}
   .badge--status-banco_talentos{background:rgba(124,58,237,0.12);color:#6d28d9;}
   .badge--black-flag-desistente{background:#1f2937;color:#fff;}
@@ -2892,6 +2900,16 @@ Vale Transporte para Boituva</textarea>
               <select id="banco-talentos-filtro-processo"><option value="">Todos</option></select>
             </div>
             <div class="talent-filters__field">
+              <label for="banco-talentos-filtro-aderencia">Aderência IAAP</label>
+              <select id="banco-talentos-filtro-aderencia">
+                <option value="">Todas</option>
+                <option value="alta">Alta (80 a 100)</option>
+                <option value="media">Média (65 a 79)</option>
+                <option value="baixa">Baixa (0 a 64)</option>
+                <option value="sem_analise">Sem análise</option>
+              </select>
+            </div>
+            <div class="talent-filters__field">
               <label for="banco-talentos-filtro-area">Área de interesse</label>
               <select id="banco-talentos-filtro-area"><option value="">Todas</option></select>
             </div>
@@ -2927,17 +2945,18 @@ Vale Transporte para Boituva</textarea>
             <div class="talent-table-wrap" id="banco-talentos-wrap">
             <table class="talent-table">
               <colgroup>
-                <col style="width:3.5%;"><col style="width:8%;"><col style="width:10%;">
-                <col style="width:6.5%;"><col style="width:7%;"><col style="width:16%;">
-                <col style="width:7%;"><col style="width:6.5%;"><col style="width:5.5%;">
-                <col style="width:9%;"><col style="width:4.5%;"><col style="width:4%;">
-                <col style="width:4.5%;"><col style="width:7%;"><col style="width:7%;">
+                <col style="width:70px;"><col style="width:220px;"><col style="width:240px;">
+                <col style="width:300px;"><col style="width:170px;"><col style="width:180px;"><col style="width:340px;">
+                <col style="width:220px;"><col style="width:240px;"><col style="width:170px;">
+                <col style="width:230px;"><col style="width:110px;"><col style="width:100px;">
+                <col style="width:115px;"><col style="width:190px;"><col style="width:190px;">
               </colgroup>
               <thead>
                 <tr>
                   <th data-coluna="id">ID</th>
                   <th data-coluna="nome">Nome</th>
                   <th data-coluna="processo">Processo seletivo</th>
+                  <th data-coluna="aderencia_iaap">Melhor aderência IAAP</th>
                   <th data-coluna="movimentacao">Última movimentação</th>
                   <th data-coluna="ultimo_cargo">Último cargo</th>
                   <th data-coluna="cargos_aderentes">Cargos aderentes</th>
@@ -8179,6 +8198,7 @@ Vale Transporte para Boituva</textarea>
   var bancoTalentosCache = [];
   var bancoTalentosBusca = document.getElementById('banco-talentos-busca');
   var bancoTalentosFiltroProcesso = document.getElementById('banco-talentos-filtro-processo');
+  var bancoTalentosFiltroAderencia = document.getElementById('banco-talentos-filtro-aderencia');
   var bancoTalentosFiltroArea = document.getElementById('banco-talentos-filtro-area');
   var bancoTalentosFiltroCargoAderente = document.getElementById('banco-talentos-filtro-cargo-aderente');
   var bancoTalentosFiltroGenero = document.getElementById('banco-talentos-filtro-genero');
@@ -8305,6 +8325,7 @@ Vale Transporte para Boituva</textarea>
   function candidatosFiltroTopo() {
     var busca = normalizarTexto(bancoTalentosBusca.value.trim());
     var processo = bancoTalentosFiltroProcesso.value;
+    var aderencia = bancoTalentosFiltroAderencia.value;
     var area = bancoTalentosFiltroArea.value;
     var cargoAderente = bancoTalentosFiltroCargoAderente.value;
     var genero = bancoTalentosFiltroGenero.value;
@@ -8318,6 +8339,11 @@ Vale Transporte para Boituva</textarea>
       var cargos = listaCargosAderentes(c.cargos_aderentes);
       if (busca && normalizarTexto(c.nome).indexOf(busca) === -1 && !cargos.some(function (cargo) { return normalizarTexto(cargo).indexOf(busca) !== -1; })) return false;
       if (processo && !(c.processos || []).some(function (p) { return p.vaga_titulo === processo; })) return false;
+      var notaAderencia = typeof c.melhor_aderencia_iaap_pontuacao === 'number' ? c.melhor_aderencia_iaap_pontuacao : null;
+      if (aderencia === 'alta' && (notaAderencia === null || notaAderencia < 80)) return false;
+      if (aderencia === 'media' && (notaAderencia === null || notaAderencia < 65 || notaAderencia >= 80)) return false;
+      if (aderencia === 'baixa' && (notaAderencia === null || notaAderencia >= 65)) return false;
+      if (aderencia === 'sem_analise' && notaAderencia !== null) return false;
       if (area && !(c.processos || []).some(function (p) { return p.vaga_area === area; })) return false;
       if (cargoAderente && !cargos.some(function (cargo) { return normalizarTexto(cargo) === normalizarTexto(cargoAderente); })) return false;
       if (genero && c.genero !== genero) return false;
@@ -8338,6 +8364,7 @@ Vale Transporte para Boituva</textarea>
   function possuiFiltrosTopoAtivos() {
     return bancoTalentosBusca.value.trim() !== '' ||
       bancoTalentosFiltroProcesso.value !== '' ||
+      bancoTalentosFiltroAderencia.value !== '' ||
       bancoTalentosFiltroArea.value !== '' ||
       bancoTalentosFiltroCargoAderente.value !== '' ||
       bancoTalentosFiltroGenero.value !== '' ||
@@ -8351,7 +8378,7 @@ Vale Transporte para Boituva</textarea>
   [bancoTalentosBusca, bancoTalentosFiltroIdadeMin, bancoTalentosFiltroIdadeMax].forEach(function (el) {
     el.addEventListener('input', aplicarFiltrosBancoTalentos);
   });
-  [bancoTalentosFiltroProcesso, bancoTalentosFiltroArea, bancoTalentosFiltroCargoAderente, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade, bancoTalentosFiltroOrigem].forEach(function (el) {
+  [bancoTalentosFiltroProcesso, bancoTalentosFiltroAderencia, bancoTalentosFiltroArea, bancoTalentosFiltroCargoAderente, bancoTalentosFiltroGenero, bancoTalentosFiltroEstadoCivil, bancoTalentosFiltroCidade, bancoTalentosFiltroOrigem].forEach(function (el) {
     el.addEventListener('change', aplicarFiltrosBancoTalentos);
   });
 
@@ -8374,6 +8401,9 @@ Vale Transporte para Boituva</textarea>
     processo: { titulo: 'Processo seletivo', tipo: 'texto', valor: function (c) {
       var p = processoMaisRecente(c);
       return p ? p.vaga_titulo + ' · ' + (PIPELINE_ETAPAS_LABEL[p.status_atual] || p.status_atual) : '';
+    } },
+    aderencia_iaap: { titulo: 'Melhor aderência IAAP', tipo: 'numero', valor: function (c) {
+      return typeof c.melhor_aderencia_iaap_pontuacao === 'number' ? String(c.melhor_aderencia_iaap_pontuacao) : '';
     } },
     movimentacao: { titulo: 'Última movimentação', tipo: 'data', valor: function (c) { return formatarDataBR(ultimaMovimentacaoCandidato(c)); } },
     ultimo_cargo: { titulo: 'Último cargo', tipo: 'texto', valor: campoTexto('ultimo_cargo') },
@@ -8475,6 +8505,7 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-limpar-filtros-colunas').addEventListener('click', function () {
     bancoTalentosBusca.value = '';
     bancoTalentosFiltroProcesso.value = '';
+    bancoTalentosFiltroAderencia.value = '';
     bancoTalentosFiltroArea.value = '';
     bancoTalentosFiltroCargoAderente.value = '';
     bancoTalentosFiltroGenero.value = '';
@@ -8699,11 +8730,11 @@ Vale Transporte para Boituva</textarea>
 
   function renderizarBancoTalentosTabela(candidatos) {
     if (!bancoTalentosCache.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="15"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="16"><div class="empty-state">Nenhum candidato cadastrado ainda.</div></td></tr>';
       return;
     }
     if (!candidatos.length) {
-      bancoTalentosTbody.innerHTML = '<tr><td colspan="15"><div class="empty-state">' +
+      bancoTalentosTbody.innerHTML = '<tr><td colspan="16"><div class="empty-state">' +
         (buscaIAAP ? 'Nenhum candidato atende à busca IAAP.' : 'Nenhum candidato encontrado para os filtros aplicados.') + '</div></td></tr>';
       return;
     }
@@ -8728,6 +8759,10 @@ Vale Transporte para Boituva</textarea>
           })() + '</div>'
         : '<span class="talent-table__vazio">—</span>';
       var idade = calcularIdade(c.nascimento);
+      var temAderencia = typeof c.melhor_aderencia_iaap_pontuacao === 'number';
+      var aderenciaHtml = temAderencia
+        ? '<span class="badge ' + classeCorPontuacao(c.melhor_aderencia_iaap_pontuacao) + '" title="Melhor nota entre as análises mais recentes de cada vaga: ' + escapeHtml(c.melhor_aderencia_iaap_vaga_titulo || '') + '">' + c.melhor_aderencia_iaap_pontuacao + '% · ' + escapeHtml(c.melhor_aderencia_iaap_vaga_titulo || 'Vaga') + '</span>'
+        : '<span class="talent-table__vazio">—</span>';
       var ultimaMovimentacao = ultimaMovimentacaoCandidato(c);
       var cargos = listaCargosAderentes(c.cargos_aderentes);
       var cargosResumo = cargos.length
@@ -8739,6 +8774,7 @@ Vale Transporte para Boituva</textarea>
         '  <td class="talent-table__nome" title="' + escapeHtml(c.nome) + '">' + escapeHtml(c.nome) +
         (c.revisao_pendente ? '<span class="badge badge--revisar-email" title="Importado de um e-mail; confira os dados extraídos pela IAAP">E-mail – revisar</span>' : '') + '</td>' +
         '  <td>' + processosHtml + '</td>' +
+        '  <td>' + aderenciaHtml + '</td>' +
         '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
         '  <td title="' + escapeHtml(c.ultimo_cargo || '') + '">' + escapeHtml(c.ultimo_cargo || '—') + '</td>' +
         '  <td>' + cargosResumo + '</td>' +
@@ -8776,7 +8812,7 @@ Vale Transporte para Boituva</textarea>
         '<span class="badge badge--evidencia-' + (forte ? 'forte' : 'fraca') + '">' + escapeHtml(ROTULOS_CRITERIO_IAAP[e.criterio] || e.criterio) + ': ' + escapeHtml(e.valor) + '</span>' +
         escapeHtml(e.trecho) + '</span>';
     }).join('');
-    return '<tr class="talent-table__evidencias" data-candidato-id="' + c.id + '"><td colspan="15"><div class="talent-table__evidencias-lista">' +
+    return '<tr class="talent-table__evidencias" data-candidato-id="' + c.id + '"><td colspan="16"><div class="talent-table__evidencias-lista">' +
       '<span class="badge badge--pontuacao-iaap" title="Pontuação da busca: 2 por critério com evidência forte, 1 com evidência fraca">IAAP ' + resultado.pontuacao + '/' + buscaIAAP.maxima + '</span>' +
       evidencias + '</div></td></tr>';
   }

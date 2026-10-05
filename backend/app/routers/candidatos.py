@@ -365,7 +365,40 @@ def _processos_por_candidato(db: Session, candidato_ids: Optional[list] = None) 
     return resultado
 
 
-def _montar_candidato_banco(candidato: Candidato, processos: list) -> CandidatoBancoOut:
+def _melhores_aderencias_por_candidato(db: Session, candidato_ids: list[int]) -> dict:
+    """Melhor nota entre as vagas, considerando só a análise mais recente
+    de cada candidato+vaga. Assim uma reanálise substitui a nota antiga sem
+    apagar a trilha imutável em AnaliseCompatibilidadeHistorico."""
+    if not candidato_ids:
+        return {}
+    linhas = (
+        db.query(AnaliseCompatibilidadeHistorico, Vaga)
+        .join(Vaga, Vaga.id == AnaliseCompatibilidadeHistorico.vaga_id)
+        .filter(AnaliseCompatibilidadeHistorico.candidato_id.in_(candidato_ids))
+        .order_by(
+            AnaliseCompatibilidadeHistorico.candidato_id,
+            AnaliseCompatibilidadeHistorico.vaga_id,
+            AnaliseCompatibilidadeHistorico.criado_em,
+            AnaliseCompatibilidadeHistorico.id,
+        )
+        .all()
+    )
+    mais_recentes_por_vaga = {}
+    for analise, vaga in linhas:
+        mais_recentes_por_vaga[(analise.candidato_id, analise.vaga_id)] = (analise, vaga)
+
+    melhores = {}
+    for (candidato_id, _vaga_id), (analise, vaga) in mais_recentes_por_vaga.items():
+        atual = melhores.get(candidato_id)
+        if atual is None or (analise.pontuacao, analise.criado_em, analise.id) > (
+            atual[0].pontuacao, atual[0].criado_em, atual[0].id
+        ):
+            melhores[candidato_id] = (analise, vaga)
+    return melhores
+
+
+def _montar_candidato_banco(candidato: Candidato, processos: list, melhor_aderencia=None) -> CandidatoBancoOut:
+    analise, vaga_aderencia = melhor_aderencia or (None, None)
     return CandidatoBancoOut(
         id=candidato.id,
         nome=candidato.nome,
@@ -392,6 +425,10 @@ def _montar_candidato_banco(candidato: Candidato, processos: list) -> CandidatoB
         curriculo_nome_original=candidato.curriculo_nome_original,
         origem=candidato.origem,
         revisao_pendente=bool(candidato.revisao_pendente),
+        melhor_aderencia_iaap_pontuacao=analise.pontuacao if analise else None,
+        melhor_aderencia_iaap_veredito=analise.veredito if analise else None,
+        melhor_aderencia_iaap_vaga_titulo=vaga_aderencia.titulo if vaga_aderencia else None,
+        melhor_aderencia_iaap_em=analise.criado_em if analise else None,
         processos=processos,
     )
 
@@ -711,7 +748,11 @@ def listar_banco_talentos(
     com os processos seletivos aos quais concorreu."""
     candidatos = db.query(Candidato).order_by(Candidato.id.desc()).all()
     processos_por_candidato = _processos_por_candidato(db)
-    return [_montar_candidato_banco(c, processos_por_candidato.get(c.id, [])) for c in candidatos]
+    aderencias = _melhores_aderencias_por_candidato(db, [c.id for c in candidatos])
+    return [
+        _montar_candidato_banco(c, processos_por_candidato.get(c.id, []), aderencias.get(c.id))
+        for c in candidatos
+    ]
 
 
 @router.post("/busca-inteligente", response_model=BuscaTalentosOut)
@@ -739,6 +780,7 @@ def busca_inteligente(
     resultados = busca_talentos.buscar(db, filtros)
     ids = [r["candidato"].id for r in resultados]
     processos = _processos_por_candidato(db, ids) if ids else {}
+    aderencias = _melhores_aderencias_por_candidato(db, ids)
     nao_indexados = (
         db.query(func.count(Candidato.id))
         .filter(Candidato.curriculo_arquivo.isnot(None), Candidato.perfil_indexado_em.is_(None))
@@ -749,7 +791,11 @@ def busca_inteligente(
         pontuacao_maxima=2 * sum(1 for c in busca_talentos.CRITERIOS if filtros[c]),
         resultados=[
             ResultadoBuscaTalentosOut(
-                candidato=_montar_candidato_banco(r["candidato"], processos.get(r["candidato"].id, [])),
+                candidato=_montar_candidato_banco(
+                    r["candidato"],
+                    processos.get(r["candidato"].id, []),
+                    aderencias.get(r["candidato"].id),
+                ),
                 pontuacao=r["pontuacao"],
                 evidencias=r["evidencias"],
             )

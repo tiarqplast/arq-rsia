@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-10-05-filtro-aderencia-banco-talentos",
+    "data": "2026-10-05",
+    "tipo": "melhoria",
+    "titulo": "Filtro por aderência IAAP no Banco de Talentos",
+    "tela": "Banco de Talentos",
+    "resumo": "A lista agora mostra a melhor nota de aderência IAAP de cada candidato e permite filtrar por faixa ou ordenar pela pontuação, sem executar uma nova análise.",
+    "como_usar": [
+      "Use o filtro Aderência IAAP para mostrar notas altas, médias, baixas ou candidatos ainda sem análise.",
+      "Na coluna Melhor aderência IAAP, abra o filtro do cabeçalho para ordenar pela maior ou menor nota ou aplicar um intervalo numérico."
+    ],
+    "quem_pode": "Todos que podem visualizar o Banco de Talentos."
+  },
+  {
     "id": "2026-10-05-versao-do-sistema",
     "data": "2026-10-05",
     "tipo": "melhoria",

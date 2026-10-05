@@ -353,6 +353,10 @@ class CandidatoBancoOut(BaseModel):
     curriculo_nome_original: Optional[str] = None
     origem: Optional[str] = None  # site | importacao | email | lote (NULL = cadastro antigo)
     revisao_pendente: bool = False
+    melhor_aderencia_iaap_pontuacao: Optional[int] = None
+    melhor_aderencia_iaap_veredito: Optional[str] = None
+    melhor_aderencia_iaap_vaga_titulo: Optional[str] = None
+    melhor_aderencia_iaap_em: Optional[datetime] = None
     processos: list[ProcessoSeletivoOut] = []
 
     @field_validator("cargos_aderentes", mode="before")
