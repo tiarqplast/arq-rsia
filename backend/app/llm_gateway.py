@@ -462,6 +462,7 @@ def gerar_stream_llm(
     json_estruturado: bool = False,
     ao_concluir: Optional[Callable[[str], None]] = None,
     ao_metadata: Optional[Callable[[ResultadoLLM], None]] = None,
+    ao_erro: Optional[Callable[[Exception], None]] = None,
 ) -> StreamingResponse:
     modo_normalizado = normalizar_modo_llm(modo)
 
@@ -491,6 +492,11 @@ def gerar_stream_llm(
                     ao_metadata(resultado)
                 yield resultado.texto
             except Exception as erro:
+                if ao_erro is not None:
+                    try:
+                        ao_erro(erro)
+                    except Exception as erro_callback:
+                        print(f"[{tarefa}] erro ao registrar falha do stream: {erro_callback}")
                 yield MARCADOR_ERRO_STREAM + str(getattr(erro, "detail", erro))
 
     return StreamingResponse(gerador(), media_type="text/plain; charset=utf-8")

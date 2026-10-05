@@ -365,9 +365,11 @@ def test_editar_candidato_exige_permissao_de_edicao(
 
 
 def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
-    client, criar_candidato, criar_vaga, criar_recrutador, token_recrutador, monkeypatch, tmp_path
+    client, db_session, criar_candidato, criar_vaga, criar_recrutador,
+    token_recrutador, monkeypatch, tmp_path
 ):
     from fastapi.responses import StreamingResponse
+    from app.models import AuditoriaEvento
     import app.routers.candidatos as candidatos_router
 
     (tmp_path / "curriculos" / "perfil.pdf").write_bytes(b"%PDF fake")
@@ -403,6 +405,15 @@ def test_iaap_persiste_sugestoes_apenas_para_vagas_abertas(
     assert sugestoes[0]["vaga_id"] == vaga_aberta.id
     assert sugestoes[0]["pontuacao"] == 88
     assert sugestoes[0]["status"] == "pendente"
+    db_session.expire_all()
+    eventos = db_session.query(AuditoriaEvento).filter_by(
+        entidade="candidato", entidade_id=candidato.id,
+    ).order_by(AuditoriaEvento.id).all()
+    assert [evento.acao for evento in eventos] == [
+        "solicitou triagem IAAP", "concluiu triagem IAAP",
+    ]
+    assert eventos[0].responsavel == admin.nome
+    assert eventos[1].responsavel == "IAAP"
 
 
 def test_adicionar_sugestoes_cria_candidaturas_em_inscritos(

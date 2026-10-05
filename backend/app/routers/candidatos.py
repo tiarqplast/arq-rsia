@@ -513,7 +513,12 @@ Regras: use string vazia quando não encontrar; nascimento deve ser DD/MM/AAAA; 
 </curriculo>"""
 
 
-def _persistir_sugestoes_iaap(candidato_id: int, vagas_permitidas: set[int], texto: str) -> None:
+def _persistir_sugestoes_iaap(
+    candidato_id: int,
+    vagas_permitidas: set[int],
+    texto: str,
+    solicitado_por: Optional[str] = None,
+) -> None:
     sugestoes = _extrair_lista_sugestoes_iaap(texto)
     db = SessionLocal()
     try:
@@ -562,6 +567,39 @@ def _persistir_sugestoes_iaap(candidato_id: int, vagas_permitidas: set[int], tex
                 elegivel=resultado["elegivel"],
                 detalhes=json.dumps(item, ensure_ascii=False),
             ))
+        if solicitado_por:
+            candidato = db.get(Candidato, candidato_id)
+            registrar_auditoria(
+                db,
+                "concluiu triagem IAAP",
+                "candidato",
+                candidato_id,
+                f'Concluiu a triagem IAAP de "{candidato.nome if candidato else candidato_id}" em '
+                f'{len(vagas_vistas)} vaga(s). Solicitada por {solicitado_por}.',
+                "IAAP",
+            )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def _registrar_falha_sugestoes_iaap(candidato_id: int, solicitado_por: str, erro: Exception) -> None:
+    db = SessionLocal()
+    try:
+        candidato = db.get(Candidato, candidato_id)
+        motivo = str(getattr(erro, "detail", erro))
+        registrar_auditoria(
+            db,
+            "falhou triagem IAAP",
+            "candidato",
+            candidato_id,
+            f'Não foi possível concluir a triagem IAAP de "{candidato.nome if candidato else candidato_id}". '
+            f'Solicitada por {solicitado_por}. Motivo: {motivo}',
+            "IAAP",
+        )
         db.commit()
     except Exception:
         db.rollback()
@@ -988,7 +1026,7 @@ def analisar_vagas_compativeis(
     candidato_id: int,
     db: Session = Depends(get_db),
     modo_llm: str = Depends(modo_da_tarefa("candidatos.sugestoes-vagas")),
-    _recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
+    recrutador: Recrutador = Depends(exigir_permissao("banco_talentos", editar=True)),
 ):
     candidato = db.get(Candidato, candidato_id)
     if not candidato:
@@ -997,6 +1035,15 @@ def analisar_vagas_compativeis(
     prompt, vagas_permitidas = preparar_sugestoes_vagas(db, candidato)
     if prompt is None:
         return PlainTextResponse("[]", media_type="application/json")
+    registrar_auditoria(
+        db,
+        "solicitou triagem IAAP",
+        "candidato",
+        candidato.id,
+        f'Solicitou a triagem IAAP de "{candidato.nome}" em {len(vagas_permitidas)} vaga(s).',
+        recrutador.nome,
+    )
+    db.commit()
     return gerar_stream_llm(
         prompt,
         modo=modo_llm,
@@ -1005,7 +1052,10 @@ def analisar_vagas_compativeis(
         temperature=0.1,
         tarefa=tarefa_versionada("candidatos.sugestoes-vagas"),
         validar=_extrair_lista_sugestoes_iaap,
-        ao_concluir=lambda texto: _persistir_sugestoes_iaap(candidato_id, vagas_permitidas, texto),
+        ao_concluir=lambda texto: _persistir_sugestoes_iaap(
+            candidato_id, vagas_permitidas, texto, recrutador.nome,
+        ),
+        ao_erro=lambda erro: _registrar_falha_sugestoes_iaap(candidato_id, recrutador.nome, erro),
     )
 
 

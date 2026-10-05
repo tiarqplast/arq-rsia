@@ -671,7 +671,17 @@ def analisar_aderencia(
     if existente:
         return {"id": existente.id, "status": existente.status}
     job = AnaliseIAAPJob(candidatura_id=candidatura_id, status="pendente", forcar=forcar, solicitado_por=recrutador.nome, modo_llm=modo_llm)
-    db.add(job); db.commit(); db.refresh(job)
+    db.add(job)
+    registrar_auditoria(
+        db,
+        "solicitou reanálise IAAP" if forcar else "solicitou análise IAAP",
+        "candidatura",
+        candidatura.id,
+        f'{"Solicitou nova análise" if forcar else "Solicitou análise"} de aderência IAAP de "{candidato.nome}" '
+        f'para a vaga "{vaga.titulo}".',
+        recrutador.nome,
+    )
+    db.commit(); db.refresh(job)
     return {"id": job.id, "status": job.status}
 
 
@@ -733,12 +743,23 @@ def processar_proxima_analise_iaap() -> bool:
             if mudou: sessao.add(CandidaturaHistorico(candidatura_id=cand.id, status=cand.status, alterado_por=job.solicitado_por))
         except HTTPException: pass
         resolver_automaticamente(sessao, TIPO_ADERENCIA_FALHA, f"candidatura:{cand.id}", "análise concluída")
+        registrar_auditoria(
+            sessao,
+            "concluiu análise IAAP",
+            "candidatura",
+            cand.id,
+            f'Concluiu a análise de aderência IAAP de "{candidato.nome}" para a vaga "{vaga.titulo}": '
+            f'{dados["pontuacao"]}% ({dados["veredito"].replace("_", " ")}). '
+            f'Solicitada por {job.solicitado_por or "usuário não identificado"}.',
+            "IAAP",
+        )
         job.status = "concluida"; job.concluido_em = datetime.utcnow(); sessao.commit(); return True
     except Exception as erro:
         if 'job' in locals() and job:
             sessao.rollback()
             job.status = "falha"; job.erro = str(getattr(erro, 'detail', erro)); job.concluido_em = datetime.utcnow()
             _alertar_falha_aderencia(sessao, job)
+            _auditar_falha_aderencia(sessao, job)
             sessao.commit()
         return True
     finally: sessao.close()
@@ -756,6 +777,25 @@ def _alertar_falha_aderencia(sessao: Session, job: AnaliseIAAPJob) -> None:
         "clique com o botão direito no card do candidato e use \"Reanalisar aderência (IAAP)\".",
         candidato_id=candidato.id, chave=f"candidatura:{candidatura.id}",
         dados={"motivo": job.erro, "vaga": f"{vaga.codigo} · {vaga.titulo}" if vaga.codigo else vaga.titulo},
+    )
+
+
+def _auditar_falha_aderencia(sessao: Session, job: AnaliseIAAPJob) -> None:
+    candidatura = sessao.get(Candidatura, job.candidatura_id)
+    candidato = sessao.get(Candidato, candidatura.candidato_id) if candidatura else None
+    vaga = sessao.get(Vaga, candidatura.vaga_id) if candidatura else None
+    contexto = (
+        f' de "{candidato.nome}" para a vaga "{vaga.titulo}"'
+        if candidato and vaga else ""
+    )
+    registrar_auditoria(
+        sessao,
+        "falhou análise IAAP",
+        "candidatura",
+        job.candidatura_id,
+        f'Não foi possível concluir a análise de aderência IAAP{contexto}. '
+        f'Solicitada por {job.solicitado_por or "usuário não identificado"}. Motivo: {job.erro}',
+        "IAAP",
     )
 
 

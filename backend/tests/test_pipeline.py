@@ -531,8 +531,10 @@ def test_nao_pode_ir_direto_de_inscritos_para_analisados_iaap(client, criar_vaga
 
 
 def test_analisar_aderencia_move_para_analisados_iaap_e_salva_veredito(
-    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador, token_recrutador, mock_ollama
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura,
+    criar_recrutador, token_recrutador, mock_ollama
 ):
+    from app.models import AuditoriaEvento
     from app.routers.candidaturas import processar_proxima_analise_iaap
 
     candidato = criar_candidato(curriculo_arquivo="curriculo-fake.pdf", curriculo_nome_original="curriculo.pdf")
@@ -549,6 +551,47 @@ def test_analisar_aderencia_move_para_analisados_iaap_e_salva_veredito(
     candidatura_atualizada = client.get("/api/candidaturas?vaga_id=" + str(candidatura.vaga_id), headers=headers).json()
     assert candidatura_atualizada[0]["status"] == "analisados_iaap"
     assert candidatura_atualizada[0]["analise_aderencia_veredito"] == "aderente"
+    db_session.expire_all()
+    eventos = db_session.query(AuditoriaEvento).filter_by(
+        entidade="candidatura", entidade_id=candidatura.id,
+    ).order_by(AuditoriaEvento.id).all()
+    assert [evento.acao for evento in eventos] == [
+        "solicitou análise IAAP", "concluiu análise IAAP",
+    ]
+    assert eventos[0].responsavel == "Recrutador Teste"
+    assert eventos[1].responsavel == "IAAP"
+    assert "% (aderente)" in eventos[1].descricao
+
+
+def test_falha_da_analise_iaap_fica_na_auditoria(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura,
+    criar_recrutador, token_recrutador, monkeypatch
+):
+    from app.models import AuditoriaEvento
+    import app.routers.candidaturas as candidaturas_router
+
+    candidato = criar_candidato(curriculo_arquivo="curriculo-fake.pdf")
+    candidatura = criar_candidatura(candidato, criar_vaga())
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    monkeypatch.setattr(
+        candidaturas_router, "gerar_texto_llm",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("modelo indisponível")),
+    )
+    monkeypatch.setattr(
+        candidaturas_router, "curriculo_para_analise",
+        lambda *args, **kwargs: "Currículo de teste",
+    )
+
+    resposta = client.post(f"/api/candidaturas/{candidatura.id}/analisar-aderencia", headers=headers)
+    assert resposta.status_code == 200
+    assert candidaturas_router.processar_proxima_analise_iaap() is True
+
+    db_session.expire_all()
+    evento = db_session.query(AuditoriaEvento).filter_by(
+        acao="falhou análise IAAP", entidade_id=candidatura.id,
+    ).one()
+    assert evento.responsavel == "IAAP"
+    assert "modelo indisponível" in evento.descricao
 
 
 def test_analisar_aderencia_atualiza_cargos_aderentes_do_candidato(

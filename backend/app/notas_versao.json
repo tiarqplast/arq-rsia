@@ -1,5 +1,31 @@
 [
   {
+    "id": "2026-10-05-link-tooltip-agenda",
+    "data": "2026-10-05",
+    "tipo": "correcao",
+    "titulo": "Links longos ajustados na Agenda",
+    "tela": "Agenda de Entrevistas",
+    "resumo": "Links longos de entrevistas agora aparecem resumidos com reticências no cartão exibido ao passar o mouse sobre um agendamento, sem ultrapassar os limites do tooltip.",
+    "como_usar": [
+      "Passe o mouse sobre um agendamento para visualizar o cartão; links extensos serão resumidos automaticamente."
+    ],
+    "quem_pode": "Todos que podem visualizar a Agenda de Entrevistas."
+  },
+  {
+    "id": "2026-10-05-auditoria-analises-iaap",
+    "data": "2026-10-05",
+    "tipo": "melhoria",
+    "titulo": "Análises IAAP registradas na Auditoria",
+    "tela": "Auditoria",
+    "resumo": "As análises de aderência do Pipeline e as triagens de vagas do Banco de Talentos agora deixam registros de solicitação, conclusão e falha na Auditoria.",
+    "como_usar": [
+      "Acesse a Auditoria para consultar quem solicitou a análise, o candidato e a vaga envolvidos.",
+      "Nas análises concluídas do Pipeline, consulte também a pontuação e o veredito registrados no evento.",
+      "Em caso de falha, consulte o evento para identificar o motivo informado pela IAAP."
+    ],
+    "quem_pode": "Administradores com acesso à Auditoria."
+  },
+  {
     "id": "2026-10-05-filtro-aderencia-banco-talentos",
     "data": "2026-10-05",
     "tipo": "melhoria",
