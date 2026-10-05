@@ -1,7 +1,13 @@
 # Changelog
 
-Todas as alterações relevantes deste projeto serão registradas aqui pelo
-`standard-version` a partir da versão 1.0.0.
+All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
+
+## [1.1.0](https://github.com/tiarqplast/arq-rsia/compare/v1.0.0...v1.1.0) (2026-10-05)
+
+
+### Funcionalidades
+
+* filtrar banco de talentos por aderencia df7e321
 
 ## 1.0.0 (2026-10-05)
 
