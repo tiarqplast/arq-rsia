@@ -428,9 +428,16 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     topo e botões fixos, e a tela **Notas de versão** (menu lateral, todos os
     perfis), alimentada por `backend/app/notas_versao.json` — toda entrega
     visível ao usuário ganha uma nota com o passo a passo de uso.
-61. **Parecer da entrevista** — a IAAP organiza as anotações do recrutador num
-    parecer padronizado (pontos fortes, riscos, recomendação) que fica no
-    histórico da candidatura.
+61. ~~**Parecer da entrevista**~~ (em produção desde 06/10/2026, v1.3.0) —
+    no detalhe da entrevista, o recrutador cola ou escreve as anotações e usa
+    "Organizar e gerar parecer com IAAP". A IAAP preserva o texto original e
+    entrega um parecer padronizado com resumo, pontos fortes, riscos,
+    recomendação e justificativa. A geração roda na fila persistente, continua
+    mesmo com o modal fechado e registra o resultado no histórico da
+    candidatura e na Auditoria. Se as anotações forem alteradas depois, o
+    parecer é sinalizado como desatualizado. Tarefa `entrevistas.parecer` (v1),
+    com migração em `scripts/migrar_parecer_entrevista.sql`. Publicação
+    validada pelo fluxo oficial de deploy, com 404 testes e API/site HTTP 200.
 62. **Rascunhos de retorno ao candidato** — e-mail de reprovação ou de convite,
     ajustado ao tipo de reprovação, sempre revisado antes do envio.
 63. **Detecção de duplicidade** — mesmo candidato com e-mail ou telefone
@@ -453,3 +460,13 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
 68. **Foto de currículo (JPG/PNG) por e-mail** — complementa o item 54: hoje
     o anexo de imagem é ignorado. Exige aceitar imagem como formato de
     currículo também no armazenamento, no download e no cadastro público.
+69. ~~**Wallpaper institucional na tela de login**~~ (em produção desde
+    05/10/2026) — o painel do recrutador passou a usar
+    `arquivos/wallpaperrsia.png` como fundo em tela cheia, com cobertura
+    responsiva e camadas de contraste para preservar a leitura. O formulário
+    fica centralizado verticalmente e posicionado a 18% da largura da tela a
+    partir da margem esquerda, seguindo o mesmo alinhamento do Pipeline IA; em
+    telas de até 768 px, volta ao centro horizontal. A imagem recebeu
+    versionamento na URL para evitar cache antigo. Publicação validada pelo
+    fluxo oficial de deploy (392 testes), com o HTML e o wallpaper respondendo
+    HTTP 200 e os serviços da API e do site ativos.
