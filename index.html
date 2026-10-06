@@ -837,6 +837,13 @@
   .roteiro-entrevista__lista details p{margin:0.25rem 0 0;}
   .roteiro-entrevista__origem{display:inline-block;margin-left:0.3rem;font-size:0.68rem;font-weight:600;color:var(--ink-500);}
   .roteiro-entrevista .form-hint,.roteiro-entrevista .form-error{margin:0.4rem 0 0;}
+  .parecer-entrevista__cabecalho{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.35rem;}
+  .parecer-entrevista__cabecalho label{margin:0;}
+  .parecer-entrevista{margin-top:.55rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-size:.78rem;color:var(--ink-700);}
+  .parecer-entrevista h3{margin:0 0 .4rem;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-500);}
+  .parecer-entrevista p{margin:.25rem 0;line-height:1.45;}
+  .parecer-entrevista ul{margin:.25rem 0 .4rem;padding-left:1.15rem;}
+  .parecer-entrevista__recomendacao{display:inline-block;margin-top:.25rem;padding:.12rem .5rem;border-radius:999px;background:var(--line-soft);font-weight:700;color:var(--ink-800);}
   /* Detalhe da entrevista: cabeçalho (candidato e X) e rodapé fixos, só o
      corpo rola; os botões do rodapé ficam compactos numa linha só. */
   #entrevista-detalhe-dialog{width:min(860px,calc(100% - 32px));}
@@ -3120,8 +3127,12 @@ Vale Transporte para Boituva</textarea>
             </div>
           </div>
           <div class="field" id="entrevista-detalhe-resultado-wrap" hidden>
-            <label for="entrevista-detalhe-anotacoes">Anotações da entrevista</label>
+            <div class="parecer-entrevista__cabecalho">
+              <label for="entrevista-detalhe-anotacoes">Anotações da entrevista</label>
+              <button type="button" class="btn btn--ghost btn--small" id="btn-detalhe-gerar-parecer">Organizar e gerar parecer com IAAP</button>
+            </div>
             <textarea id="entrevista-detalhe-anotacoes" rows="4" placeholder="Observações sobre a entrevista (opcional)"></textarea>
+            <section id="entrevista-detalhe-parecer" class="parecer-entrevista" aria-live="polite" hidden></section>
           </div>
         </div>
         <div class="vf-modal-footer">
@@ -6415,11 +6426,50 @@ Vale Transporte para Boituva</textarea>
     abrirEdicaoDivulgarMensagem('email', vaga);
   });
 
-  function copiarLinkParaAreaTransferencia(link) {
+  function copiarTextoComFallback(texto) {
+    return new Promise(function (resolve, reject) {
+      var elementoAtivo = document.activeElement;
+      var dialogAberto = elementoAtivo && elementoAtivo.closest
+        ? elementoAtivo.closest('dialog[open]')
+        : null;
+      var campo = document.createElement('textarea');
+      campo.value = texto;
+      campo.setAttribute('readonly', '');
+      campo.style.position = 'fixed';
+      campo.style.left = '0';
+      campo.style.top = '0';
+      campo.style.width = '1px';
+      campo.style.height = '1px';
+      campo.style.opacity = '0';
+      // Um <dialog> modal impede que elementos externos recebam foco. O
+      // campo precisa estar dentro dele; caso contrário, execCommand copia a
+      // seleção anterior (por exemplo, apenas "Roteiro (IAAP)").
+      (dialogAberto || document.body).appendChild(campo);
+      campo.focus({ preventScroll: true });
+      campo.select();
+      campo.setSelectionRange(0, campo.value.length);
+      try {
+        if (document.activeElement !== campo || campo.selectionEnd !== campo.value.length) {
+          throw new Error('Não foi possível selecionar o texto para cópia');
+        }
+        if (!document.execCommand('copy')) throw new Error('Comando de cópia recusado');
+        resolve();
+      } catch (erro) {
+        reject(erro);
+      } finally {
+        campo.remove();
+        if (elementoAtivo && elementoAtivo.focus) elementoAtivo.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function copiarTextoParaAreaTransferencia(texto) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(link);
+      return navigator.clipboard.writeText(texto).catch(function () {
+        return copiarTextoComFallback(texto);
+      });
     }
-    return Promise.reject(new Error('Clipboard API indisponível'));
+    return copiarTextoComFallback(texto);
   }
 
   var copiarLinkDialog = document.getElementById('copiar-link-dialog');
@@ -6429,7 +6479,7 @@ Vale Transporte para Boituva</textarea>
     if (!divulgarVagaAtual) return;
     var link = linkPublicoVaga(divulgarVagaAtual);
     fecharMenuDivulgar();
-    copiarLinkParaAreaTransferencia(link).then(function () {
+    copiarTextoParaAreaTransferencia(link).then(function () {
       mostrarVagaToast('Link da vaga copiado: ' + link);
     }).catch(function () {
       // Sem suporte ou permissão de clipboard — mostra o link num modal do
@@ -6443,7 +6493,7 @@ Vale Transporte para Boituva</textarea>
   });
 
   document.getElementById('btn-copiar-link-dialog').addEventListener('click', function () {
-    copiarLinkParaAreaTransferencia(copiarLinkInput.value).then(function () {
+    copiarTextoParaAreaTransferencia(copiarLinkInput.value).then(function () {
       mostrarVagaToast('Link da vaga copiado.');
       copiarLinkDialog.close();
     }).catch(function () {
@@ -7486,6 +7536,97 @@ Vale Transporte para Boituva</textarea>
       .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
   }
 
+  // ---- Parecer padronizado da entrevista pela IAAP ----
+  var parecerEntrevistaAtualId = null;
+  var PARECER_RECOMENDACAO_LABEL = {
+    avancar: 'Avançar',
+    aprofundar: 'Aprofundar avaliação',
+    nao_avancar: 'Não avançar'
+  };
+
+  function parecerListaHtml(titulo, itens) {
+    var lista = Array.isArray(itens) ? itens : [];
+    return '<p><strong>' + titulo + ':</strong></p>' + (lista.length
+      ? '<ul>' + lista.map(function (item) { return '<li>' + escapeHtml(item) + '</li>'; }).join('') + '</ul>'
+      : '<p>Nenhum registrado.</p>');
+  }
+
+  function renderizarParecerEntrevista(entrevista, dados) {
+    if (parecerEntrevistaAtualId !== entrevista.id) return;
+    var painel = document.getElementById('entrevista-detalhe-parecer');
+    var botao = document.getElementById('btn-detalhe-gerar-parecer');
+    var emFila = dados.status === 'pendente' || dados.status === 'processando';
+    botao.disabled = emFila;
+    botao.textContent = emFila ? 'Gerando parecer…' : (dados.parecer ? 'Gerar novamente com IAAP' : 'Organizar e gerar parecer com IAAP');
+    painel.hidden = false;
+    if (emFila) {
+      painel.innerHTML = '<h3>Parecer IAAP</h3><p class="form-hint"><span class="btn-spinner" aria-hidden="true"></span>' +
+        (dados.status === 'pendente' ? 'Aguardando na fila IAAP…' : 'Organizando as anotações…') + '</p>';
+      setTimeout(function () { consultarParecerEntrevista(entrevista); }, 2000);
+      return;
+    }
+    if (dados.status === 'erro') {
+      painel.innerHTML = '<h3>Parecer IAAP</h3><p class="form-error">A IAAP não concluiu o parecer: ' + escapeHtml(dados.erro || 'erro desconhecido') + '</p>';
+      return;
+    }
+    if (!dados.parecer) {
+      painel.innerHTML = '<h3>Parecer IAAP</h3><p class="form-hint">Cole ou escreva as anotações e peça para a IAAP organizá-las.</p>';
+      return;
+    }
+    var parecer = dados.parecer;
+    painel.innerHTML = '<h3>Parecer IAAP</h3>' +
+      (dados.desatualizado ? '<p class="form-error">As anotações foram alteradas depois deste parecer. Gere novamente para atualizar.</p>' : '') +
+      '<p><strong>Resumo:</strong> ' + escapeHtml(parecer.resumo) + '</p>' +
+      parecerListaHtml('Pontos fortes', parecer.pontos_fortes) +
+      parecerListaHtml('Riscos', parecer.riscos) +
+      '<p><strong>Recomendação:</strong> <span class="parecer-entrevista__recomendacao">' +
+        escapeHtml(PARECER_RECOMENDACAO_LABEL[parecer.recomendacao] || parecer.recomendacao) + '</span></p>' +
+      '<p><strong>Justificativa:</strong> ' + escapeHtml(parecer.justificativa) + '</p>' +
+      (dados.provedor_usado ? '<p class="form-hint">Gerado por ' + (dados.provedor_usado === 'local' ? 'IAAP local' : 'Modelo secundário') +
+        (dados.modelo_usado ? ' · ' + escapeHtml(dados.modelo_usado) : '') +
+        (dados.gerado_em ? ' em ' + formatarDataHoraBR(dados.gerado_em) : '') + '</p>' : '');
+  }
+
+  function consultarParecerEntrevista(entrevista) {
+    if (parecerEntrevistaAtualId !== entrevista.id || !entrevistaDetalheDialog.open) return;
+    apiFetch('/entrevistas/' + entrevista.id + '/parecer')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar o parecer.'); return res.json(); })
+      .then(function (dados) { renderizarParecerEntrevista(entrevista, dados); })
+      .catch(function (err) {
+        var painel = document.getElementById('entrevista-detalhe-parecer');
+        painel.hidden = false;
+        painel.innerHTML = '<h3>Parecer IAAP</h3><p class="form-error">' + escapeHtml(err.message) + '</p>';
+      });
+  }
+
+  function gerarParecerEntrevista(entrevista) {
+    var anotacoes = document.getElementById('entrevista-detalhe-anotacoes').value.trim();
+    if (anotacoes.length < 10) {
+      mostrarVagaToast('Escreva anotações mais detalhadas antes de gerar o parecer.', 'error');
+      return;
+    }
+    var botao = document.getElementById('btn-detalhe-gerar-parecer');
+    botao.disabled = true;
+    botao.textContent = 'Enviando…';
+    apiFetch('/entrevistas/' + entrevista.id + '/parecer?forcar=true', {
+      method: 'POST',
+      body: JSON.stringify({ anotacoes: anotacoes })
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Não foi possível gerar o parecer.'); });
+        return res.json();
+      })
+      .then(function (dados) {
+        entrevista.anotacoes = anotacoes;
+        renderizarParecerEntrevista(entrevista, dados);
+      })
+      .catch(function (err) {
+        botao.disabled = false;
+        botao.textContent = 'Organizar e gerar parecer com IAAP';
+        mostrarVagaToast(err.message, 'error');
+      });
+  }
+
   // ---- Detalhe de uma entrevista (clique num card do calendário) ----
   var entrevistaDetalheDialog = document.getElementById('entrevista-detalhe-dialog');
 
@@ -7512,10 +7653,18 @@ Vale Transporte para Boituva</textarea>
     var reagendarWrap = document.getElementById('entrevista-detalhe-reagendar-wrap');
     var resultadoWrap = document.getElementById('entrevista-detalhe-resultado-wrap');
     var campoAnotacoes = document.getElementById('entrevista-detalhe-anotacoes');
+    var btnGerarParecer = document.getElementById('btn-detalhe-gerar-parecer');
+    var painelParecer = document.getElementById('entrevista-detalhe-parecer');
     var acoesEl = document.getElementById('entrevista-detalhe-acoes');
     var reagendarErro = document.getElementById('entrevista-detalhe-erro');
     resultadoWrap.hidden = true;
-    campoAnotacoes.value = '';
+    campoAnotacoes.value = e.anotacoes || '';
+    parecerEntrevistaAtualId = e.id;
+    btnGerarParecer.disabled = false;
+    btnGerarParecer.textContent = 'Organizar e gerar parecer com IAAP';
+    btnGerarParecer.onclick = function () { gerarParecerEntrevista(e); };
+    painelParecer.hidden = true;
+    painelParecer.innerHTML = '';
     reagendarErro.hidden = true;
     // Convidados só são editáveis enquanto o evento existe no Outlook.
     var outlookEditavel = !!e.outlook_organizador && e.outlook_status !== 'cancelado' && e.outlook_status !== 'nao_enviado';
@@ -7580,6 +7729,7 @@ Vale Transporte para Boituva</textarea>
       reagendarWrap.hidden = true;
       resultadoWrap.hidden = false;
       campoAnotacoes.focus();
+      consultarParecerEntrevista(e);
       acoesEl.innerHTML =
         '<button type="button" class="btn btn--ghost" id="btn-detalhe-manter-entrevista">Manter em Entrevista</button>' +
         '<button type="button" class="btn btn--success" id="btn-detalhe-aprovar">Enviar para Proposta</button>' +
@@ -7711,7 +7861,7 @@ Vale Transporte para Boituva</textarea>
     if (btnGerar) btnGerar.addEventListener('click', function () { gerarRoteiroEntrevista(entrevista, !!roteiro); });
     var btnCopiar = roteiroEntrevistaEl.querySelector('[data-roteiro-copiar]');
     if (btnCopiar) btnCopiar.addEventListener('click', function () {
-      copiarLinkParaAreaTransferencia(roteiroComoTexto(entrevista, roteiro))
+      copiarTextoParaAreaTransferencia(roteiroComoTexto(entrevista, roteiro))
         .then(function () { mostrarVagaToast('Roteiro copiado.'); })
         .catch(function () { mostrarVagaToast('Não foi possível copiar o roteiro.', 'error'); });
     });

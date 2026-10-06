@@ -704,3 +704,156 @@ def test_roteiro_so_e_gerado_por_quem_edita_a_agenda(client, db_session, criar_v
 
     assert client.get(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).status_code == 200
     assert client.post(f"/api/entrevistas/{entrevista_id}/roteiro", headers=headers).status_code == 403
+
+
+# --- Parecer padronizado da entrevista pela IAAP ---------------------------
+
+PARECER_VALIDO = {
+    "resumo": "A candidata apresentou experiência compatível e comunicação objetiva.",
+    "pontos_fortes": ["Relatou liderança de equipe com exemplo concreto", "Conhece indicadores de produção"],
+    "riscos": ["Disponibilidade para o turno ainda precisa ser confirmada"],
+    "recomendacao": "avancar",
+    "justificativa": "As evidências registradas sustentam o avanço, com uma confirmação pendente.",
+}
+
+
+def test_parecer_entra_na_fila_e_fica_no_historico_e_auditoria(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura,
+    criar_recrutador, token_recrutador, data_futura_iso, monkeypatch
+):
+    from app.models import AuditoriaEvento
+    import app.routers.entrevistas as entrevistas_router
+
+    chamadas = _mock_roteiro(monkeypatch, PARECER_VALIDO)
+    candidato = criar_candidato()
+    candidatura = criar_candidatura(candidato, criar_vaga(), status="analisados")
+    admin = criar_recrutador(nome="Maria RH")
+    headers = token_recrutador(admin)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+    anotacoes = "Liderou dez pessoas e acompanhava OEE. Precisa confirmar disponibilidade para o turno noturno."
+
+    resposta = client.post(
+        f"/api/entrevistas/{entrevista_id}/parecer",
+        json={"anotacoes": anotacoes},
+        headers=headers,
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["status"] == "pendente"
+    assert entrevistas_router.processar_proximo_parecer() is True
+    assert entrevistas_router.processar_proximo_parecer() is False
+
+    dados = client.get(f"/api/entrevistas/{entrevista_id}/parecer", headers=headers).json()
+    assert dados["status"] == "concluido"
+    assert dados["parecer"]["recomendacao"] == "avancar"
+    assert dados["desatualizado"] is False
+    assert anotacoes in chamadas[0]
+    assert "Analista de Testes" in chamadas[0]
+
+    processo = client.get(f"/api/candidatos/{candidato.id}", headers=headers).json()["processos"][0]
+    parecer_historico = next(
+        item for item in processo["historico"]
+        if item["observacao"] and "Parecer IAAP da entrevista" in item["observacao"]
+    )
+    assert "Pontos fortes:" in parecer_historico["observacao"]
+    assert "Recomendação: Avançar" in parecer_historico["observacao"]
+    assert parecer_historico["alterado_por"] == "IAAP · solicitado por Maria RH"
+
+    db_session.expire_all()
+    eventos = db_session.query(AuditoriaEvento).filter_by(
+        entidade="entrevista", entidade_id=entrevista_id,
+    ).order_by(AuditoriaEvento.id).all()
+    assert [evento.acao for evento in eventos[-2:]] == [
+        "solicitou parecer IAAP", "concluiu parecer IAAP",
+    ]
+
+
+def test_parecer_exige_anotacoes_detalhadas(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador,
+    token_recrutador, data_futura_iso
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+
+    resposta = client.post(
+        f"/api/entrevistas/{entrevista_id}/parecer", json={"anotacoes": "Bom"}, headers=headers,
+    )
+
+    assert resposta.status_code == 400
+    assert "detalhadas" in resposta.json()["detail"]
+
+
+def test_parecer_invalido_fica_com_erro_e_auditoria(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura,
+    criar_recrutador, token_recrutador, data_futura_iso, monkeypatch
+):
+    from app.models import AuditoriaEvento
+    import app.routers.entrevistas as entrevistas_router
+
+    _mock_roteiro(monkeypatch, {"resumo": "Incompleto"})
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+    client.post(
+        f"/api/entrevistas/{entrevista_id}/parecer",
+        json={"anotacoes": "Anotações suficientemente detalhadas para tentar gerar o parecer."},
+        headers=headers,
+    )
+
+    assert entrevistas_router.processar_proximo_parecer() is True
+
+    dados = client.get(f"/api/entrevistas/{entrevista_id}/parecer", headers=headers).json()
+    assert dados["status"] == "erro"
+    assert dados["parecer"] is None
+    db_session.expire_all()
+    assert db_session.query(AuditoriaEvento).filter_by(
+        acao="falhou parecer IAAP", entidade_id=entrevista_id,
+    ).count() == 1
+
+
+def test_parecer_avisa_quando_anotacoes_mudam(
+    client, db_session, criar_vaga, criar_candidato, criar_candidatura,
+    criar_recrutador, token_recrutador, data_futura_iso, monkeypatch
+):
+    from app.models import Entrevista
+    import app.routers.entrevistas as entrevistas_router
+
+    _mock_roteiro(monkeypatch, PARECER_VALIDO)
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers)
+    entrevista_id = client.get("/api/entrevistas", headers=headers).json()[0]["id"]
+    client.post(
+        f"/api/entrevistas/{entrevista_id}/parecer",
+        json={"anotacoes": "Anotações originais com detalhes suficientes para avaliação."},
+        headers=headers,
+    )
+    entrevistas_router.processar_proximo_parecer()
+    entrevista = db_session.get(Entrevista, entrevista_id)
+    entrevista.anotacoes = "Anotações alteradas depois da geração do parecer."
+    db_session.commit()
+
+    assert client.get(f"/api/entrevistas/{entrevista_id}/parecer", headers=headers).json()["desatualizado"] is True
+
+
+def test_parecer_so_e_gerado_por_quem_edita_a_agenda(
+    client, criar_vaga, criar_candidato, criar_candidatura, criar_recrutador,
+    criar_perfil_acesso, token_recrutador, data_futura_iso
+):
+    candidatura = criar_candidatura(criar_candidato(), criar_vaga(), status="analisados")
+    headers_admin = _headers_admin(criar_recrutador, token_recrutador)
+    client.put(f"/api/candidaturas/{candidatura.id}", json=_payload_entrevista(data_futura_iso()), headers=headers_admin)
+    entrevista_id = client.get("/api/entrevistas", headers=headers_admin).json()[0]["id"]
+    criar_perfil_acesso("ve_agenda_parecer", agenda_entrevistas="visualizar")
+    headers = token_recrutador(criar_recrutador(email="leitor-parecer@teste.com", perfil="ve_agenda_parecer"))
+
+    assert client.get(f"/api/entrevistas/{entrevista_id}/parecer", headers=headers).status_code == 200
+    assert client.post(
+        f"/api/entrevistas/{entrevista_id}/parecer",
+        json={"anotacoes": "Anotações detalhadas para avaliação da entrevista."},
+        headers=headers,
+    ).status_code == 403

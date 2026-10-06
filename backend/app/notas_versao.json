@@ -1,5 +1,32 @@
 [
   {
+    "id": "2026-10-06-parecer-entrevista-iaap",
+    "data": "2026-10-06",
+    "tipo": "nova_funcao",
+    "titulo": "Parecer padronizado da entrevista com IAAP",
+    "tela": "Agenda de Entrevistas",
+    "resumo": "A IAAP agora organiza as anotações da entrevista em resumo, pontos fortes, riscos e recomendação, preservando o texto original do recrutador e registrando o parecer no histórico da candidatura.",
+    "como_usar": [
+      "Abra uma entrevista agendada e clique em Realizada.",
+      "Cole ou escreva as observações no campo Anotações da entrevista.",
+      "Clique em Organizar e gerar parecer com IAAP e aguarde a conclusão em segundo plano.",
+      "Revise o parecer exibido antes de manter o candidato em Entrevista, enviá-lo para Proposta ou reprová-lo."
+    ],
+    "quem_pode": "Usuários com permissão para editar a Agenda de Entrevistas."
+  },
+  {
+    "id": "2026-10-06-copiar-roteiro-iaap",
+    "data": "2026-10-06",
+    "tipo": "correcao",
+    "titulo": "Cópia do Roteiro IAAP corrigida",
+    "tela": "Agenda de Entrevistas",
+    "resumo": "O botão Copiar do Roteiro IAAP agora usa um método alternativo quando o navegador bloqueia ou não oferece a API moderna da área de transferência.",
+    "como_usar": [
+      "Abra uma entrevista com roteiro gerado e clique em Copiar; o texto completo ficará disponível para colar em outro aplicativo."
+    ],
+    "quem_pode": "Todos que podem visualizar o roteiro da entrevista."
+  },
+  {
     "id": "2026-10-05-link-tooltip-agenda",
     "data": "2026-10-05",
     "tipo": "correcao",

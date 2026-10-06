@@ -516,6 +516,10 @@ class EntrevistaStatusUpdate(BaseModel):
     anotacoes: Optional[str] = None
 
 
+class ParecerEntrevistaCreate(BaseModel):
+    anotacoes: str
+
+
 class EntrevistaOut(BaseModel):
     id: int
     candidatura_id: int
@@ -539,6 +543,7 @@ class EntrevistaOut(BaseModel):
     outlook_erro: Optional[str] = None
     outlook_sincronizado_em: Optional[datetime] = None
     roteiro_status: str = "nao_gerado"
+    parecer_status: str = "nao_gerado"
 
     class Config:
         from_attributes = True

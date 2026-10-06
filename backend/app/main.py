@@ -39,6 +39,7 @@ def _trabalhador_iaap():
         try:
             processou = candidaturas.processar_proxima_analise_iaap()
             processou = entrevistas.processar_proximo_roteiro() or processou
+            processou = entrevistas.processar_proximo_parecer() or processou
             if not processou: time.sleep(1)
         except Exception: time.sleep(2)
 
@@ -65,4 +66,5 @@ def on_startup():
     # global nem competir com as sessões isoladas do TestClient.
     candidaturas.recuperar_analises_iaap_interrompidas()
     entrevistas.recuperar_roteiros_interrompidos()
+    entrevistas.recuperar_pareceres_interrompidos()
     threading.Thread(target=_trabalhador_iaap, name="fila-iaap", daemon=True).start()
