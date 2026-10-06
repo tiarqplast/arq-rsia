@@ -514,6 +514,18 @@ class Entrevista(Base):
     # analise_aderencia_em da candidatura usada no roteiro: se a análise for
     # refeita depois, o roteiro aparece como desatualizado.
     roteiro_analise_em = Column(DateTime, nullable=True)
+    # Parecer padronizado gerado pela IAAP a partir das anotações brutas do
+    # recrutador. ``parecer_anotacoes`` congela o texto usado na geração e
+    # permite avisar quando o campo foi alterado depois.
+    parecer_iaap = Column(Text, nullable=True)
+    parecer_anotacoes = Column(Text, nullable=True)
+    parecer_status = Column(String, nullable=False, default="nao_gerado", index=True)
+    parecer_erro = Column(Text, nullable=True)
+    parecer_solicitado_por = Column(String, nullable=True)
+    parecer_gerado_em = Column(DateTime, nullable=True)
+    parecer_modo_llm = Column(String, nullable=True)
+    parecer_provedor = Column(String, nullable=True)
+    parecer_modelo = Column(String, nullable=True)
 
 
 class HeadcountOrganograma(Base):

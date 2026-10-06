@@ -59,6 +59,13 @@ TAREFAS_IAAP = {
         "versao": 1,
         "prompt": ["app.routers.entrevistas:_montar_prompt_roteiro"],
     },
+    "entrevistas.parecer": {
+        "nome": "Parecer da entrevista",
+        "grupo": "Processo seletivo",
+        "descricao": "Organiza as anotações do recrutador em resumo, pontos fortes, riscos e recomendação.",
+        "versao": 1,
+        "prompt": ["app.routers.entrevistas:_montar_prompt_parecer"],
+    },
     "candidatos.sugestoes-vagas": {
         "nome": "Sugestão de vagas compatíveis",
         "grupo": "Processo seletivo",
