@@ -1,5 +1,55 @@
 [
   {
+    "id": "2026-10-06-status-integracoes",
+    "data": "2026-10-06",
+    "tipo": "melhoria",
+    "titulo": "Ativação direta das integrações",
+    "tela": "Configurações",
+    "resumo": "As situações dos Convites do Outlook e da importação de Currículos por e-mail agora possuem controles diretos para ativar ou desativar cada integração.",
+    "como_usar": [
+      "Abra Convites do Outlook ou Currículos por e-mail e clique no controle da linha Situação para alternar entre Ativo e Inativo.",
+      "Para ativar os Convites do Outlook, as credenciais do Microsoft Graph precisam estar configuradas no servidor."
+    ],
+    "quem_pode": "Administradores com acesso às configurações do sistema."
+  },
+  {
+    "id": "2026-10-06-status-agendamento-backup",
+    "data": "2026-10-06",
+    "tipo": "melhoria",
+    "titulo": "Situação do agendamento editável na lista",
+    "tela": "Configurações de backup",
+    "resumo": "A situação do agendamento de backups agora possui um controle direto para ativar ou desativar a rotina, seguindo o mesmo padrão visual das telas de usuários e alertas.",
+    "como_usar": [
+      "Em Backup, abra Agendamento e clique no controle da linha Situação para alternar entre Ativo e Inativo."
+    ],
+    "quem_pode": "Administradores com acesso às configurações de backup."
+  },
+  {
+    "id": "2026-10-06-status-alerta-na-lista",
+    "data": "2026-10-06",
+    "tipo": "melhoria",
+    "titulo": "Status do alerta editável na lista",
+    "tela": "Configurações de alertas",
+    "resumo": "A coluna Situação agora possui um controle direto para ativar ou desativar cada alerta, seguindo o mesmo padrão visual do gerenciamento de usuários.",
+    "como_usar": [
+      "Na lista de alertas, clique no controle da coluna Situação para alternar entre Ativo e Inativo."
+    ],
+    "quem_pode": "Administradores com acesso às configurações de alertas."
+  },
+  {
+    "id": "2026-10-06-status-usuario-na-lista",
+    "data": "2026-10-06",
+    "tipo": "melhoria",
+    "titulo": "Status do usuário editável na lista",
+    "tela": "Gerenciar usuários",
+    "resumo": "A coluna Status agora possui um controle direto para ativar ou desativar cada usuário sem abrir o painel de propriedades.",
+    "como_usar": [
+      "Na lista de usuários, clique no controle da coluna Status para alternar entre Ativo e Inativo.",
+      "Se a alteração não for permitida, o controle retorna ao estado anterior e exibe o motivo."
+    ],
+    "quem_pode": "Administradores com acesso ao gerenciamento de usuários."
+  },
+  {
     "id": "2026-10-06-parecer-entrevista-iaap",
     "data": "2026-10-06",
     "tipo": "nova_funcao",

@@ -605,6 +605,35 @@ com visualizações e contagem de candidatos), Pipeline de Contratações
 abaixo) e Banco de Talentos (todos os candidatos já cadastrados, com filtros
 e download de currículo). Admin também vê "Gerenciar usuários".
 
+### Padrão visual para Ativo/Inativo
+
+Toda função atual ou futura que permita selecionar diretamente um estado
+binário **Ativo/Inativo** deve usar o componente de toggle
+`.ad-status-toggle`, em vez de checkbox comum, select ou badge clicável. O
+estado ativo usa o trilho verde (`#16a34a`) e o inativo usa o trilho cinza,
+sempre acompanhado do texto visível **Ativo** ou **Inativo**.
+
+O comportamento também faz parte do padrão:
+
+- salvar a alteração imediatamente ao acionar o toggle;
+- desabilitar o controle enquanto a requisição estiver em andamento;
+- exibir uma confirmação após o salvamento;
+- em caso de erro, restaurar o estado anterior e mostrar o motivo;
+- preservar os demais campos já salvos quando o endpoint exigir o objeto
+  completo;
+- impedir que o clique no toggle dispare seleção, abertura ou outra ação da
+  linha que o contém;
+- oferecer uso por teclado, foco visível e descrição `aria-label` indicando
+  o estado e a ação disponível;
+- respeitar as permissões e validações do backend e registrar a alteração na
+  Auditoria quando ela modificar uma configuração administrativa.
+
+Badges de situação continuam sendo usados quando o estado é apenas
+informativo ou não pode ser alterado naquele local. Nas situações editáveis,
+o toggle é o padrão único. As implementações de referência estão nas telas
+Gerenciar usuários, Alertas, Backup › Agendamento, Convites do Outlook e
+Currículos por e-mail.
+
 A vaga mantém vínculo permanente com o Perfil de Vaga por ID (o perfil
 define a Área e preenche título, área, descrição e requisitos); tipo de
 contrato e modalidade são campos separados (ex.: `PJ · Prazo determinado`).

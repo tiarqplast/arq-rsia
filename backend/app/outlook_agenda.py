@@ -32,6 +32,7 @@ from .models import Candidato, Candidatura, ConfiguracaoSistema, Entrevista, Rec
 # horário local de Boituva, sem fuso (ver agora_horario_local()).
 FUSO_GRAPH = "E. South America Standard Time"
 CHAVE_PARTICIPANTES_PADRAO = "agenda.participantes_padrao"
+CHAVE_INTEGRACAO_HABILITADA = "agenda.integracao_habilitada"
 # Situações em que ainda há (ou deveria haver) um evento no Outlook.
 STATUS_COM_EVENTO = {"pendente", "sincronizado", "erro"}
 MODALIDADE_ROTULO = {"presencial": "Presencial", "online": "Online (Microsoft Teams)", "telefone": "Telefone"}
@@ -42,13 +43,35 @@ MODALIDADE_ROTULO = {"presencial": "Presencial", "online": "Online (Microsoft Te
 OutlookAgendaError = graph.GraphError
 
 
-def integracao_habilitada() -> bool:
+def integracao_disponivel() -> bool:
     return bool(
-        config.OUTLOOK_AGENDA_HABILITADA
-        and config.GRAPH_TENANT_ID
+        config.GRAPH_TENANT_ID
         and config.GRAPH_CLIENT_ID
         and config.GRAPH_CLIENT_SECRET
     )
+
+
+def integracao_habilitada(db: Session | None = None) -> bool:
+    """Usa o valor do painel quando salvo; a variável de ambiente continua
+    sendo o padrão inicial para instalações ainda sem essa configuração."""
+    habilitada = config.OUTLOOK_AGENDA_HABILITADA
+    if db is not None:
+        registro = db.get(ConfiguracaoSistema, CHAVE_INTEGRACAO_HABILITADA)
+        if registro is not None:
+            habilitada = registro.valor.strip().lower() in {"1", "true", "yes", "sim"}
+    return bool(integracao_disponivel() and habilitada)
+
+
+def salvar_integracao_habilitada(db: Session, habilitada: bool, atualizado_por: str | None) -> None:
+    if habilitada and not integracao_disponivel():
+        raise ValueError("Configure as credenciais do Microsoft Graph antes de ativar os convites do Outlook.")
+    registro = db.get(ConfiguracaoSistema, CHAVE_INTEGRACAO_HABILITADA)
+    valor = "true" if habilitada else "false"
+    if registro:
+        registro.valor = valor
+        registro.atualizado_por = atualizado_por
+    else:
+        db.add(ConfiguracaoSistema(chave=CHAVE_INTEGRACAO_HABILITADA, valor=valor, atualizado_por=atualizado_por))
 
 
 # ---------------------------------------------------------------------------
@@ -122,7 +145,7 @@ def preparar_envio(
     """Marca a entrevista (ainda não sincronizada) para ir ao Outlook. Chamado
     antes do commit da rota; devolve True quando a sincronização em segundo
     plano deve ser agendada. `participantes=None` usa a lista padrão."""
-    if not integracao_habilitada() or not enviar:
+    if not integracao_habilitada(db) or not enviar:
         entrevista.outlook_status = "nao_enviado"
         return False
     organizador = (recrutador.email or "").strip().lower()
@@ -150,11 +173,11 @@ def atualizar_participantes(entrevista: Entrevista, participantes: list[str]) ->
     )
 
 
-def precisa_sincronizar(entrevista: Entrevista) -> bool:
+def precisa_sincronizar(entrevista: Entrevista, db: Session | None = None) -> bool:
     """Após reagendar/mudar status: só entrevistas que já foram (ou deveriam
     ter sido) enviadas ao Outlook precisam de sincronização."""
     return (
-        integracao_habilitada()
+        integracao_habilitada(db)
         and bool(entrevista.outlook_organizador)
         and (entrevista.outlook_status in STATUS_COM_EVENTO or bool(entrevista.outlook_event_id))
     )

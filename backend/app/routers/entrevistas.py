@@ -167,7 +167,7 @@ def reagendar_entrevista(
     for campo, valor in dados.items():
         setattr(entrevista, campo, valor.strip() if isinstance(valor, str) else valor)
     entrevista.atualizado_em = datetime.utcnow()
-    sincronizar_outlook = outlook_agenda.precisa_sincronizar(entrevista)
+    sincronizar_outlook = outlook_agenda.precisa_sincronizar(entrevista, db)
     if sincronizar_outlook:
         entrevista.outlook_status = "pendente"
     registrar_auditoria(db, "reagendou entrevista", "entrevista", entrevista.id, f"Reagendou entrevista da candidatura #{candidatura.id}.", recrutador.nome)
@@ -292,7 +292,7 @@ def atualizar_status_entrevista(
     db.refresh(entrevista)
     # Cancelada/não compareceu cancelam o evento; realizada o mantém como
     # registro (sincronizar_entrevista decide a partir do estado atual).
-    if payload.status != "realizada" and outlook_agenda.precisa_sincronizar(entrevista):
+    if payload.status != "realizada" and outlook_agenda.precisa_sincronizar(entrevista, db):
         background_tasks.add_task(outlook_agenda.sincronizar_entrevista, entrevista.id, recrutador.nome)
     return _montar_entrevista_out(entrevista, candidatura, candidato, vaga)
 
@@ -307,7 +307,7 @@ def sincronizar_entrevista_outlook(
     """Botão "Tentar novamente"/"Enviar para o Outlook" da Agenda. Uma
     entrevista que nunca foi enviada passa a ter o recrutador atual como
     organizador e a lista padrão de participantes."""
-    if not outlook_agenda.integracao_habilitada():
+    if not outlook_agenda.integracao_habilitada(db):
         raise HTTPException(status_code=400, detail="A integração com o Outlook não está habilitada.")
     linha = _buscar_com_join(db, entrevista_id)
     if not linha:

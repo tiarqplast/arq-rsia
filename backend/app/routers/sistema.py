@@ -22,6 +22,7 @@ from ..database import SessionLocal, engine, get_db
 from ..models import Candidato, Candidatura, EmailImportacao, Recrutador
 from ..schemas import (
     AgendaOutlookConfigOut,
+    AgendaOutlookHabilitadaUpdate,
     BackupOut,
     EmailCurriculosConfigIn,
     EmailCurriculosConfigOut,
@@ -135,7 +136,8 @@ def cadastrar_tipo_de_reprovacao(
 
 def _config_agenda_outlook(db: Session) -> AgendaOutlookConfigOut:
     return AgendaOutlookConfigOut(
-        habilitada=outlook_agenda.integracao_habilitada(),
+        habilitada=outlook_agenda.integracao_habilitada(db),
+        disponivel=outlook_agenda.integracao_disponivel(),
         participantes_padrao=outlook_agenda.listar_participantes_padrao(db),
         dominios_permitidos=config.OUTLOOK_DOMINIOS_PERMITIDOS,
         duracao_padrao_min=config.OUTLOOK_DURACAO_PADRAO_MIN,
@@ -150,6 +152,25 @@ def obter_config_agenda_outlook(
 ):
     """Lido pelos diálogos de agendamento: se a integração está ativa e quais
     participantes (ex.: diretoria) já vêm marcados."""
+    return _config_agenda_outlook(db)
+
+
+@router.put("/agenda-outlook/habilitada", response_model=AgendaOutlookConfigOut)
+def salvar_situacao_agenda_outlook(
+    payload: AgendaOutlookHabilitadaUpdate,
+    db: Session = Depends(get_db),
+    admin: Recrutador = Depends(get_admin_atual),
+):
+    try:
+        outlook_agenda.salvar_integracao_habilitada(db, payload.habilitada, admin.nome)
+    except ValueError as erro:
+        raise HTTPException(status_code=400, detail=str(erro)) from None
+    registrar_auditoria(
+        db, "alterou integração com Outlook", "sistema", None,
+        f"Convites do Outlook {'ativados' if payload.habilitada else 'desativados'}.",
+        admin.nome,
+    )
+    db.commit()
     return _config_agenda_outlook(db)
 
 
