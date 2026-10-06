@@ -470,3 +470,15 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     versionamento na URL para evitar cache antigo. Publicação validada pelo
     fluxo oficial de deploy (392 testes), com o HTML e o wallpaper respondendo
     HTTP 200 e os serviços da API e do site ativos.
+70. ~~**Toggle padronizado para Ativo/Inativo**~~ (em produção desde
+    06/10/2026, v1.4.0) — estados binários editáveis passam a usar o mesmo
+    controle visual: verde para ativo, cinza para inativo, texto explícito,
+    acesso por teclado e gravação imediata. Durante o salvamento o controle
+    fica bloqueado; se houver falha, retorna ao estado anterior e informa o
+    motivo. O padrão foi aplicado a Gerenciar usuários, Alertas, Backup ›
+    Agendamento, Convites do Outlook e Currículos por e-mail. A ativação dos
+    Convites do Outlook agora é persistida em `configuracoes_sistema`, exige
+    credenciais do Microsoft Graph e deixa registro na Auditoria. A convenção
+    para novas funções está documentada no README. Publicação validada pelo
+    fluxo oficial de deploy (405 testes), com API/site HTTP 200 e os serviços
+    ativos.
