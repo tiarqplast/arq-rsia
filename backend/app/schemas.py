@@ -633,10 +633,15 @@ class TipoReprovacaoCreate(BaseModel):
 
 class AgendaOutlookConfigOut(BaseModel):
     habilitada: bool
+    disponivel: bool
     participantes_padrao: list[str]
     dominios_permitidos: list[str]
     duracao_padrao_min: int
     convites_redirecionados_para: Optional[str] = None
+
+
+class AgendaOutlookHabilitadaUpdate(BaseModel):
+    habilitada: bool
 
 
 class EmailCurriculosConfigIn(BaseModel):

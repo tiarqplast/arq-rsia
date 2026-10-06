@@ -465,7 +465,7 @@ def atualizar_status_candidatura(
             f"a candidatura #{entrevista_cancelada.candidatura_id} saiu da etapa Entrevista.",
             recrutador.nome,
         )
-        if outlook_agenda.precisa_sincronizar(entrevista_cancelada):
+        if outlook_agenda.precisa_sincronizar(entrevista_cancelada, db):
             entrevista_cancelada.outlook_status = "pendente"
             entrevistas_para_cancelar_no_outlook.append(entrevista_cancelada)
     db.commit()

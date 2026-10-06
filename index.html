@@ -920,7 +920,17 @@
   .ad-tag--ativo{background:#dcfce7;color:#166534;}
   .ad-tag--inativo{background:#f3f4f6;color:var(--ink-500);}
   .ad-tag--admin{background:#fef3c7;color:#92400e;}
+  .ad-status-toggle{position:relative;display:inline-flex;align-items:center;gap:.4rem;cursor:pointer;color:var(--ink-700);font-size:.7rem;user-select:none;}
+  .ad-status-toggle input{position:absolute;width:1px;height:1px;opacity:0;}
+  .ad-status-toggle__trilho{position:relative;display:inline-block;width:30px;height:16px;flex-shrink:0;border-radius:999px;background:#cbd5e1;transition:background-color .15s ease;}
+  .ad-status-toggle__trilho::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.28);transition:transform .15s ease;}
+  .ad-status-toggle input:checked + .ad-status-toggle__trilho{background:#16a34a;}
+  .ad-status-toggle input:checked + .ad-status-toggle__trilho::after{transform:translateX(14px);}
+  .ad-status-toggle input:focus-visible + .ad-status-toggle__trilho{outline:2px solid var(--brand-500);outline-offset:2px;}
+  .ad-status-toggle input:disabled + .ad-status-toggle__trilho,.ad-status-toggle input:disabled ~ .ad-status-toggle__texto{opacity:.55;cursor:wait;}
+  .ad-status-toggle__texto{min-width:38px;}
   .ad-table .ad-col-id{width:44px;text-align:right;color:var(--ink-500);font-variant-numeric:tabular-nums;}
+  .ad-table .ad-col-status{width:92px;max-width:92px;overflow:visible;}
   .ad-nunca{color:var(--neutral);font-style:italic;}
   .ad-vazio{padding:1.2rem;color:var(--ink-500);text-align:center;}
   .ad-props{padding:.6rem .75rem;background:#fcfdfe;overflow-y:auto;max-height:calc(100dvh - 250px);}
@@ -4164,7 +4174,10 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('email-cv-raiz').textContent = cfg.caixa || 'Caixa de seleção';
     var r = cfg.ultimo_resultado;
     var linhas = [
-      ['Situação', '<span class="ad-tag ad-tag--' + (!cfg.habilitado ? 'inativo">Desligada' : r && r.erro ? 'erro">Com falha' : 'ativo">Ativa') + '</span>'],
+      ['Situação', '<label class="ad-status-toggle" title="' + (cfg.habilitado ? 'Desativar leitura de currículos' : 'Ativar leitura de currículos') + '">' +
+        '<input type="checkbox" data-email-cv-status' + (cfg.habilitado ? ' checked' : '') + ' aria-label="Leitura de currículos ' + (cfg.habilitado ? 'ativa. Desativar' : 'inativa. Ativar') + '">' +
+        '<span class="ad-status-toggle__trilho" aria-hidden="true"></span><span class="ad-status-toggle__texto">' + (cfg.habilitado ? 'Ativo' : 'Inativo') + '</span></label>' +
+        (cfg.habilitado && r && r.erro ? ' <span class="ad-tag ad-tag--erro">Com falha</span>' : '')],
       ['Caixa', escapeHtml(cfg.caixa || '—')],
       ['Pasta', escapeHtml(cfg.pasta || '—')],
       ['Intervalo', cfg.intervalo_min < 60 ? cfg.intervalo_min + ' minutos' : '1 hora'],
@@ -4257,6 +4270,36 @@ Vale Transporte para Boituva</textarea>
       })
       .catch(function (erro) { emailCvLista.innerHTML = '<div class="ad-vazio">' + escapeHtml(erro.message) + '</div>'; });
   }
+
+  document.getElementById('email-cv-situacao').addEventListener('change', function (evt) {
+    var controle = evt.target.closest('[data-email-cv-status]');
+    if (!controle || !emailCvConfig) return;
+    var habilitadoAnterior = emailCvConfig.habilitado;
+    var novoHabilitado = controle.checked;
+    refletirStatusNoToggle(controle, novoHabilitado, '', 'Leitura de currículos');
+    controle.disabled = true;
+    mostrarErroEmailCv('');
+    apiFetch('/sistema/email-curriculos', {
+      method: 'PUT',
+      body: JSON.stringify({
+        habilitado: novoHabilitado,
+        caixa: emailCvConfig.caixa,
+        pasta: emailCvConfig.pasta,
+        intervalo_min: emailCvConfig.intervalo_min
+      })
+    })
+      .then(function (res) { return lerRespostaEmailCv(res, 'Não foi possível alterar a situação da leitura.'); })
+      .then(function (cfg) {
+        preencherEmailCv(cfg);
+        mostrarVagaToast(novoHabilitado ? 'Leitura de currículos ativada.' : 'Leitura de currículos desativada.');
+      })
+      .catch(function (erro) {
+        refletirStatusNoToggle(controle, habilitadoAnterior, '', 'Leitura de currículos');
+        controle.disabled = false;
+        mostrarErroEmailCv(erro.message);
+        mostrarVagaToast(erro.message, 'error');
+      });
+  });
 
   document.getElementById('config-email-cv-form').addEventListener('submit', function (evt) {
     evt.preventDefault();
@@ -4595,7 +4638,9 @@ Vale Transporte para Boituva</textarea>
       : v.ativo ? '<span class="ad-tag ad-tag--ativo">Ativo</span> ' + (v.calendario === '*:0/5' || v.calendario === '*-*-* *:00/5:00' ? 'verifica a cada 5 minutos' : escapeHtml(v.calendario || ''))
       : '<span class="ad-tag ad-tag--erro">Parado</span> o backup automático não vai rodar';
     var linhas = [
-      ['Situação', cfg.habilitado ? '<span class="ad-tag ad-tag--ativo">Ativo</span>' : '<span class="ad-tag ad-tag--inativo">Desativado</span>'],
+      ['Situação', '<label class="ad-status-toggle" title="' + (cfg.habilitado ? 'Desativar agendamento' : 'Ativar agendamento') + '">' +
+        '<input type="checkbox" data-agendamento-backup-status' + (cfg.habilitado ? ' checked' : '') + ' aria-label="Agendamento ' + (cfg.habilitado ? 'ativo. Desativar' : 'inativo. Ativar') + '">' +
+        '<span class="ad-status-toggle__trilho" aria-hidden="true"></span><span class="ad-status-toggle__texto">' + (cfg.habilitado ? 'Ativo' : 'Inativo') + '</span></label>'],
       ['Dias', escapeHtml(descreverDias(cfg.dias, cfg.dias_semana))],
       ['Horários', escapeHtml(cfg.horarios.join(', ') || '—')],
       ['Retenção no servidor', cfg.retencao_dias + ' dias'],
@@ -4623,6 +4668,41 @@ Vale Transporte para Boituva</textarea>
         erro.textContent = err.message; erro.hidden = false;
       });
   }
+
+  document.getElementById('agendamento-backup-situacao').addEventListener('change', function (evt) {
+    var controle = evt.target.closest('[data-agendamento-backup-status]');
+    if (!controle || !agendamentoBackup) return;
+    var habilitadoAnterior = agendamentoBackup.habilitado;
+    var novoHabilitado = controle.checked;
+    var erro = document.getElementById('agendamento-backup-erro');
+    refletirStatusNoToggle(controle, novoHabilitado, '', 'Agendamento');
+    controle.disabled = true;
+    erro.hidden = true;
+    apiFetch('/sistema/backups/agendamento', {
+      method: 'PUT',
+      body: JSON.stringify({
+        habilitado: novoHabilitado,
+        dias: agendamentoBackup.dias,
+        horarios: agendamentoBackup.horarios,
+        retencao_dias: agendamentoBackup.retencao_dias
+      })
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível alterar a situação do agendamento.'); });
+        return res.json();
+      })
+      .then(function (cfg) {
+        preencherAgendamentoBackup(cfg);
+        mostrarVagaToast(novoHabilitado ? 'Agendamento ativado.' : 'Agendamento desativado.');
+      })
+      .catch(function (err) {
+        refletirStatusNoToggle(controle, habilitadoAnterior, '', 'Agendamento');
+        controle.disabled = false;
+        erro.textContent = err.message;
+        erro.hidden = false;
+        mostrarVagaToast(err.message, 'error');
+      });
+  });
 
   function adicionarHorarioAgendamento() {
     var campo = document.getElementById('agendamento-backup-novo-horario');
@@ -6379,9 +6459,13 @@ Vale Transporte para Boituva</textarea>
     var participantes = (cfg.participantes_padrao || []).length;
     document.getElementById('config-outlook-situacao').textContent = cfg.habilitada
       ? 'Integração ativa: cada entrevista agendada vira um evento na agenda de quem agendou.'
-      : 'Integração desligada no servidor (OUTLOOK_AGENDA_HABILITADA).';
+      : cfg.disponivel ? 'Integração desligada: os novos agendamentos não serão enviados ao Outlook.'
+      : 'Integração indisponível: configure as credenciais do Microsoft Graph no servidor.';
     var linhas = [
-      ['Integração', '<span class="ad-tag ad-tag--' + (cfg.habilitada ? 'ativo">Ativa' : 'inativo">Desligada') + '</span>'],
+      ['Integração', '<label class="ad-status-toggle" title="' + (cfg.habilitada ? 'Desativar integração' : 'Ativar integração') + '">' +
+        '<input type="checkbox" data-outlook-status' + (cfg.habilitada ? ' checked' : '') + (cfg.disponivel ? '' : ' disabled') + ' aria-label="Integração com Outlook ' + (cfg.habilitada ? 'ativa. Desativar' : 'inativa. Ativar') + '">' +
+        '<span class="ad-status-toggle__trilho" aria-hidden="true"></span><span class="ad-status-toggle__texto">' + (cfg.habilitada ? 'Ativo' : 'Inativo') + '</span></label>' +
+        (cfg.disponivel ? '' : ' <span class="ad-tag ad-tag--erro">Graph não configurado</span>')],
       ['Participantes padrão', participantes ? escapeHtml((cfg.participantes_padrao || []).join(', ')) : 'Nenhum'],
       ['Duração padrão', cfg.duracao_padrao_min ? cfg.duracao_padrao_min + ' minutos' : '—'],
       ['Domínios permitidos', (cfg.dominios_permitidos || []).map(function (d) { return '@' + escapeHtml(d); }).join(', ') || 'Qualquer domínio'],
@@ -6401,6 +6485,34 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('btn-cancelar-config-outlook').addEventListener('click', function () {
     document.getElementById('config-outlook-erro').hidden = true;
     conviteOutlookConfig.preparar(agendaOutlookConfig.participantes_padrao || []);
+  });
+
+  document.getElementById('config-outlook-tabela').addEventListener('change', function (evt) {
+    var controle = evt.target.closest('[data-outlook-status]');
+    if (!controle) return;
+    var habilitadaAnterior = agendaOutlookConfig.habilitada;
+    var novaSituacao = controle.checked;
+    var erro = document.getElementById('config-outlook-erro');
+    refletirStatusNoToggle(controle, novaSituacao, '', 'Integração com Outlook');
+    controle.disabled = true;
+    erro.hidden = true;
+    apiFetch('/sistema/agenda-outlook/habilitada', { method: 'PUT', body: JSON.stringify({ habilitada: novaSituacao }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (dados) { throw new Error(dados.detail || 'Não foi possível alterar a integração.'); });
+        return res.json();
+      })
+      .then(function (cfg) {
+        agendaOutlookConfig = cfg;
+        renderizarConfigOutlook();
+        mostrarVagaToast(novaSituacao ? 'Convites do Outlook ativados.' : 'Convites do Outlook desativados.');
+      })
+      .catch(function (err) {
+        refletirStatusNoToggle(controle, habilitadaAnterior, '', 'Integração com Outlook');
+        controle.disabled = false;
+        erro.textContent = err.message;
+        erro.hidden = false;
+        mostrarVagaToast(err.message, 'error');
+      });
   });
 
   document.getElementById('config-outlook-form').addEventListener('submit', function (evt) {
@@ -10767,7 +10879,7 @@ Vale Transporte para Boituva</textarea>
 
   var COLUNAS_USUARIOS = [
     ['id', 'ID', 'ad-col-id ad-col-media'], ['nome', 'Nome', ''], ['email', 'E-mail', 'ad-col-media'], ['login', 'Login AD', 'ad-col-opcional'],
-    ['perfil', 'Perfil', ''], ['status', 'Status', ''], ['ultimo_acesso', 'Último acesso', 'ad-col-media'], ['criado_em', 'Criado em', 'ad-col-opcional']
+    ['perfil', 'Perfil', ''], ['status', 'Status', 'ad-col-status'], ['ultimo_acesso', 'Último acesso', 'ad-col-media'], ['criado_em', 'Criado em', 'ad-col-opcional']
   ];
 
   function usuarioSelecionado() {
@@ -10824,7 +10936,9 @@ Vale Transporte para Boituva</textarea>
             '<td class="ad-col-media" title="' + escapeHtml(r.email) + '">' + escapeHtml(r.email) + '</td>' +
             '<td class="ad-col-opcional">' + (r.login ? '<span class="ad-tag ad-tag--ad">' + escapeHtml(r.login) + '</span>' : '<span class="ad-tag">Senha local</span>') + '</td>' +
             '<td><span class="ad-tag' + (ehAdmin ? ' ad-tag--admin' : '') + '">' + escapeHtml(nomePerfilAcesso(r.perfil)) + '</span></td>' +
-            '<td><span class="ad-tag ad-tag--' + (r.ativo ? 'ativo">Ativo' : 'inativo">Inativo') + '</span></td>' +
+            '<td class="ad-col-status"><label class="ad-status-toggle" title="' + (r.ativo ? 'Desativar usuário' : 'Ativar usuário') + '">' +
+              '<input type="checkbox" data-ad-status-toggle="' + r.id + '"' + (r.ativo ? ' checked' : '') + ' aria-label="' + (r.ativo ? 'Usuário ativo. Desativar ' : 'Usuário inativo. Ativar ') + escapeHtml(r.nome) + '">' +
+              '<span class="ad-status-toggle__trilho" aria-hidden="true"></span><span class="ad-status-toggle__texto">' + (r.ativo ? 'Ativo' : 'Inativo') + '</span></label></td>' +
             '<td class="ad-col-media"' + (r.ultimo_acesso ? '' : ' title="Nenhum login registrado na Auditoria"') + '>' + (r.ultimo_acesso ? formatarDataHoraISO(r.ultimo_acesso) : '<span class="ad-nunca">Nunca</span>') + '</td>' +
             '<td class="ad-col-opcional">' + dataCurtaAd(r.criado_em) + '</td></tr>';
         }).join('') + '</tbody></table>';
@@ -10897,13 +11011,44 @@ Vale Transporte para Boituva</textarea>
     return r;
   }
 
+  function refletirStatusNoToggle(controle, ativo, nome, entidade) {
+    if (!controle) return;
+    entidade = entidade || 'Usuário';
+    controle.checked = ativo;
+    controle.setAttribute('aria-label', (ativo ? 'Ativo. Desativar ' : 'Inativo. Ativar ') + entidade.toLowerCase() + (nome ? ' ' + nome : ''));
+    var rotulo = controle.closest('.ad-status-toggle');
+    if (!rotulo) return;
+    rotulo.title = (ativo ? 'Desativar ' : 'Ativar ') + entidade.toLowerCase();
+    rotulo.querySelector('.ad-status-toggle__texto').textContent = ativo ? 'Ativo' : 'Inativo';
+  }
+
+  function alterarAtivoUsuario(r, novoAtivo, controle) {
+    if (!r) return;
+    if (controle) {
+      refletirStatusNoToggle(controle, novoAtivo, r.nome);
+      controle.disabled = true;
+    }
+    apiFetch('/recrutadores/' + r.id, { method: 'PUT', body: JSON.stringify({ ativo: novoAtivo }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Erro ao alterar a conta'); });
+        return res.json();
+      })
+      .then(function () {
+        mostrarVagaToast(novoAtivo ? 'Conta ativada.' : 'Conta desativada.');
+        return carregarRecrutadores();
+      })
+      .catch(function (err) {
+        if (controle) {
+          refletirStatusNoToggle(controle, r.ativo, r.nome);
+          controle.disabled = false;
+        }
+        mostrarVagaToast(err.message, 'error');
+      });
+  }
+
   function alternarAtivoUsuario() {
     var r = usuarioSelecionado();
-    if (!r) return;
-    apiFetch('/recrutadores/' + r.id, { method: 'PUT', body: JSON.stringify({ ativo: !r.ativo }) })
-      .then(function (res) { if (!res.ok) return res.json().then(function (d) { throw new Error(d.detail || 'Erro ao alterar a conta'); }); return res.json(); })
-      .then(function () { mostrarVagaToast(r.ativo ? 'Conta desativada.' : 'Conta ativada.'); return carregarRecrutadores(); })
-      .catch(function (err) { mostrarVagaToast(err.message, 'error'); });
+    if (r) alterarAtivoUsuario(r, !r.ativo);
   }
 
   function excluirUsuarioSelecionado() {
@@ -10946,6 +11091,10 @@ Vale Transporte para Boituva</textarea>
   document.addEventListener('scroll', fecharMenuContextoAd, true);
 
   recrutadoresList.addEventListener('click', function (evt) {
+    if (evt.target.closest('.ad-status-toggle')) {
+      evt.stopPropagation();
+      return;
+    }
     var cabecalho = evt.target.closest('th[data-ordenar]');
     if (cabecalho) {
       var campo = cabecalho.getAttribute('data-ordenar');
@@ -10956,7 +11105,15 @@ Vale Transporte para Boituva</textarea>
     var linha = evt.target.closest('tr[data-recrutador-id]');
     if (linha) selecionarUsuarioPorId(linha.getAttribute('data-recrutador-id'));
   });
+  recrutadoresList.addEventListener('change', function (evt) {
+    var controle = evt.target.closest('[data-ad-status-toggle]');
+    if (!controle) return;
+    var r = recrutadoresCache.find(function (item) { return String(item.id) === controle.getAttribute('data-ad-status-toggle'); });
+    if (!r) return;
+    alterarAtivoUsuario(r, controle.checked, controle);
+  });
   recrutadoresList.addEventListener('dblclick', function (evt) {
+    if (evt.target.closest('.ad-status-toggle')) return;
     var linha = evt.target.closest('tr[data-recrutador-id]');
     if (linha && selecionarUsuarioPorId(linha.getAttribute('data-recrutador-id'))) abrirPropriedadesUsuario();
   });
@@ -11083,12 +11240,14 @@ Vale Transporte para Boituva</textarea>
     });
     alertasConfigLista.innerHTML = !lista.length
       ? '<div class="ad-vazio">Nenhum alerta encontrado.</div>'
-      : '<table class="ad-table"><thead><tr><th>Alerta</th><th class="ad-col-opcional">Grupo</th><th>Situação</th><th class="ad-col-media">Perfis que recebem</th><th class="ad-col-opcional">Pendentes</th></tr></thead><tbody>' +
+      : '<table class="ad-table"><thead><tr><th>Alerta</th><th class="ad-col-opcional">Grupo</th><th class="ad-col-status">Situação</th><th class="ad-col-media">Perfis que recebem</th><th class="ad-col-opcional">Pendentes</th></tr></thead><tbody>' +
         lista.map(function (t) {
           return '<tr data-alerta-tipo="' + t.tipo + '" class="' + (t.tipo === alertasConfig.selecionado ? 'is-selecionado ' : '') + (t.ativo ? '' : 'is-inativo') + '">' +
             '<td title="' + escapeHtml(t.descricao) + '"><span class="ad-table__nome"><span class="ad-icone' + (t.grupo === 'Rotinas do sistema' ? ' ad-icone--admin' : '') + '"><svg width="10" height="10" aria-hidden="true"><use href="#i-bell"/></svg></span><span>' + escapeHtml(t.nome) + '<small class="ad-sub">' + escapeHtml(nomesPerfis(t.perfis)) + '</small></span></span></td>' +
             '<td class="ad-col-opcional">' + escapeHtml(t.grupo) + '</td>' +
-            '<td><span class="ad-tag ad-tag--' + (t.ativo ? 'ativo">Ativo' : 'inativo">Inativo') + '</span></td>' +
+            '<td class="ad-col-status"><label class="ad-status-toggle" title="' + (t.ativo ? 'Desativar alerta' : 'Ativar alerta') + '">' +
+              '<input type="checkbox" data-alerta-status-toggle="' + escapeHtml(t.tipo) + '"' + (t.ativo ? ' checked' : '') + ' aria-label="Alerta ' + (t.ativo ? 'ativo. Desativar ' : 'inativo. Ativar ') + escapeHtml(t.nome) + '">' +
+              '<span class="ad-status-toggle__trilho" aria-hidden="true"></span><span class="ad-status-toggle__texto">' + (t.ativo ? 'Ativo' : 'Inativo') + '</span></label></td>' +
             '<td class="ad-col-media" title="' + escapeHtml(nomesPerfis(t.perfis)) + '">' + escapeHtml(nomesPerfis(t.perfis)) + '</td>' +
             '<td class="ad-col-opcional">' + (t.pendentes || '—') + '</td></tr>';
         }).join('') + '</tbody></table>';
@@ -11136,8 +11295,9 @@ Vale Transporte para Boituva</textarea>
       .catch(function (err) { alertasConfigLista.innerHTML = '<div class="ad-vazio">' + escapeHtml(err.message) + '</div>'; });
   }
 
-  function salvarConfigAlerta(tipo, ativo, perfis) {
+  function salvarConfigAlerta(tipo, ativo, perfis, controle, ativoAnterior) {
     alertaConfigErro.hidden = true;
+    if (controle) controle.disabled = true;
     return apiFetch('/alertas/configuracao/' + tipo, { method: 'PUT', body: JSON.stringify({ ativo: ativo, perfis: perfis }) })
       .then(function (res) { if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível salvar o alerta.'); }); })
       .then(function () {
@@ -11145,7 +11305,16 @@ Vale Transporte para Boituva</textarea>
         carregarAlertas();  // o sino de quem está logado reflete na hora
         return carregarConfigAlertas();
       })
-      .catch(function (err) { alertaConfigErro.textContent = err.message; alertaConfigErro.hidden = false; });
+      .catch(function (err) {
+        if (controle) {
+          var alerta = alertasConfig.tipos.find(function (t) { return t.tipo === tipo; });
+          refletirStatusNoToggle(controle, ativoAnterior, alerta ? alerta.nome : tipo, 'Alerta');
+          controle.disabled = false;
+          mostrarVagaToast(err.message, 'error');
+        }
+        alertaConfigErro.textContent = err.message;
+        alertaConfigErro.hidden = false;
+      });
   }
 
   alertaConfigForm.addEventListener('submit', function (evt) {
@@ -11173,8 +11342,21 @@ Vale Transporte para Boituva</textarea>
   document.getElementById('alertas-config-busca').addEventListener('input', renderizarConfigAlertas);
   document.getElementById('alertas-config-filtro').addEventListener('change', renderizarConfigAlertas);
   alertasConfigLista.addEventListener('click', function (evt) {
+    if (evt.target.closest('.ad-status-toggle')) {
+      evt.stopPropagation();
+      return;
+    }
     var linha = evt.target.closest('tr[data-alerta-tipo]');
     if (linha) selecionarAlertaConfig(linha.getAttribute('data-alerta-tipo'));
+  });
+  alertasConfigLista.addEventListener('change', function (evt) {
+    var controle = evt.target.closest('[data-alerta-status-toggle]');
+    if (!controle) return;
+    var tipo = controle.getAttribute('data-alerta-status-toggle');
+    var alerta = alertasConfig.tipos.find(function (t) { return t.tipo === tipo; });
+    if (!alerta) return;
+    refletirStatusNoToggle(controle, controle.checked, alerta.nome, 'Alerta');
+    salvarConfigAlerta(alerta.tipo, controle.checked, alerta.perfis, controle, alerta.ativo);
   });
   alertasConfigLista.addEventListener('keydown', function (evt) {
     var linhas = Array.prototype.slice.call(alertasConfigLista.querySelectorAll('tr[data-alerta-tipo]'));

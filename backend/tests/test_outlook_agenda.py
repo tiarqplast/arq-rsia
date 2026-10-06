@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from app import config, graph, outlook_agenda
-from app.models import Entrevista
+from app.models import AuditoriaEvento, ConfiguracaoSistema, Entrevista
 
 
 @pytest.fixture()
@@ -74,6 +74,24 @@ def _mover_para_entrevista(client, headers, candidatura_id, data_hora, **extra):
 
 def _candidatura(criar_candidatura, criar_candidato, criar_vaga, status="analisados"):
     return criar_candidatura(criar_candidato(nome="Ana Candidata"), criar_vaga(titulo="Operador de Extrusora"), status=status)
+
+
+def test_admin_altera_situacao_da_integracao_no_painel(client, graph_fake, admin_headers, db_session):
+    resposta = client.put(
+        "/api/sistema/agenda-outlook/habilitada", json={"habilitada": False}, headers=admin_headers,
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.json()["habilitada"] is False
+    assert resposta.json()["disponivel"] is True
+    assert db_session.get(ConfiguracaoSistema, outlook_agenda.CHAVE_INTEGRACAO_HABILITADA).valor == "false"
+    assert db_session.query(AuditoriaEvento).filter_by(acao="alterou integração com Outlook").one()
+
+    resposta = client.put(
+        "/api/sistema/agenda-outlook/habilitada", json={"habilitada": True}, headers=admin_headers,
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["habilitada"] is True
 
 
 def test_agendamento_cria_evento_na_agenda_do_recrutador_com_lista_padrao(
