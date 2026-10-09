@@ -41,6 +41,15 @@ PESOS = {
 CREDITO = {"atende": 1.0, "parcial": 0.5, "sem_dado": 0.25, "nao_atende": 0.0}
 _LIGACOES = {"de", "do", "da", "dos", "das", "e", "em", "na", "no", "of", "and", "the"}
 _NOME_UF = {sigla: nome for nome, sigla in _UFS.items()}
+# Nome por extenso, com acento, para a frase enviada à busca semântica.
+_NOME_UF_EXIBICAO = {
+    "ac": "Acre", "al": "Alagoas", "ap": "Amapá", "am": "Amazonas", "ba": "Bahia", "ce": "Ceará",
+    "df": "Distrito Federal", "es": "Espírito Santo", "go": "Goiás", "ma": "Maranhão", "mt": "Mato Grosso",
+    "ms": "Mato Grosso do Sul", "mg": "Minas Gerais", "pa": "Pará", "pb": "Paraíba", "pr": "Paraná",
+    "pe": "Pernambuco", "pi": "Piauí", "rj": "Rio de Janeiro", "rn": "Rio Grande do Norte",
+    "rs": "Rio Grande do Sul", "ro": "Rondônia", "rr": "Roraima", "sc": "Santa Catarina", "sp": "São Paulo",
+    "se": "Sergipe", "to": "Tocantins",
+}
 
 
 # ---- Critérios ----
@@ -87,12 +96,12 @@ def descricao_para_busca(filtros: dict) -> str:
         return filtros["descricao_busca"]
     partes = [" ou ".join(filtros["cargos"][:3]) or "Profissional"]
     if filtros["setores"]:
-        partes.append("no setor de " + ", ".join(filtros["setores"][:3]))
+        partes.append("no setor de " + ", ".join(filtros["setores"][:6]))
     if filtros["empresas"]:
         partes.append("com passagem por " + ", ".join(filtros["empresas"][:3]))
     if filtros["anos_experiencia_min"]:
         partes.append(f"com {filtros['anos_experiencia_min']}+ anos de experiência")
-    locais = filtros["cidades"][:3] + [_NOME_UF.get(e.lower(), e).title() for e in filtros["estados"][:2]]
+    locais = filtros["cidades"][:4] + [_NOME_UF_EXIBICAO.get(e.lower(), e) for e in filtros["estados"][:2]]
     partes.append(("em " + ", ".join(locais) + ", Brasil") if locais else "no Brasil")
     return " ".join(partes)
 

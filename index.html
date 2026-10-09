@@ -1145,12 +1145,61 @@
   .tiaap-busca{padding:1rem 1.2rem;flex:0 0 auto;margin-bottom:1rem;}
   .tiaap-busca .busca-iaap__linha textarea{min-height:2.6rem;}
   .tiaap-criterios{display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-top:0.75rem;font-size:0.78rem;color:var(--ink-500);}
-  .tiaap-criterios__novo{display:inline-flex;gap:0.3rem;align-items:center;}
-  .tiaap-criterios__novo select,.tiaap-criterios__novo input{border:1px solid var(--line);border-radius:999px;padding:0.15rem 0.55rem;font-size:0.75rem;background:#fff;color:var(--ink-700);}
-  .tiaap-criterios__novo input{width:150px;}
-  .tiaap-descricao{display:flex;gap:0.5rem;align-items:center;margin-top:0.55rem;font-size:0.75rem;color:var(--ink-500);}
-  .tiaap-descricao input{flex:1;border:1px solid var(--line-soft);border-radius:6px;padding:0.3rem 0.55rem;font-size:0.78rem;color:var(--ink-700);background:#fafbfd;}
-  .tiaap-alterado{display:flex;align-items:center;gap:0.6rem;margin-top:0.6rem;font-size:0.78rem;color:#92400e;}
+  .tiaap-criterios .busca-iaap__chip{cursor:pointer;padding-right:0.6rem;border:0;font:inherit;font-weight:600;}
+  .tiaap-criterios .busca-iaap__chip:hover{background:rgba(11,82,148,0.16);}
+  /* Modal "Editar seus filtros de busca" (modelo do Juicebox): seções à
+     esquerda com indicador de filtro ativo, campos à direita. */
+  dialog#tiaap-filtros-dialog{width:min(1120px,calc(100% - 32px));height:min(800px,calc(100dvh - 48px));max-height:none;}
+  dialog#tiaap-filtros-dialog[open]{display:flex;flex-direction:column;}
+  .tfil-topo{display:flex;align-items:center;gap:1rem;padding:14px 20px;border-bottom:1px solid var(--line-soft);flex-shrink:0;}
+  .tfil-topo h2{font-size:1.05rem;color:var(--ink-900);flex:1;}
+  .tfil-topo__conta{font-size:0.85rem;color:var(--ink-800);font-weight:600;white-space:nowrap;}
+  .tfil-topo__conta small{display:block;font-weight:500;color:var(--ink-500);font-size:0.7rem;text-align:right;}
+  .tfil-corpo{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr);}
+  .tfil-nav{border-right:1px solid var(--line-soft);display:flex;flex-direction:column;min-height:0;padding:12px;}
+  .tfil-nav__busca{position:relative;margin-bottom:8px;}
+  .tfil-nav__busca svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink-500);}
+  .tfil-nav__busca input{width:100%;border:1px solid var(--line);border-radius:8px;padding:0.5rem 0.6rem 0.5rem 2rem;font-size:0.85rem;background:#fafbfd;}
+  .tfil-nav__lista{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
+  .tfil-nav__item{display:flex;align-items:center;gap:0.7rem;width:100%;border:0;background:none;border-radius:8px;padding:0.55rem 0.6rem;font:inherit;font-size:0.88rem;color:var(--ink-800);cursor:pointer;text-align:left;}
+  .tfil-nav__item:hover{background:#f3f4f6;}
+  .tfil-nav__item.is-ativo{background:rgba(11,82,148,0.08);color:var(--brand-700);font-weight:600;}
+  .tfil-nav__item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tfil-nav__marca{width:12px;height:12px;border-radius:50%;border:2px solid var(--brand-700);display:grid;place-items:center;flex-shrink:0;}
+  .tfil-nav__marca::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--brand-700);}
+  .tfil-nav__ocultar{display:flex;gap:0.5rem;align-items:center;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:0.6rem 0.7rem;font-size:0.82rem;color:var(--ink-700);}
+  .tfil-conteudo{overflow-y:auto;min-height:0;padding:8px 28px 28px;scroll-behavior:smooth;}
+  .tfil-secao{padding:20px 0 6px;border-bottom:1px solid var(--line-soft);}
+  .tfil-secao:last-child{border-bottom:0;min-height:60%;}
+  .tfil-secao h3{display:flex;align-items:center;gap:0.5rem;font-size:0.95rem;color:var(--ink-900);margin-bottom:0.9rem;}
+  .tfil-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.4rem;}
+  .tfil-campo{margin-bottom:1rem;}
+  .tfil-campo--largo{grid-column:1 / -1;}
+  .tfil-campo label{display:block;font-size:0.85rem;color:var(--ink-800);margin-bottom:0.4rem;}
+  .tfil-campo small{display:block;font-size:0.74rem;color:var(--ink-500);margin-top:0.35rem;}
+  .tfil-campo input[type=number],.tfil-campo textarea,.tfil-campo select{width:100%;border:1px solid var(--line);border-radius:8px;padding:0.6rem 0.75rem;font:inherit;font-size:0.88rem;background:#fafbfd;color:var(--ink-800);}
+  .tfil-campo textarea{resize:vertical;min-height:4.2rem;}
+  .tfil-tags{display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0.4rem 0.5rem;background:#fafbfd;min-height:2.75rem;cursor:text;}
+  .tfil-tags:focus-within{border-color:var(--brand-500);box-shadow:0 0 0 3px rgba(59,130,246,.12);background:#fff;}
+  .tfil-tags input{flex:1;min-width:160px;border:0;background:transparent;font:inherit;font-size:0.86rem;padding:0.2rem;outline:none;}
+  .tfil-tag{display:inline-flex;align-items:center;gap:0.25rem;background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:600;font-size:0.8rem;border-radius:6px;padding:0.2rem 0.3rem 0.2rem 0.55rem;}
+  .tfil-tag button{border:0;background:none;color:inherit;cursor:pointer;font-size:0.95rem;line-height:1;padding:0 0.2rem;}
+  .tfil-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;margin-top:0.45rem;font-size:0.76rem;color:#92400e;background:rgba(245,158,11,0.1);border-radius:6px;padding:0.4rem 0.6rem;}
+  .tfil-sugestoes{display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.5rem;}
+  .tfil-sugestoes button{border:1px dashed var(--line);background:#fff;border-radius:999px;padding:0.15rem 0.6rem;font-size:0.75rem;color:var(--ink-700);cursor:pointer;}
+  .tfil-sugestoes button:hover{border-color:var(--brand-700);color:var(--brand-700);}
+  @media (max-width:760px){
+    .tfil-corpo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
+    .tfil-topo h2{flex-basis:100%;}
+    .tfil-nav{min-width:0;}
+    .tfil-nav{border-right:0;border-bottom:1px solid var(--line-soft);}
+    .tfil-nav__lista{flex-direction:row;overflow-x:auto;}
+    .tfil-nav__item{width:auto;flex-shrink:0;}
+    .tfil-nav__ocultar,.tfil-nav__busca{display:none;}
+    .tfil-grade{grid-template-columns:1fr;}
+    .tfil-conteudo{padding:4px 16px 20px;}
+    .tfil-topo{flex-wrap:wrap;}
+  }
   .tiaap-corpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);gap:1rem;}
   .tiaap-lista,.tiaap-detalhe{display:flex;flex-direction:column;min-height:0;}
   .tiaap-lista__topo{display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;padding:0.75rem 1rem;border-bottom:1px solid var(--line-soft);font-size:0.8rem;color:var(--ink-500);}
@@ -1397,6 +1446,8 @@
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6M8 11h6"/></symbol>
+<symbol id="i-factory" viewBox="0 0 24 24"><path d="M3 21V10l5 3V10l5 3V10l5 3V4h3v17Z"/><path d="M7 17h2M12 17h2M17 17h1"/></symbol>
+<symbol id="i-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6"/></symbol>
 <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12a23 23 0 0 0 18 0"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></symbol>
@@ -2449,6 +2500,23 @@ Vale Transporte para Boituva</textarea>
         <span id="vaga-toast-text"></span>
       </div>
 
+      <dialog class="vf-dialog" id="tiaap-filtros-dialog" aria-labelledby="tiaapFiltrosTitle">
+        <div class="tfil-topo">
+          <h2 id="tiaapFiltrosTitle">Editar seus filtros de busca</h2>
+          <span class="tfil-topo__conta" id="tfil-conta"></span>
+          <button type="button" class="btn btn--ghost btn--small" id="btn-tfil-cancelar">Cancelar</button>
+          <button type="button" class="btn btn--primary btn--small" id="btn-tfil-salvar" disabled>Salvar e buscar</button>
+        </div>
+        <div class="tfil-corpo">
+          <aside class="tfil-nav">
+            <div class="tfil-nav__busca"><svg width="15" height="15" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="tfil-busca" placeholder="Filtros de busca" aria-label="Procurar filtro"></div>
+            <nav class="tfil-nav__lista" id="tfil-nav" aria-label="Seções de filtros"></nav>
+            <label class="tfil-nav__ocultar"><input type="checkbox" id="tfil-ocultar-inativos"> Ocultar filtros inativos</label>
+          </aside>
+          <div class="tfil-conteudo" id="tfil-conteudo"></div>
+        </div>
+      </dialog>
+
       <dialog class="vf-dialog" id="tiaap-importar-dialog" aria-labelledby="tiaapImportarTitle">
         <div class="vf-modal-header">
           <div>
@@ -3331,15 +3399,6 @@ Vale Transporte para Boituva</textarea>
             </div>
           </form>
           <div class="tiaap-criterios" id="tiaap-criterios" hidden></div>
-          <div class="tiaap-descricao" id="tiaap-descricao-linha" hidden>
-            <label for="tiaap-descricao">Frase enviada à busca</label>
-            <input type="text" id="tiaap-descricao" maxlength="500">
-          </div>
-          <div class="tiaap-alterado" id="tiaap-alterado" hidden>
-            <span>Critérios alterados — a nova busca não usa a IA, mas é cobrada.</span>
-            <button type="button" class="btn btn--primary btn--small" id="btn-tiaap-refazer">Refazer busca</button>
-            <button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-desfazer">Desfazer alterações</button>
-          </div>
         </section>
 
         <div class="tiaap-corpo">
@@ -10026,12 +10085,11 @@ Vale Transporte para Boituva</textarea>
   // busca como alterada — o recrutador confirma em "Refazer busca", que vai
   // sem IA (critérios revisados). "Buscar mais" continua a mesma busca na
   // Icypeas e soma os perfis e o custo.
-  var tiaap = { status: null, busca: null, filtros: null, selecionado: null, criteriosAbertos: false };
+  var tiaap = { status: null, busca: null, filtros: null, selecionado: null };
   var tiaapForm = document.getElementById('tiaap-form');
   var tiaapConsulta = document.getElementById('tiaap-consulta');
   var btnTiaapBuscar = document.getElementById('btn-tiaap-buscar');
   var tiaapCriterios = document.getElementById('tiaap-criterios');
-  var tiaapDescricao = document.getElementById('tiaap-descricao');
   var tiaapCards = document.getElementById('tiaap-cards');
   var tiaapDetalhe = document.getElementById('tiaap-detalhe');
   var tiaapFiltroClassificacao = document.getElementById('tiaap-filtro-classificacao');
@@ -10102,71 +10160,268 @@ Vale Transporte para Boituva</textarea>
       .catch(function () { document.getElementById('tiaap-gasto-mes').textContent = '—'; });
   }
 
-  function tiaapFiltrosAlterados() {
-    if (!tiaap.busca) return false;
-    var atuais = Object.assign({}, tiaap.filtros, { descricao_busca: tiaapDescricao.value.trim() });
-    var originais = Object.assign({}, tiaap.busca.filtros, { descricao_busca: tiaap.busca.descricao_usada });
-    return JSON.stringify(atuais) !== JSON.stringify(originais);
-  }
-
+  // Resumo dos critérios no card: um chip por tipo; clicar abre o modal de
+  // filtros na seção correspondente.
   function renderizarCriteriosTiaap() {
     var chips = [];
-    var linhaDescricao = document.getElementById('tiaap-descricao-linha');
-    if (!tiaap.criteriosAbertos) {
-      // Recolhido: um resumo por tipo de critério, para a lista ganhar espaço.
-      TIAAP_LISTAS.forEach(function (criterio) {
-        var valores = tiaap.filtros[criterio] || [];
+    TIAAP_SECOES.forEach(function (secao) {
+      secao.campos.forEach(function (campo) {
+        var valores = campo === 'anos_experiencia_min' ? (tiaap.filtros.anos_experiencia_min ? [tiaap.filtros.anos_experiencia_min + '+ anos'] : [])
+          : campo === 'descricao_busca' ? [] : (tiaap.filtros[campo] || []);
         if (!valores.length) return;
-        chips.push('<span class="busca-iaap__chip" style="padding-right:0.6rem;" title="' + escapeHtml(valores.join(', ')) + '"><small>' +
-          TIAAP_ROTULOS[criterio] + '</small>' + escapeHtml(valores[0]) + (valores.length > 1 ? ' <small>+' + (valores.length - 1) + '</small>' : '') + '</span>');
+        chips.push('<button type="button" class="busca-iaap__chip" data-tfil-abrir="' + secao.id + '" title="' + escapeHtml(valores.join(', ')) + '"><small>' +
+          TIAAP_ROTULOS[campo] + '</small>' + escapeHtml(valores[0]) + (valores.length > 1 ? ' <small>+' + (valores.length - 1) + '</small>' : '') + '</button>');
       });
-      if (tiaap.filtros.anos_experiencia_min) {
-        chips.push('<span class="busca-iaap__chip" style="padding-right:0.6rem;"><small>Experiência</small>' + tiaap.filtros.anos_experiencia_min + '+ anos</span>');
-      }
-      tiaapCriterios.innerHTML = '<span>Critérios:</span>' + chips.join('') +
-        (podeEditarTela('talent_iaap') ? '<button type="button" class="btn btn--ghost btn--small" data-tiaap-criterios="abrir">Editar critérios</button>' : '');
-      linhaDescricao.hidden = true;
-    } else {
-      TIAAP_LISTAS.forEach(function (criterio) {
-        (tiaap.filtros[criterio] || []).forEach(function (valor, indice) {
-          chips.push('<span class="busca-iaap__chip"><small>' + TIAAP_ROTULOS[criterio] + '</small>' + escapeHtml(valor) +
-            '<button type="button" data-tiaap-remover="' + criterio + '" data-indice="' + indice + '" aria-label="Remover ' + escapeHtml(valor) + '">×</button></span>');
-        });
-      });
-      if (tiaap.filtros.anos_experiencia_min) {
-        chips.push('<span class="busca-iaap__chip"><small>Experiência</small>' + tiaap.filtros.anos_experiencia_min +
-          '+ anos<button type="button" data-tiaap-remover="anos_experiencia_min" aria-label="Remover experiência mínima">×</button></span>');
-      }
-      var opcoes = TIAAP_LISTAS.concat(['anos_experiencia_min']).map(function (c) {
-        return '<option value="' + c + '">' + TIAAP_ROTULOS[c] + '</option>';
-      }).join('');
-      tiaapCriterios.innerHTML = '<span>Critérios:</span>' + chips.join('') +
-        '<span class="tiaap-criterios__novo"><select id="tiaap-novo-criterio" aria-label="Tipo de critério">' + opcoes + '</select>' +
-        '<input type="text" id="tiaap-novo-valor" maxlength="120" placeholder="Adicionar critério…" aria-label="Valor do critério">' +
-        '<button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-adicionar-criterio">+</button></span>' +
-        '<button type="button" class="btn btn--ghost btn--small" data-tiaap-criterios="fechar">Recolher</button>';
-      linhaDescricao.hidden = false;
-    }
+    });
+    var podeEditar = podeEditarTela('talent_iaap');
+    tiaapCriterios.innerHTML = '<span>Critérios:</span>' + chips.join('') +
+      (podeEditar ? '<button type="button" class="btn btn--ghost btn--small" data-tfil-abrir="geral"><svg width="14" height="14" aria-hidden="true"><use href="#i-sliders"/></svg>Editar critérios</button>' : '');
+    if (!podeEditar) tiaapCriterios.querySelectorAll('[data-tfil-abrir]').forEach(function (b) { b.disabled = true; b.style.cursor = 'default'; });
     tiaapCriterios.hidden = false;
-    document.getElementById('tiaap-alterado').hidden = !podeEditarTela('talent_iaap') || !tiaapFiltrosAlterados();
   }
 
-  function adicionarCriterioTiaap() {
-    var criterio = document.getElementById('tiaap-novo-criterio').value;
-    var campo = document.getElementById('tiaap-novo-valor');
-    var valor = campo.value.trim();
-    if (!valor) { campo.focus(); return; }
-    if (criterio === 'anos_experiencia_min') {
-      var anos = parseInt(valor, 10);
-      if (!(anos > 0 && anos <= 50)) { mostrarVagaToast('Informe a experiência mínima em anos (1 a 50).', 'error'); return; }
-      tiaap.filtros.anos_experiencia_min = anos;
-    } else if (!(tiaap.filtros[criterio] || []).some(function (v) { return v.toLowerCase() === valor.toLowerCase(); })) {
-      tiaap.filtros[criterio] = (tiaap.filtros[criterio] || []).concat([valor]);
-    }
-    renderizarCriteriosTiaap();
-    document.getElementById('tiaap-novo-criterio').value = criterio;
-    document.getElementById('tiaap-novo-valor').focus();
+  // ---- Modal "Editar seus filtros de busca" (modelo do Juicebox) ----
+  var tfilDialog = document.getElementById('tiaap-filtros-dialog');
+  var tfilNav = document.getElementById('tfil-nav');
+  var tfilConteudo = document.getElementById('tfil-conteudo');
+  var tfilBusca = document.getElementById('tfil-busca');
+  var tfilOcultarInativos = document.getElementById('tfil-ocultar-inativos');
+  var btnTfilSalvar = document.getElementById('btn-tfil-salvar');
+  var tfilEdicao = null;
+  var TIAAP_UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+  var TIAAP_SECOES = [
+    { id: 'geral', rotulo: 'Geral', icone: 'i-sliders', campos: ['anos_experiencia_min', 'descricao_busca'] },
+    { id: 'locais', rotulo: 'Locais', icone: 'i-pin', campos: ['cidades', 'estados'] },
+    { id: 'emprego', rotulo: 'Emprego', icone: 'i-briefcase', campos: ['cargos'] },
+    { id: 'empresa', rotulo: 'Empresa', icone: 'i-building', campos: ['empresas'] },
+    { id: 'industria', rotulo: 'Indústria', icone: 'i-factory', campos: ['setores'] },
+    { id: 'habilidades', rotulo: 'Habilidades ou palavras-chave', icone: 'i-plus', campos: ['competencias'] },
+    { id: 'educacao', rotulo: 'Educação', icone: 'i-cap', campos: ['formacao'] }
+  ];
+  var TFIL_CAMPOS = {
+    anos_experiencia_min: { rotulo: 'Experiência mínima no cargo (anos)', dica: 'Soma do tempo nas experiências com os cargos procurados.' },
+    descricao_busca: { rotulo: 'Frase enviada à busca', dica: 'É o que a busca semântica lê. Vazio: montada a partir dos filtros.', largo: true },
+    cidades: { rotulo: 'Cidades', placeholder: 'Ex.: Sorocaba, Votorantim', dica: 'Qualquer uma das cidades (OU).' },
+    estados: { rotulo: 'Estado (UF)', dica: 'Qualquer um dos estados.' },
+    cargos: { rotulo: 'Cargos', placeholder: 'Ex.: Gerente de Produção, Production Manager', dica: 'Inclua títulos equivalentes, também em inglês. O primeiro é o principal.', largo: true },
+    empresas: { rotulo: 'Empresas onde trabalhou', placeholder: 'Ex.: Plasnew, Jaguar', dica: 'Qualquer passagem, atual ou anterior.', largo: true },
+    setores: { rotulo: 'Setores ou segmentos', placeholder: 'Ex.: plástico, embalagem', dica: 'Procurados no nome e no setor da empresa e no cargo.', largo: true,
+      sugestoes: ['plástico', 'embalagem', 'extrusão', 'injeção', 'sopro', 'termoformagem', 'filmes', 'reciclagem', 'polímeros', 'automotivo'] },
+    competencias: { rotulo: 'Habilidades, máquinas, softwares ou certificações', placeholder: 'Ex.: Lean, SAP, injetoras Haitian', dica: 'Raramente aparecem no perfil público: ausência conta como "sem dado", não reprova.', largo: true },
+    formacao: { rotulo: 'Cursos ou formação', placeholder: 'Ex.: Engenharia de Produção', largo: true }
+  };
+
+  function tfilSecaoAtiva(secao) {
+    return secao.campos.some(function (campo) {
+      if (campo === 'anos_experiencia_min') return !!tfilEdicao.anos_experiencia_min;
+      if (campo === 'descricao_busca') return !!(tfilEdicao.descricao_busca || '').trim();
+      return (tfilEdicao[campo] || []).length > 0;
+    });
   }
+
+  function tfilFraseDesatualizada() {
+    var original = tiaap.busca.filtros;
+    var listasMudaram = TIAAP_LISTAS.concat(['anos_experiencia_min']).some(function (c) {
+      return JSON.stringify(tfilEdicao[c] || null) !== JSON.stringify(original[c] || null);
+    });
+    return listasMudaram && (tfilEdicao.descricao_busca || '').trim() === (tiaap.busca.descricao_usada || '').trim();
+  }
+
+  function tfilAlterado() {
+    var original = Object.assign({}, tiaap.busca.filtros, { descricao_busca: tiaap.busca.descricao_usada });
+    var atual = Object.assign({}, tfilEdicao, { descricao_busca: (tfilEdicao.descricao_busca || '').trim() });
+    return JSON.stringify(atual) !== JSON.stringify(original);
+  }
+
+  function tfilHtmlCampo(campo) {
+    var meta = TFIL_CAMPOS[campo];
+    var id = 'tfil-campo-' + campo;
+    var corpo;
+    if (campo === 'anos_experiencia_min') {
+      corpo = '<input type="number" id="' + id + '" min="0" max="50" step="1" placeholder="Exemplo: 5" data-tfil-numero="' + campo + '" value="' + (tfilEdicao[campo] || '') + '">';
+    } else if (campo === 'descricao_busca') {
+      corpo = '<textarea id="' + id + '" maxlength="500" data-tfil-texto="' + campo + '" placeholder="Será montada a partir dos filtros (cargo, setor, empresa, experiência e local).">' +
+        escapeHtml(tfilEdicao[campo] || '') + '</textarea>';
+      // A busca semântica lê só a frase: filtros mudados com a frase antiga
+      // trazem os mesmos perfis (só as notas mudam).
+      if (tfilFraseDesatualizada()) {
+        corpo += '<div class="tfil-aviso" id="tfil-aviso-frase"><span>Os filtros mudaram, mas a frase não: a busca trará os mesmos perfis e só recalculará as notas.</span>' +
+          '<button type="button" class="btn btn--ghost btn--small" data-tfil-montar-frase>Montar pelos filtros</button></div>';
+      }
+    } else if (campo === 'estados') {
+      corpo = '<div class="tfil-tags" data-tfil-tags="estados">' + tfilHtmlTags(campo) +
+        '<select id="' + id + '" data-tfil-uf aria-label="Adicionar estado" style="border:0;background:transparent;width:auto;padding:0.2rem;">' +
+        '<option value="">+ Adicionar UF</option>' + TIAAP_UFS.filter(function (uf) { return (tfilEdicao.estados || []).indexOf(uf) === -1; })
+          .map(function (uf) { return '<option>' + uf + '</option>'; }).join('') + '</select></div>';
+    } else {
+      corpo = '<div class="tfil-tags" data-tfil-tags="' + campo + '">' + tfilHtmlTags(campo) +
+        '<input type="text" id="' + id + '" maxlength="120" data-tfil-entrada="' + campo + '" placeholder="' + escapeHtml((tfilEdicao[campo] || []).length ? 'Adicionar…' : meta.placeholder || 'Digite e tecle Enter') + '"></div>';
+      if (meta.sugestoes) {
+        var livres = meta.sugestoes.filter(function (v) { return !(tfilEdicao[campo] || []).some(function (x) { return normalizarTexto(x) === normalizarTexto(v); }); });
+        if (livres.length) corpo += '<div class="tfil-sugestoes">' + livres.map(function (v) {
+          return '<button type="button" data-tfil-sugestao="' + campo + '" data-valor="' + escapeHtml(v) + '">+ ' + escapeHtml(v) + '</button>';
+        }).join('') + '</div>';
+      }
+    }
+    return '<div class="tfil-campo' + (meta.largo ? ' tfil-campo--largo' : '') + '"><label for="' + id + '">' + meta.rotulo + '</label>' + corpo +
+      (meta.dica ? '<small>' + escapeHtml(meta.dica) + '</small>' : '') + '</div>';
+  }
+
+  function tfilHtmlTags(campo) {
+    return (tfilEdicao[campo] || []).map(function (valor, i) {
+      return '<span class="tfil-tag">' + escapeHtml(valor) + '<button type="button" data-tfil-remover="' + campo + '" data-indice="' + i + '" aria-label="Remover ' + escapeHtml(valor) + '">×</button></span>';
+    }).join('');
+  }
+
+  function tfilVisivel(secao) {
+    if (tfilOcultarInativos.checked && !tfilSecaoAtiva(secao)) return false;
+    var termo = normalizarTexto(tfilBusca.value.trim());
+    if (!termo) return true;
+    return [secao.rotulo].concat(secao.campos.map(function (c) { return TFIL_CAMPOS[c].rotulo; }))
+      .some(function (t) { return normalizarTexto(t).indexOf(termo) !== -1; });
+  }
+
+  function renderizarFiltrosTiaap(focoCampo) {
+    var visiveis = TIAAP_SECOES.filter(tfilVisivel);
+    var atual = tfilNav.querySelector('.is-ativo');
+    var atualId = atual ? atual.getAttribute('data-tfil-secao') : null;
+    tfilNav.innerHTML = visiveis.map(function (secao) {
+      return '<button type="button" class="tfil-nav__item' + (secao.id === atualId ? ' is-ativo' : '') + '" data-tfil-secao="' + secao.id + '">' +
+        '<svg width="17" height="17" aria-hidden="true"><use href="#' + secao.icone + '"/></svg><span>' + secao.rotulo + '</span>' +
+        (tfilSecaoAtiva(secao) ? '<i class="tfil-nav__marca" title="Filtro ativo"></i>' : '') + '</button>';
+    }).join('') || '<p class="tiaap-sub" style="padding:0.5rem;">Nenhum filtro encontrado.</p>';
+    var rolagem = tfilConteudo.scrollTop;
+    tfilConteudo.innerHTML = visiveis.map(function (secao) {
+      return '<section class="tfil-secao" id="tfil-secao-' + secao.id + '" data-tfil-bloco="' + secao.id + '">' +
+        '<h3><svg width="17" height="17" aria-hidden="true"><use href="#' + secao.icone + '"/></svg>' + secao.rotulo + '</h3>' +
+        '<div class="tfil-grade">' + secao.campos.map(tfilHtmlCampo).join('') + '</div></section>';
+    }).join('');
+    tfilConteudo.scrollTop = rolagem;
+    if (focoCampo) { var el = document.getElementById('tfil-campo-' + focoCampo); if (el) el.focus(); }
+    btnTfilSalvar.disabled = !tfilAlterado();
+  }
+
+  function tfilMarcarSecao(id) {
+    tfilNav.querySelectorAll('[data-tfil-secao]').forEach(function (b) { b.classList.toggle('is-ativo', b.getAttribute('data-tfil-secao') === id); });
+  }
+
+  function abrirFiltrosTiaap(secaoId) {
+    if (!tiaap.busca || !podeEditarTela('talent_iaap')) return;
+    tfilEdicao = JSON.parse(JSON.stringify(Object.assign({}, tiaap.busca.filtros, { descricao_busca: tiaap.busca.descricao_usada })));
+    tfilBusca.value = '';
+    tfilOcultarInativos.checked = false;
+    var n = tiaap.busca.resultados.length;
+    document.getElementById('tfil-conta').innerHTML = n + (n === 1 ? ' perfil' : ' perfis') + ' nesta busca<small>nova busca, sem IA: cerca de ' + formatarUSD(0.007) + '</small>';
+    tfilNav.innerHTML = '';
+    renderizarFiltrosTiaap();
+    tfilDialog.showModal();
+    var alvo = document.getElementById('tfil-secao-' + (secaoId || 'geral'));
+    tfilConteudo.style.scrollBehavior = 'auto';
+    tfilConteudo.scrollTop = alvo ? alvo.offsetTop - tfilConteudo.offsetTop : 0;
+    tfilConteudo.style.scrollBehavior = '';
+    tfilMarcarSecao(secaoId || 'geral');
+    var primeiro = alvo && alvo.querySelector('input, textarea, select');
+    if (primeiro) primeiro.focus();
+  }
+
+  function tfilAdicionar(campo, texto) {
+    var lista = tfilEdicao[campo] = tfilEdicao[campo] || [];
+    var mudou = false;
+    texto.split(/[,;\n]/).map(function (v) { return v.trim(); }).filter(Boolean).forEach(function (valor) {
+      if (lista.length >= 15) return;
+      if (!lista.some(function (x) { return normalizarTexto(x) === normalizarTexto(valor); })) { lista.push(valor.slice(0, 120)); mudou = true; }
+    });
+    if (mudou || texto) renderizarFiltrosTiaap(campo);
+  }
+
+  tiaapCriterios.addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-tfil-abrir]');
+    if (botao && !botao.disabled) abrirFiltrosTiaap(botao.getAttribute('data-tfil-abrir'));
+  });
+  tfilNav.addEventListener('click', function (evt) {
+    var item = evt.target.closest('[data-tfil-secao]');
+    if (!item) return;
+    var alvo = document.getElementById('tfil-secao-' + item.getAttribute('data-tfil-secao'));
+    if (alvo) tfilConteudo.scrollTop = alvo.offsetTop - tfilConteudo.offsetTop;
+    tfilMarcarSecao(item.getAttribute('data-tfil-secao'));
+  });
+  tfilConteudo.addEventListener('scroll', function () {
+    var topo = tfilConteudo.scrollTop + 24, atual = null;
+    tfilConteudo.querySelectorAll('[data-tfil-bloco]').forEach(function (bloco) {
+      if (bloco.offsetTop - tfilConteudo.offsetTop <= topo) atual = bloco.getAttribute('data-tfil-bloco');
+    });
+    if (atual) tfilMarcarSecao(atual);
+  });
+  tfilConteudo.addEventListener('click', function (evt) {
+    var remover = evt.target.closest('[data-tfil-remover]');
+    if (remover) {
+      tfilEdicao[remover.getAttribute('data-tfil-remover')].splice(parseInt(remover.getAttribute('data-indice'), 10), 1);
+      renderizarFiltrosTiaap(remover.getAttribute('data-tfil-remover'));
+      return;
+    }
+    if (evt.target.closest('[data-tfil-montar-frase]')) { tfilEdicao.descricao_busca = ''; renderizarFiltrosTiaap('descricao_busca'); return; }
+    var sugestao = evt.target.closest('[data-tfil-sugestao]');
+    if (sugestao) { tfilAdicionar(sugestao.getAttribute('data-tfil-sugestao'), sugestao.getAttribute('data-valor')); return; }
+    var caixa = evt.target.closest('.tfil-tags');
+    if (caixa && evt.target === caixa) { var campo = caixa.querySelector('input, select'); if (campo) campo.focus(); }
+  });
+  tfilConteudo.addEventListener('keydown', function (evt) {
+    var entrada = evt.target.closest('[data-tfil-entrada]');
+    if (!entrada) return;
+    var campo = entrada.getAttribute('data-tfil-entrada');
+    if ((evt.key === 'Enter' || evt.key === ',') && entrada.value.trim()) { evt.preventDefault(); tfilAdicionar(campo, entrada.value); }
+    else if (evt.key === 'Backspace' && !entrada.value && (tfilEdicao[campo] || []).length) { tfilEdicao[campo].pop(); renderizarFiltrosTiaap(campo); }
+  });
+  tfilConteudo.addEventListener('paste', function (evt) {
+    var entrada = evt.target.closest('[data-tfil-entrada]');
+    var texto = (evt.clipboardData || window.clipboardData).getData('text');
+    if (!entrada || !/[,;\n]/.test(texto)) return;
+    evt.preventDefault();
+    tfilAdicionar(entrada.getAttribute('data-tfil-entrada'), texto);
+  });
+  tfilConteudo.addEventListener('change', function (evt) {
+    if (evt.target.matches('[data-tfil-uf]') && evt.target.value) { tfilAdicionar('estados', evt.target.value); return; }
+    if (evt.target.matches('[data-tfil-numero]')) {
+      var anos = parseInt(evt.target.value, 10);
+      tfilEdicao.anos_experiencia_min = anos > 0 && anos <= 50 ? anos : null;
+      renderizarFiltrosTiaap();
+    }
+  });
+  tfilConteudo.addEventListener('input', function (evt) {
+    // Texto ainda não confirmado com Enter também conta (entra ao salvar).
+    if (evt.target.matches('[data-tfil-entrada]')) { btnTfilSalvar.disabled = !tfilAlterado() && !tfilPendentes().length; return; }
+    if (evt.target.matches('[data-tfil-texto]')) {
+      tfilEdicao.descricao_busca = evt.target.value;
+      var aviso = document.getElementById('tfil-aviso-frase');
+      if (aviso) aviso.hidden = !tfilFraseDesatualizada();
+      btnTfilSalvar.disabled = !tfilAlterado();
+    }
+    if (evt.target.matches('[data-tfil-numero]')) {
+      var anos = parseInt(evt.target.value, 10);
+      tfilEdicao.anos_experiencia_min = anos > 0 && anos <= 50 ? anos : null;
+      btnTfilSalvar.disabled = !tfilAlterado();
+    }
+  });
+  tfilBusca.addEventListener('input', function () { renderizarFiltrosTiaap(); });
+  tfilOcultarInativos.addEventListener('change', function () { renderizarFiltrosTiaap(); });
+  document.getElementById('btn-tfil-cancelar').addEventListener('click', function () { tfilDialog.close(); });
+  function tfilPendentes() {
+    return Array.prototype.filter.call(tfilConteudo.querySelectorAll('[data-tfil-entrada]'), function (el) { return el.value.trim(); });
+  }
+
+  btnTfilSalvar.addEventListener('click', function () {
+    tfilPendentes().forEach(function (el) {
+      var campo = el.getAttribute('data-tfil-entrada');
+      var lista = tfilEdicao[campo] = tfilEdicao[campo] || [];
+      el.value.split(/[,;\n]/).map(function (v) { return v.trim(); }).filter(Boolean).forEach(function (valor) {
+        if (lista.length < 15 && !lista.some(function (x) { return normalizarTexto(x) === normalizarTexto(valor); })) lista.push(valor.slice(0, 120));
+      });
+    });
+    var filtros = Object.assign({}, tfilEdicao, { descricao_busca: (tfilEdicao.descricao_busca || '').trim() });
+    var vazio = !filtros.descricao_busca && TIAAP_LISTAS.every(function (c) { return !(filtros[c] || []).length; });
+    if (vazio) { mostrarVagaToast('Mantenha ao menos um filtro ou a frase de busca.', 'error'); return; }
+    executarBuscaTiaap({ filtros: filtros }, btnTfilSalvar, 'Buscando…').then(function (ok) { if (ok) tfilDialog.close(); });
+  });
 
   function renderizarListaTiaap() {
     var busca = tiaap.busca;
@@ -10213,8 +10468,6 @@ Vale Transporte para Boituva</textarea>
     var ampliadaUsada = busca.total_estimado_icypeas != null;
     rodape.hidden = busca.expurgada;
     btnTiaapMais.hidden = !podeEditarTela('talent_iaap') || !temCargo || (ampliadaUsada && !busca.mais_icypeas);
-    btnTiaapMais.disabled = tiaapFiltrosAlterados();
-    btnTiaapMais.title = btnTiaapMais.disabled ? 'Refaça a busca com os critérios alterados antes de buscar mais.' : '';
     var partes = [];
     if (!temCargo) partes.push('A busca ampliada precisa de ao menos um cargo nos critérios.');
     else if (ampliadaUsada && !busca.mais_icypeas) partes.push('Todos os perfis da busca ampliada já foram carregados.');
@@ -10280,7 +10533,6 @@ Vale Transporte para Boituva</textarea>
     var anterior = tiaap.busca;
     tiaap.busca = dados;
     tiaap.filtros = JSON.parse(JSON.stringify(dados.filtros));
-    tiaapDescricao.value = dados.descricao_usada;
     var aindaExiste = dados.resultados.some(function (r) { return tiaapChave(r.perfil) === tiaap.selecionado; });
     if (!aindaExiste || !anterior || anterior.busca_id !== dados.busca_id) {
       tiaap.selecionado = dados.resultados.length ? tiaapChave(dados.resultados[0].perfil) : null;
@@ -10304,8 +10556,9 @@ Vale Transporte para Boituva</textarea>
         mostrarVagaToast(dados.resultados.length + ' perfis · custo desta busca ' + formatarUSD(dados.custo_usd) +
           (dados.avisos.length ? ' · ' + dados.avisos.join(' ') : ''), dados.avisos.length ? 'info' : 'success');
         carregarTalentIAAP();
+        return true;
       })
-      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); return false; })
       .finally(function () { botao.disabled = false; botao.textContent = textoOriginal; });
   }
 
@@ -10420,37 +10673,6 @@ Vale Transporte para Boituva</textarea>
       })
       .catch(function (erro) { mostrarErroImportacaoTiaap(erro.message); atualizarBotaoImportacaoTiaap(); })
       .finally(function () { btnConfirmarTiaapImportar.textContent = 'Importar'; });
-  });
-  tiaapCriterios.addEventListener('click', function (evt) {
-    if (evt.target.closest('#btn-tiaap-adicionar-criterio')) { adicionarCriterioTiaap(); return; }
-    var alternar = evt.target.closest('[data-tiaap-criterios]');
-    if (alternar) { tiaap.criteriosAbertos = alternar.getAttribute('data-tiaap-criterios') === 'abrir'; renderizarCriteriosTiaap(); return; }
-    var botao = evt.target.closest('[data-tiaap-remover]');
-    if (!botao) return;
-    var criterio = botao.getAttribute('data-tiaap-remover');
-    if (criterio === 'anos_experiencia_min') tiaap.filtros.anos_experiencia_min = null;
-    else tiaap.filtros[criterio].splice(parseInt(botao.getAttribute('data-indice'), 10), 1);
-    renderizarCriteriosTiaap();
-    renderizarRodapeTiaap();
-  });
-  tiaapCriterios.addEventListener('keydown', function (evt) {
-    if (evt.key === 'Enter' && evt.target.id === 'tiaap-novo-valor') { evt.preventDefault(); adicionarCriterioTiaap(); }
-  });
-  tiaapDescricao.addEventListener('input', function () {
-    document.getElementById('tiaap-alterado').hidden = !tiaapFiltrosAlterados();
-    renderizarRodapeTiaap();
-  });
-  document.getElementById('btn-tiaap-refazer').addEventListener('click', function () {
-    var filtros = Object.assign({}, tiaap.filtros, { descricao_busca: tiaapDescricao.value.trim() });
-    var vazio = !filtros.descricao_busca && TIAAP_LISTAS.every(function (c) { return !(filtros[c] || []).length; });
-    if (vazio) { mostrarVagaToast('Mantenha ao menos um critério ou a frase de busca.', 'error'); return; }
-    executarBuscaTiaap({ filtros: filtros }, this, 'Buscando…');
-  });
-  document.getElementById('btn-tiaap-desfazer').addEventListener('click', function () {
-    tiaap.filtros = JSON.parse(JSON.stringify(tiaap.busca.filtros));
-    tiaapDescricao.value = tiaap.busca.descricao_usada;
-    renderizarCriteriosTiaap();
-    renderizarRodapeTiaap();
   });
   btnTiaapMais.addEventListener('click', function () {
     var busca = tiaap.busca;
