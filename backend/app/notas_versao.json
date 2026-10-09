@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-10-09-talent-iaap-lista-enxuta",
+    "data": "2026-10-09",
+    "tipo": "melhoria",
+    "titulo": "Lista da Talent IAAP mais enxuta",
+    "tela": "Talent IAAP",
+    "resumo": "A lista de perfis mostra o dobro de pessoas por tela no modo Compacto, destaca só os critérios que não foram atendidos, mostra as etapas enquanto a busca acontece e padroniza o local como \"Sorocaba – SP\".",
+    "como_usar": [
+      "Use Compacto ou Detalhado, no topo da lista, para escolher quanto de cada perfil aparece. A escolha fica salva.",
+      "Cada card mostra quantos critérios o perfil atende e, em vermelho ou âmbar, só os que faltam. O painel à direita continua com todos.",
+      "Durante a busca, as etapas e os cards provisórios indicam o andamento."
+    ],
+    "quem_pode": "Perfis com a permissão Talent IAAP."
+  },
+  {
     "id": "2026-10-09-talent-iaap",
     "data": "2026-10-09",
     "tipo": "nova_funcao",

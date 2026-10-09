@@ -1213,6 +1213,35 @@
   .tiaap-lista__topo label{display:inline-flex;align-items:center;gap:0.3rem;font-size:0.78rem;}
   .tiaap-lista__topo .tiaap-espaco{flex:1;}
   .tiaap-cards{overflow-y:auto;flex:1;min-height:0;padding:0.6rem;display:flex;flex-direction:column;gap:0.5rem;}
+  /* Densidade compacta (padrão): cargo, empresa e local numa linha só. */
+  .tiaap-cards--compacto{gap:0.35rem;padding:0.5rem;}
+  .tiaap-cards--compacto .tiaap-perfil{grid-template-columns:34px minmax(0,1fr) auto;gap:0.6rem;padding:0.5rem 0.7rem;align-items:center;}
+  .tiaap-cards--compacto .tiaap-avatar{width:34px;height:34px;font-size:0.72rem;}
+  .tiaap-cards--compacto .tiaap-sub{white-space:nowrap;}
+  .tiaap-cards--compacto .tiaap-selos{margin-top:0;display:inline-flex;}
+  .tiaap-cards--compacto .tiaap-nome{gap:0.35rem 0.5rem;}
+  .tiaap-cards--compacto .tiaap-nota{min-width:46px;padding:0.2rem 0.35rem;font-size:0.95rem;}
+  .tiaap-cards--compacto .tiaap-nota small{font-size:0.52rem;}
+  .tiaap-densidade{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  .tiaap-densidade button{border:0;background:#fff;padding:0.2rem 0.55rem;font:inherit;font-size:0.74rem;color:var(--ink-500);cursor:pointer;}
+  .tiaap-densidade button.is-ativo{background:rgba(11,82,148,0.1);color:var(--brand-700);font-weight:600;}
+  .tiaap-densidade button + button{border-left:1px solid var(--line);}
+  /* Carregamento: etapas da busca e cards em esqueleto. */
+  .tiaap-etapas{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;align-items:center;padding:0.6rem 0.4rem 0.4rem;font-size:0.78rem;color:var(--ink-500);}
+  .tiaap-etapa{display:inline-flex;align-items:center;gap:0.4rem;}
+  .tiaap-etapa i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:inline-grid;place-items:center;font-style:normal;font-size:0.6rem;flex-shrink:0;}
+  .tiaap-etapa.is-atual{color:var(--brand-700);font-weight:600;}
+  .tiaap-etapa.is-atual i{border-color:var(--brand-300);border-top-color:var(--brand-700);animation:btn-spin .8s linear infinite;}
+  .tiaap-etapa.is-feita{color:var(--success-strong);}
+  .tiaap-etapa.is-feita i{border-color:var(--success-strong);background:var(--success-strong);color:#fff;}
+  .tiaap-etapa.is-feita i::after{content:"✓";}
+  .tiaap-esqueleto{display:grid;grid-template-columns:40px minmax(0,1fr) 50px;gap:0.75rem;align-items:center;padding:0.7rem 0.85rem;border:1px solid var(--line-soft);border-radius:10px;background:#fff;}
+  .tiaap-esqueleto span{display:block;border-radius:6px;background:linear-gradient(90deg,#eef1f5 0%,#f7f9fb 50%,#eef1f5 100%);background-size:200% 100%;animation:tiaap-brilho 1.2s ease-in-out infinite;}
+  .tiaap-esqueleto .e-avatar{width:40px;height:40px;border-radius:50%;}
+  .tiaap-esqueleto .e-linha{height:0.7rem;margin:0.3rem 0;}
+  .tiaap-esqueleto .e-nota{width:50px;height:38px;border-radius:10px;}
+  @keyframes tiaap-brilho{0%{background-position:100% 0;}100%{background-position:-100% 0;}}
+  @media (prefers-reduced-motion:reduce){.tiaap-esqueleto span,.tiaap-etapa.is-atual i{animation:none;}}
   .tiaap-perfil{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0.75rem;align-items:start;padding:0.75rem 0.85rem;border:1px solid var(--line-soft);border-radius:10px;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit;}
   .tiaap-perfil:hover{border-color:var(--brand-300);}
   .tiaap-perfil.is-ativo{border-color:var(--brand-700);box-shadow:0 0 0 2px rgba(11,82,148,.14);}
@@ -3412,6 +3441,9 @@ Vale Transporte para Boituva</textarea>
                 <option value="baixa">Baixa (0 a 49)</option>
               </select>
               <label><input type="checkbox" id="tiaap-ocultar-banco"> Ocultar quem já está no Banco</label>
+              <span class="tiaap-densidade" role="group" aria-label="Densidade da lista">
+                <button type="button" data-tiaap-densidade="compacto">Compacto</button><button type="button" data-tiaap-densidade="detalhado">Detalhado</button>
+              </span>
             </div>
             <div class="tiaap-cards" id="tiaap-cards">
               <div class="tiaap-vazio">
@@ -10129,6 +10161,30 @@ Vale Transporte para Boituva</textarea>
     return '<span class="' + classe + '">' + iniciais + '</span>';
   }
 
+  // "Sorocaba, São Paulo, Brazil" / "Votorantim, State of São Paulo, Brasil"
+  // → "Sorocaba – SP". Fora do Brasil (ou sem UF reconhecida) fica como veio.
+  var TIAAP_UF_POR_NOME = { 'acre': 'AC', 'alagoas': 'AL', 'amapa': 'AP', 'amazonas': 'AM', 'bahia': 'BA', 'ceara': 'CE',
+    'distrito federal': 'DF', 'espirito santo': 'ES', 'goias': 'GO', 'maranhao': 'MA', 'mato grosso': 'MT',
+    'mato grosso do sul': 'MS', 'minas gerais': 'MG', 'para': 'PA', 'paraiba': 'PB', 'parana': 'PR', 'pernambuco': 'PE',
+    'piaui': 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN', 'rio grande do sul': 'RS', 'rondonia': 'RO',
+    'roraima': 'RR', 'santa catarina': 'SC', 'sao paulo': 'SP', 'sergipe': 'SE', 'tocantins': 'TO' };
+  function tiaapLocal(texto) {
+    if (!texto) return '';
+    var partes = String(texto).split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+    var brasil = partes.length && /^(brazil|brasil)$/.test(normalizarTexto(partes[partes.length - 1]));
+    if (brasil) partes.pop();
+    if (!partes.length) return 'Brasil';
+    // Só o estado ("São Paulo, Brazil"): "SP" sozinho seria ambíguo.
+    if (partes.length === 1 && TIAAP_UF_POR_NOME[normalizarTexto(partes[0]).replace(/^(state of|estado de)\s+/, '').trim()]) {
+      return 'Estado de ' + partes[0].replace(/^(state of|estado de)\s+/i, '');
+    }
+    var ultimo = normalizarTexto(partes[partes.length - 1]).replace(/^(state of|estado de)\s+/, '').trim();
+    var uf = TIAAP_UF_POR_NOME[ultimo] || (/^[a-z]{2}$/.test(ultimo) && Object.keys(TIAAP_UF_POR_NOME).some(function (k) { return TIAAP_UF_POR_NOME[k] === ultimo.toUpperCase(); }) ? ultimo.toUpperCase() : null);
+    if (!uf) return brasil ? partes.join(', ') : String(texto).trim();
+    partes.pop();
+    return partes.length ? partes[0] + ' – ' + uf : uf;
+  }
+
   function tiaapChave(perfil) { return perfil.fonte + '|' + (perfil.id_externo || perfil.nome); }
 
   function tiaapNota(r) {
@@ -10443,7 +10499,30 @@ Vale Transporte para Boituva</textarea>
     }).join('');
   }
 
+  var TIAAP_DENSIDADE_KEY = 'arq_rsia_tiaap_densidade';
+  var tiaapDensidade = 'compacto';
+  try { if (localStorage.getItem(TIAAP_DENSIDADE_KEY) === 'detalhado') tiaapDensidade = 'detalhado'; } catch (e) {}
+
+  function tiaapLinhasCard(cargoEmpresa, local) {
+    if (tiaapDensidade === 'compacto') {
+      return '<span class="tiaap-sub" style="display:block;" title="' + escapeHtml(cargoEmpresa + ' · ' + local) + '">' +
+        escapeHtml(cargoEmpresa) + ' <span style="opacity:.75;">· ' + escapeHtml(local) + '</span></span>';
+    }
+    return '<span class="tiaap-sub" style="display:block;">' + escapeHtml(cargoEmpresa) + '</span>' +
+      '<span class="tiaap-sub" style="display:block;">' + escapeHtml(local) + '</span>';
+  }
+
+  function aplicarDensidadeTiaap() {
+    tiaapCards.classList.toggle('tiaap-cards--compacto', tiaapDensidade === 'compacto');
+    document.querySelectorAll('[data-tiaap-densidade]').forEach(function (b) {
+      var ativo = b.getAttribute('data-tiaap-densidade') === tiaapDensidade;
+      b.classList.toggle('is-ativo', ativo);
+      b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    });
+  }
+
   function renderizarListaTiaap() {
+    aplicarDensidadeTiaap();
     var busca = tiaap.busca;
     var classificacao = tiaapFiltroClassificacao.value;
     var visiveis = busca.resultados.filter(function (r) {
@@ -10464,12 +10543,16 @@ Vale Transporte para Boituva</textarea>
         var p = r.perfil;
         var chave = tiaapChave(p);
         var selos = htmlSelosCardTiaap(r.criterios);
+        var cargoEmpresa = [p.cargo_atual, p.empresa_atual].filter(Boolean).join(' · ') || 'Cargo não informado';
         return '<button type="button" class="tiaap-perfil' + (chave === tiaap.selecionado ? ' is-ativo' : '') + '" data-tiaap-perfil="' + escapeHtml(chave) + '">' +
           tiaapAvatar(p) +
-          '<span><span class="tiaap-nome">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '</span>' +
-          '<span class="tiaap-sub" style="display:block;">' + escapeHtml([p.cargo_atual, p.empresa_atual].filter(Boolean).join(' · ') || 'Cargo não informado') + '</span>' +
-          '<span class="tiaap-sub" style="display:block;">' + escapeHtml(p.localizacao || 'Local não informado') + '</span>' +
-          '<span class="tiaap-selos">' + selos + '</span></span>' +
+          // Compacto: selos na linha do nome (2 linhas por card); detalhado: abaixo.
+          (tiaapDensidade === 'compacto'
+            ? '<span><span class="tiaap-nome">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '<span class="tiaap-selos">' + selos + '</span></span>' +
+              tiaapLinhasCard(cargoEmpresa, tiaapLocal(p.localizacao) || 'Local não informado') + '</span>'
+            : '<span><span class="tiaap-nome">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '</span>' +
+              tiaapLinhasCard(cargoEmpresa, tiaapLocal(p.localizacao) || 'Local não informado') +
+              '<span class="tiaap-selos">' + selos + '</span></span>') +
           tiaapNota(r) + '</button>';
       }).join('');
     }
@@ -10491,6 +10574,12 @@ Vale Transporte para Boituva</textarea>
       ' · cerca de ' + formatarUSD(0.0038) + ' a cada 10 perfis');
     (busca.avisos || []).forEach(function (a) { partes.push('⚠ ' + a); });
     info.innerHTML = partes.map(escapeHtml).join(' · ');
+  }
+
+  // O trecho de cidade/UF é a própria localização do perfil: mesmo formato
+  // "Sorocaba – SP" do card.
+  function tiaapTrechoCriterio(c, p) {
+    return (c.criterio === 'cidades' || c.criterio === 'estados') && c.trecho === p.localizacao ? tiaapLocal(c.trecho) : c.trecho;
   }
 
   function renderizarDetalheTiaap() {
@@ -10518,12 +10607,12 @@ Vale Transporte para Boituva</textarea>
       var s = TIAAP_STATUS[c.status];
       return '<div class="tiaap-criterio"><span class="tiaap-selo tiaap-selo--' + c.status + '">' + s[0] + ' ' + s[1] + '</span>' +
         '<span><strong>' + TIAAP_ROTULOS[c.criterio] + '</strong> · ' + escapeHtml(c.valor) + '</span>' +
-        (c.trecho ? '<span class="tiaap-criterio__trecho">' + escapeHtml(c.trecho) + '</span>' : '') + '</div>';
+        (c.trecho ? '<span class="tiaap-criterio__trecho">' + escapeHtml(tiaapTrechoCriterio(c, p)) + '</span>' : '') + '</div>';
     }).join('');
     var experiencias = (p.experiencias || []).map(function (e, i) {
       var periodo = [tiaapPeriodo(e.inicio), e.fim ? tiaapPeriodo(e.fim) : (e.inicio ? 'atual' : '')].filter(Boolean).join(' – ');
       return '<li class="' + (!e.fim && i === 0 ? 'is-atual' : '') + '"><strong>' + escapeHtml(e.cargo || 'Cargo não informado') + '</strong>' +
-        '<span>' + escapeHtml([e.empresa, periodo, e.local].filter(Boolean).join(' · ')) + '</span></li>';
+        '<span>' + escapeHtml([e.empresa, periodo, tiaapLocal(e.local)].filter(Boolean).join(' · ')) + '</span></li>';
     }).join('');
     var formacao = (p.formacao || []).map(function (f) {
       return '<li><strong>' + escapeHtml(f.curso || 'Curso não informado') + '</strong><span>' +
@@ -10533,7 +10622,7 @@ Vale Transporte para Boituva</textarea>
       '<div class="tiaap-detalhe__topo">' + tiaapAvatar(p, true) +
         '<div><div class="tiaap-nome" style="font-size:1.05rem;">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '</div>' +
         '<div class="tiaap-sub">' + escapeHtml([p.cargo_atual, p.empresa_atual].filter(Boolean).join(' · ')) + '</div>' +
-        '<div class="tiaap-sub">' + escapeHtml(p.localizacao || '') + (p.setor_empresa ? ' · ' + escapeHtml(p.setor_empresa) : '') + '</div></div>' +
+        '<div class="tiaap-sub">' + escapeHtml(tiaapLocal(p.localizacao)) + (p.setor_empresa ? ' · ' + escapeHtml(p.setor_empresa) : '') + '</div></div>' +
         tiaapNota(r) + '</div>' +
       (acoes.length ? '<div class="tiaap-detalhe__acoes">' + acoes.join('') + '</div>' : '') +
       (r.no_banco ? '<p class="tiaap-sub" style="margin-top:0.6rem;">Já está no Banco de Talentos como <strong>' + escapeHtml(r.no_banco.nome) +
@@ -10558,23 +10647,77 @@ Vale Transporte para Boituva</textarea>
     renderizarDetalheTiaap();
   }
 
+  // A API responde tudo de uma vez: as etapas avançam por tempo, como
+  // indicação do que está acontecendo, e fecham quando a resposta chega.
+  var tiaapCarregando = null;
+  var TIAAP_VAZIO_INICIAL = tiaapCards.innerHTML;
+
+  function htmlEsqueletosTiaap(n) {
+    var um = '<div class="tiaap-esqueleto" aria-hidden="true"><span class="e-avatar"></span><div><span class="e-linha" style="width:45%;"></span>' +
+      '<span class="e-linha" style="width:80%;"></span><span class="e-linha" style="width:35%;"></span></div><span class="e-nota"></span></div>';
+    return new Array(n + 1).join(um);
+  }
+
+  function iniciarCarregamentoTiaap(comIA, mais) {
+    var etapas = (comIA ? ['Interpretando a vaga'] : []).concat([mais ? 'Buscando mais perfis' : 'Buscando perfis nas bases externas', 'Calculando as notas']);
+    var html = '<div class="tiaap-etapas" role="status" aria-live="polite" data-tiaap-carregando>' + etapas.map(function (t, i) {
+      return '<span class="tiaap-etapa' + (i === 0 ? ' is-atual' : '') + '"><i></i>' + t + '</span>';
+    }).join('') + '</div>' + htmlEsqueletosTiaap(mais ? 2 : 5);
+    if (mais) {
+      tiaapCards.insertAdjacentHTML('beforeend', '<div data-tiaap-temporario>' + html + '</div>');
+      tiaapCards.scrollTop = tiaapCards.scrollHeight;
+    } else {
+      tiaapCards.innerHTML = html;
+      tiaapDetalhe.innerHTML = '<div class="tiaap-esqueleto" style="border:0;grid-template-columns:64px minmax(0,1fr);" aria-hidden="true"><span class="e-avatar" style="width:64px;height:64px;"></span>' +
+        '<div><span class="e-linha" style="width:55%;"></span><span class="e-linha" style="width:75%;"></span></div></div>';
+    }
+    var atual = 0;
+    var tempos = comIA ? [3000, 4500] : [3500];
+    var timers = tempos.map(function (ms, i) {
+      return setTimeout(function () { avancarEtapaTiaap(i + 1); }, tempos.slice(0, i + 1).reduce(function (a, b) { return a + b; }, 0));
+    });
+    function avancarEtapaTiaap(ate) {
+      var itens = tiaapCards.querySelectorAll('[data-tiaap-carregando] .tiaap-etapa');
+      itens.forEach(function (el, i) {
+        el.classList.toggle('is-feita', i < ate);
+        el.classList.toggle('is-atual', i === ate);
+      });
+      atual = ate;
+    }
+    tiaapCarregando = { parar: function () { timers.forEach(clearTimeout); var t = tiaapCards.querySelector('[data-tiaap-temporario]'); if (t) t.remove(); } };
+  }
+
+  function pararCarregamentoTiaap(restaurar) {
+    if (!tiaapCarregando) return;
+    tiaapCarregando.parar();
+    tiaapCarregando = null;
+    if (!restaurar) return;
+    if (tiaap.busca) { renderizarListaTiaap(); renderizarDetalheTiaap(); }
+    else {
+      tiaapCards.innerHTML = TIAAP_VAZIO_INICIAL;
+      tiaapDetalhe.innerHTML = '<div class="tiaap-vazio">Selecione um perfil para ver o motivo da nota, o histórico profissional e a formação.</div>';
+    }
+  }
+
   function executarBuscaTiaap(corpo, botao, textoOcupado) {
     var textoOriginal = botao.textContent;
     botao.disabled = true;
     botao.textContent = textoOcupado;
+    iniciarCarregamentoTiaap(!corpo.filtros, !!corpo.busca_id);
     return apiFetch('/talent-iaap/buscar', { method: 'POST', body: JSON.stringify(corpo) })
       .then(function (res) {
         if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível concluir a busca.'); });
         return res.json();
       })
       .then(function (dados) {
+        pararCarregamentoTiaap(false);
         aplicarBuscaTiaap(dados);
         mostrarVagaToast(dados.resultados.length + ' perfis · custo desta busca ' + formatarUSD(dados.custo_usd) +
           (dados.avisos.length ? ' · ' + dados.avisos.join(' ') : ''), dados.avisos.length ? 'info' : 'success');
         carregarTalentIAAP();
         return true;
       })
-      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); return false; })
+      .catch(function (erro) { pararCarregamentoTiaap(true); mostrarVagaToast(erro.message, 'error'); return false; })
       .finally(function () { botao.disabled = false; botao.textContent = textoOriginal; });
   }
 
@@ -10696,6 +10839,13 @@ Vale Transporte para Boituva</textarea>
       btnTiaapMais, 'Buscando mais…');
   });
   tiaapFiltroClassificacao.addEventListener('change', renderizarListaTiaap);
+  document.querySelector('.tiaap-densidade').addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-tiaap-densidade]');
+    if (!botao) return;
+    tiaapDensidade = botao.getAttribute('data-tiaap-densidade');
+    try { localStorage.setItem(TIAAP_DENSIDADE_KEY, tiaapDensidade); } catch (e) {}
+    if (tiaap.busca) renderizarListaTiaap(); else aplicarDensidadeTiaap();
+  });
   tiaapOcultarBanco.addEventListener('change', renderizarListaTiaap);
 
   document.getElementById('btn-tiaap-historico').addEventListener('click', function () {
