@@ -27,11 +27,14 @@ logger = logging.getLogger(__name__)
 
 class TregError(Exception):
     def __init__(self, mensagem: str, status: int | None = None, detalhe: str | None = None,
-                 tentar_em_segundos: int | None = None):
+                 tentar_em_segundos: int | None = None, codigo: str | None = None):
         super().__init__(mensagem)
         self.status = status
         self.detalhe = detalhe
         self.tentar_em_segundos = tentar_em_segundos
+        # Ex.: "route_max_cost" — todos os provedores restantes custam mais
+        # que o teto por chamada (não é falta de saldo).
+        self.codigo = codigo
 
 
 @dataclass
@@ -66,10 +69,22 @@ def _inteiro(valor: Optional[str]) -> Optional[int]:
         return None
 
 
+def _codigo_erro(resposta: httpx.Response) -> Optional[str]:
+    try:
+        detalhe = resposta.json().get("detail")
+    except (ValueError, AttributeError):
+        return None
+    return detalhe.get("error") if isinstance(detalhe, dict) else None
+
+
 def _erro(resposta: httpx.Response, endpoint: str) -> TregError:
     status, corpo = resposta.status_code, resposta.text[:500]
+    codigo = _codigo_erro(resposta)
     if status in (401, 403):
         mensagem = "Token do treg inválido ou sem acesso. Verifique TREG_TOKEN/TREG_ORG no backend/.env."
+    elif status == 402 and codigo == "route_max_cost":
+        mensagem = ("Os provedores disponíveis para esta consulta custam mais que o teto por chamada "
+                    f"(US$ {config.TREG_CUSTO_MAXIMO_USD:.2f}, TREG_CUSTO_MAXIMO_USD).")
     elif status == 402:
         mensagem = ("Saldo do treg insuficiente ou custo acima do teto por chamada "
                     "(TREG_CUSTO_MAXIMO_USD). Recarregue a conta em treg.to.")
@@ -79,7 +94,7 @@ def _erro(resposta: httpx.Response, endpoint: str) -> TregError:
         mensagem = f"Endpoint {endpoint} não encontrado no catálogo do treg."
     else:
         mensagem = f"O treg retornou erro {status} ao chamar {endpoint}."
-    return TregError(mensagem, status, corpo, _inteiro(resposta.headers.get("Retry-After")))
+    return TregError(mensagem, status, corpo, _inteiro(resposta.headers.get("Retry-After")), codigo)
 
 
 def chamar(endpoint: str, corpo: dict, custo_maximo_usd: Optional[float] = None) -> RespostaTreg:

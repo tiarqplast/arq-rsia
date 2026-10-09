@@ -1282,6 +1282,14 @@
   .tiaap-exemplos{display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;margin-top:0.9rem;}
   .tiaap-exemplos button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0.25rem 0.7rem;font-size:0.76rem;color:var(--brand-700);cursor:pointer;}
   .tiaap-exemplos button:hover{border-color:var(--brand-700);}
+  .tiaap-contato{display:flex;flex-direction:column;gap:0.15rem;}
+  .tiaap-contato__linha{display:grid;grid-template-columns:18px 70px minmax(0,1fr);gap:0.5rem;align-items:center;font-size:0.82rem;padding:0.3rem 0;min-height:2rem;}
+  .tiaap-contato__linha svg{color:var(--ink-500);}
+  .tiaap-contato__linha > span:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;min-width:0;overflow-wrap:anywhere;}
+  .tiaap-contato__linha a{color:var(--brand-700);font-weight:600;}
+  .tiaap-contato__rotulo{color:var(--ink-500);font-size:0.76rem;}
+  .tiaap-contato__copiar{width:24px;height:24px;font-size:0.85rem;}
+  .tiaap-contato__lgpd{font-size:0.72rem;color:var(--ink-500);margin-top:0.35rem;}
   .tiaap-check{display:flex;gap:0.55rem;align-items:flex-start;font-size:0.8rem;color:var(--ink-700);margin:0.7rem 0;line-height:1.4;}
   .tiaap-check input{margin-top:0.2rem;flex-shrink:0;}
   .tiaap-homonimo{border:1px solid rgba(245,158,11,0.4);background:rgba(245,158,11,0.08);border-radius:8px;padding:0.7rem 0.85rem;margin-bottom:0.9rem;font-size:0.8rem;color:#92400e;}
@@ -1436,6 +1444,7 @@
 <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="16" y="4" width="5" height="16" rx="1.5"/></symbol>
 <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M11 6.5 12 5.5a4 4 0 0 1 5.66 5.66L16.5 12.3"/><path d="M13 17.5 12 18.5a4 4 0 0 1-5.66-5.66L7.5 11.7"/></symbol>
@@ -9910,6 +9919,86 @@ Vale Transporte para Boituva</textarea>
     return (c.criterio === 'cidades' || c.criterio === 'estados') && c.trecho === p.localizacao ? tiaapLocal(c.trecho) : c.trecho;
   }
 
+  // ---- Contato do perfil: LinkedIn e, sob demanda (cobrado), e-mail e telefone ----
+  var TIAAP_EMAIL_STATUS = {
+    verificado: ['atende', 'Verificado'], nao_verificado: ['sem_dado', 'Não verificado'],
+    invalido: ['nao_atende', 'Não entregável']
+  };
+
+  function tiaapFormatarTelefone(valor) {
+    var d = String(valor || '').replace(/\D/g, '');
+    if (d.length >= 12 && d.indexOf('55') === 0) d = d.slice(2);
+    if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return valor;
+  }
+
+  function tiaapNaoEncontrado(status) {
+    if (status !== 'acima_do_teto') return 'Não encontrado';
+    var teto = formatarUSD(tiaap.status ? tiaap.status.custo_maximo_usd : 0.1);
+    return '<span title="Os provedores mais baratos não acharam; os restantes custam mais que ' + teto + ' por consulta. Nada foi cobrado.">Não encontrado nos provedores até ' + teto + '</span>';
+  }
+
+  function htmlContatoTiaap(p) {
+    var c = p.contato || {};
+    var pode = podeEditarTela('talent_iaap') && !tiaap.busca.expurgada;
+    var temLinkedin = p.linkedin_url && /^https:\/\//.test(p.linkedin_url);
+    var linhas = [];
+    linhas.push('<div class="tiaap-contato__linha"><svg width="15" height="15" aria-hidden="true"><use href="#i-link"/></svg><span class="tiaap-contato__rotulo">LinkedIn</span><span>' +
+      (temLinkedin ? '<a href="' + escapeHtml(p.linkedin_url) + '" target="_blank" rel="noopener noreferrer">Abrir perfil ↗</a>' : '<span class="tiaap-sub">Não informado</span>') + '</span></div>');
+    var email;
+    if (c.email) {
+      var st = TIAAP_EMAIL_STATUS[c.email_status] || TIAAP_EMAIL_STATUS.nao_verificado;
+      email = '<a href="mailto:' + escapeHtml(c.email) + '">' + escapeHtml(c.email) + '</a> <span class="tiaap-selo tiaap-selo--' + st[0] + '">' + st[1] + '</span>' +
+        '<button type="button" class="vf-icon-button tiaap-contato__copiar" data-tiaap-copiar="' + escapeHtml(c.email) + '" title="Copiar e-mail" aria-label="Copiar e-mail">⧉</button>';
+    } else if (c.email_buscado_em) {
+      email = '<span class="tiaap-sub">' + tiaapNaoEncontrado(c.email_status) + '</span>';
+    } else if (pode && temLinkedin) {
+      email = '<button type="button" class="btn btn--ghost btn--small" data-tiaap-contato="email">Buscar e-mail · ~' + formatarUSD(0.005) + '</button>';
+    } else {
+      email = '<span class="tiaap-sub">' + (temLinkedin ? 'Não buscado' : 'Sem LinkedIn para buscar') + '</span>';
+    }
+    linhas.push('<div class="tiaap-contato__linha"><svg width="15" height="15" aria-hidden="true"><use href="#i-mail"/></svg><span class="tiaap-contato__rotulo">E-mail</span><span>' + email + '</span></div>');
+    var telefone;
+    if (c.telefone) {
+      telefone = '<a href="tel:' + escapeHtml(c.telefone) + '">' + escapeHtml(tiaapFormatarTelefone(c.telefone)) + '</a>' +
+        (c.telefone_tipo === 'mobile' ? ' <span class="tiaap-selo tiaap-selo--resumo">Celular</span>' : '') +
+        '<button type="button" class="vf-icon-button tiaap-contato__copiar" data-tiaap-copiar="' + escapeHtml(tiaapFormatarTelefone(c.telefone)) + '" title="Copiar telefone" aria-label="Copiar telefone">⧉</button>';
+    } else if (c.telefone_buscado_em) {
+      telefone = '<span class="tiaap-sub">' + tiaapNaoEncontrado(c.telefone_status) + '</span>';
+    } else if (pode && temLinkedin) {
+      telefone = '<button type="button" class="btn btn--ghost btn--small" data-tiaap-contato="telefone" title="O treg tenta do provedor mais barato ao mais caro, até ' + formatarUSD(tiaap.status ? tiaap.status.custo_maximo_usd : 0.1) + ' por busca; sem resultado, não cobra.">Buscar telefone · a partir de ' + formatarUSD(0.005) + '</button>';
+    } else {
+      telefone = '<span class="tiaap-sub">' + (temLinkedin ? 'Não buscado' : 'Sem LinkedIn para buscar') + '</span>';
+    }
+    linhas.push('<div class="tiaap-contato__linha"><svg width="15" height="15" aria-hidden="true"><use href="#i-phone"/></svg><span class="tiaap-contato__rotulo">Telefone</span><span>' + telefone + '</span></div>');
+    var aviso = (c.email || c.telefone) ? '<p class="tiaap-contato__lgpd">Use apenas para apresentar oportunidades profissionais e, no primeiro contato, informe a origem dos dados (perfil profissional público).</p>' : '';
+    return '<div class="tiaap-contato">' + linhas.join('') + aviso + '</div>';
+  }
+
+  function buscarContatoTiaap(tipo, botao) {
+    var r = tiaapResultadoSelecionado();
+    if (!r) return;
+    botao.disabled = true;
+    botao.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Buscando…';
+    apiFetch('/talent-iaap/buscas/' + tiaap.busca.busca_id + '/contato', { method: 'POST', body: JSON.stringify({
+      fonte: r.perfil.fonte, id_externo: r.perfil.id_externo, tipo: tipo }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível buscar o contato.'); });
+        return res.json();
+      })
+      .then(function (dados) {
+        r.perfil.contato = dados.contato;
+        tiaap.busca.custo_total_usd = dados.custo_total_usd;
+        var achou = tipo === 'email' ? dados.contato.email : dados.contato.telefone;
+        mostrarVagaToast((tipo === 'email' ? 'E-mail ' : 'Telefone ') + (achou ? 'encontrado' : 'não encontrado') + ' · custo ' + formatarUSD(dados.custo_usd));
+        renderizarDetalheTiaap();
+        renderizarListaTiaap();
+        carregarTalentIAAP();
+      })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); renderizarDetalheTiaap(); });
+  }
+
   function renderizarDetalheTiaap() {
     var r = tiaap.busca && tiaap.busca.resultados.find(function (x) { return tiaapChave(x.perfil) === tiaap.selecionado; });
     if (!r) {
@@ -9918,9 +10007,6 @@ Vale Transporte para Boituva</textarea>
     }
     var p = r.perfil;
     var acoes = [];
-    if (p.linkedin_url && /^https:\/\//.test(p.linkedin_url)) {
-      acoes.push('<a class="btn btn--ghost btn--small" href="' + escapeHtml(p.linkedin_url) + '" target="_blank" rel="noopener noreferrer"><svg width="14" height="14" aria-hidden="true"><use href="#i-link"/></svg>Abrir LinkedIn</a>');
-    }
     var confirmado = r.no_banco && r.no_banco.confianca === 'confirmado';
     if (!confirmado && !tiaap.busca.expurgada && podeEditarTela('talent_iaap') && podeEditarTela('banco_talentos')) {
       acoes.unshift('<button type="button" class="btn btn--primary btn--small" data-tiaap-importar><svg width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg>Importar para o Banco</button>');
@@ -9955,6 +10041,7 @@ Vale Transporte para Boituva</textarea>
       (acoes.length ? '<div class="tiaap-detalhe__acoes">' + acoes.join('') + '</div>' : '') +
       (r.no_banco ? '<p class="tiaap-sub" style="margin-top:0.6rem;">Já está no Banco de Talentos como <strong>' + escapeHtml(r.no_banco.nome) +
         '</strong> (' + TIAAP_CONFIANCA[r.no_banco.confianca] + ').</p>' : '') +
+      '<h3>Contato</h3>' + htmlContatoTiaap(p) +
       '<h3>Por que esta nota</h3>' + (criterios || '<p class="tiaap-sub">Sem critérios avaliados.</p>') +
       (p.resumo ? '<h3>Resumo</h3><p class="tiaap-sub">' + escapeHtml(p.resumo) + '</p>' : '') +
       '<h3>Experiência</h3>' + (experiencias ? '<ul class="tiaap-tempo">' + experiencias + '</ul>' : '<p class="tiaap-sub">Não informada pela fonte.</p>') +
@@ -10072,6 +10159,16 @@ Vale Transporte para Boituva</textarea>
     if (botao) { abrirCandidatoDetalhePorId(botao.getAttribute('data-tiaap-abrir-candidato')); return; }
     var inscrever = evt.target.closest('[data-tiaap-inscrever]');
     if (inscrever) { inscreverCandidatoTiaap(inscrever.getAttribute('data-tiaap-inscrever')); return; }
+    var contato = evt.target.closest('[data-tiaap-contato]');
+    if (contato) { buscarContatoTiaap(contato.getAttribute('data-tiaap-contato'), contato); return; }
+    var copiar = evt.target.closest('[data-tiaap-copiar]');
+    if (copiar) {
+      var texto = copiar.getAttribute('data-tiaap-copiar');
+      (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject())
+        .then(function () { mostrarVagaToast('Copiado: ' + texto); })
+        .catch(function () { mostrarVagaToast('Não foi possível copiar.', 'error'); });
+      return;
+    }
     if (evt.target.closest('[data-tiaap-importar]')) abrirImportacaoTiaap();
   });
 
@@ -10109,7 +10206,8 @@ Vale Transporte para Boituva</textarea>
     }
     tiaapImportarHomonimo.checked = false;
     tiaapImportarLgpd.checked = false;
-    document.getElementById('tiaap-importar-email').value = '';
+    var contatoPerfil = r.perfil.contato || {};
+    document.getElementById('tiaap-importar-email').value = contatoPerfil.email && contatoPerfil.email_status !== 'invalido' ? contatoPerfil.email : '';
     var podeInscrever = podeEditarTela('pipeline');
     document.getElementById('tiaap-importar-inscrever-linha').hidden = !podeInscrever;
     document.getElementById('tiaap-importar-inscrever').checked = false;

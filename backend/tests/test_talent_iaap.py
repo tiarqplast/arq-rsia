@@ -527,3 +527,89 @@ def test_prospectado_sem_email_pode_ser_editado_e_ganhar_email(client, db_sessio
     # Depois de informado, o e-mail não pode voltar a ficar vazio.
     assert client.put(f"/api/candidatos/{candidato_id}", json={"nome": "Maria Teste", "email": ""},
                       headers=headers).status_code == 400
+
+
+# ---- Contato sob demanda ----
+
+@pytest.fixture()
+def contato_fake(monkeypatch):
+    estado = {"email": [], "telefone": []}
+
+    def email(perfil):
+        estado["email"].append(perfil["nome"])
+        return talent_fontes.ResultadoContato("maria@rose-plastic.com.br", "verificado", custo_micro=4834, call_ids=["c1", "c2"])
+
+    def telefone(perfil, email=None):
+        estado["telefone"].append(email)
+        return talent_fontes.ResultadoContato("+5515999990000", "encontrado", tipo_linha="mobile", custo_micro=4834, call_ids=["c3"])
+
+    monkeypatch.setattr(talent_fontes, "buscar_email", email)
+    monkeypatch.setattr(talent_fontes, "buscar_telefone", telefone)
+    return estado
+
+
+def test_contato_cobra_uma_vez_guarda_no_perfil_e_audita_sem_o_dado(client, db_session, criar_recrutador, token_recrutador,
+                                                                     fontes_fake, contato_fake):
+    headers = token_recrutador(criar_recrutador(nome="Ana RH"))
+    busca = _busca_salva(client, headers)
+    url = f"/api/talent-iaap/buscas/{busca['busca_id']}/contato"
+
+    email = client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "email"}, headers=headers)
+    assert email.status_code == 200, email.text
+    assert email.json()["contato"]["email"] == "maria@rose-plastic.com.br"
+    assert email.json()["contato"]["email_status"] == "verificado"
+    assert email.json()["custo_usd"] == pytest.approx(0.004834)
+    assert email.json()["custo_total_usd"] == pytest.approx(0.007 + 0.004834)
+
+    de_novo = client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "email"}, headers=headers).json()
+    assert de_novo["custo_usd"] == 0 and contato_fake["email"] == ["Maria Teste"]
+
+    telefone = client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "telefone"}, headers=headers).json()
+    assert telefone["contato"]["telefone"] == "+5515999990000" and telefone["contato"]["email"] == "maria@rose-plastic.com.br"
+    assert contato_fake["telefone"] == ["maria@rose-plastic.com.br"]  # o e-mail achado ajuda a achar o telefone
+
+    reaberta = client.get(f"/api/talent-iaap/buscas/{busca['busca_id']}", headers=headers).json()
+    assert reaberta["resultados"][0]["perfil"]["contato"]["telefone_tipo"] == "mobile"
+    salvo = db_session.get(TalentBusca, busca["busca_id"])
+    db_session.refresh(salvo)
+    assert salvo.custo_micro == 7000 + 2 * 4834 and salvo.chamadas == 1 + 2 + 1
+    eventos = db_session.query(AuditoriaEvento).filter_by(acao="buscou contato de perfil externo").all()
+    assert len(eventos) == 2 and all(e.responsavel == "Ana RH" for e in eventos)
+    assert all("rose-plastic" not in e.descricao and "99999" not in e.descricao for e in eventos)
+    assert "encontrado, custo US$ 0.0048" in eventos[0].descricao
+
+    # Importado depois, o telefone já entra no cadastro.
+    candidato_id = client.post(f"/api/talent-iaap/buscas/{busca['busca_id']}/importar", json={
+        "fonte": "exa", "id_externo": "x", "email": "maria@rose-plastic.com.br", "confirmacao_lgpd": True,
+    }, headers=headers).json()["candidato_id"]
+    candidato = db_session.get(Candidato, candidato_id)
+    assert (candidato.email, candidato.telefone) == ("maria@rose-plastic.com.br", "+5515999990000")
+
+
+def test_contato_validacoes_e_permissao(client, db_session, criar_recrutador, token_recrutador, fontes_fake, contato_fake,
+                                        criar_perfil_acesso, monkeypatch):
+    headers = token_recrutador(criar_recrutador())
+    busca = _busca_salva(client, headers)
+    url = f"/api/talent-iaap/buscas/{busca['busca_id']}/contato"
+    assert client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "fax"}, headers=headers).status_code == 422
+    assert client.post(url, json={"fonte": "exa", "id_externo": "nao-existe", "tipo": "email"}, headers=headers).status_code == 404
+    assert client.post("/api/talent-iaap/buscas/999/contato", json={"fonte": "exa", "id_externo": "x", "tipo": "email"},
+                       headers=headers).status_code == 404
+    criar_perfil_acesso("so_consulta", talent_iaap="visualizar")
+    consulta = token_recrutador(criar_recrutador(email="c@teste.com", perfil="so_consulta"))
+    assert client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "email"}, headers=consulta).status_code == 403
+
+    def sem_linkedin(perfil):
+        raise ValueError("Este perfil não tem LinkedIn; sem ele não é possível buscar o contato.")
+    monkeypatch.setattr(talent_fontes, "buscar_email", sem_linkedin)
+    resposta = client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "email"}, headers=headers)
+    assert resposta.status_code == 422 and "LinkedIn" in resposta.json()["detail"]
+
+    def sem_saldo(perfil):
+        raise treg_client.TregError("Saldo do treg insuficiente.", 402)
+    monkeypatch.setattr(talent_fontes, "buscar_email", sem_saldo)
+    assert client.post(url, json={"fonte": "exa", "id_externo": "x", "tipo": "email"}, headers=headers).status_code == 402
+    # Falhas não marcam o contato como buscado: dá para tentar de novo.
+    salvo = db_session.get(TalentBusca, busca["busca_id"])
+    db_session.refresh(salvo)
+    assert "email_buscado_em" not in json.dumps(salvo.resultados)

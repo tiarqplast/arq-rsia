@@ -229,3 +229,103 @@ def test_mesclar_perfis_remove_a_mesma_pessoa_de_outro_provedor():
     ]
     mesclados = talent_fontes.mesclar_perfis(exa, icypeas)
     assert [(p["fonte"], p["id_externo"]) for p in mesclados] == [("exa", "e1"), ("icypeas", "i2")]
+
+
+# ---- Contato sob demanda ----
+
+PERFIL_COM_LINKEDIN = {"fonte": "exa", "id_externo": "x", "nome": "Maria Teste",
+                       "linkedin_url": "https://br.linkedin.com/in/maria-teste"}
+
+
+@pytest.fixture()
+def treg_por_endpoint(monkeypatch):
+    """Responde conforme o endpoint chamado, no formato real do treg."""
+    monkeypatch.setattr(config, "TREG_TOKEN", "token-teste")
+    monkeypatch.setattr(config, "TREG_BASE_URL", "https://treg.teste")
+    estado = {"respostas": {}, "requisicoes": []}
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        endpoint = requisicao.url.path.rsplit("/", 1)[-1]
+        estado["requisicoes"].append((endpoint, json.loads(requisicao.content)))
+        status, corpo, custo = estado["respostas"][endpoint]
+        return httpx.Response(status, content=json.dumps(corpo).encode(), headers={"X-Treg-Cost-Micro": str(custo)})
+
+    monkeypatch.setattr(treg_client, "_cliente_http",
+                        lambda: httpx.Client(transport=httpx.MockTransport(responder)))
+    return estado
+
+
+@pytest.mark.parametrize("saida, status", [
+    ({"valid": True, "status": "valid"}, "verificado"),
+    ({"valid": False, "status": "invalid"}, "invalido"),
+    ({"valid": False, "status": "catch_all"}, "nao_verificado"),
+    ({"valid": False, "status": "unknown"}, "nao_verificado"),
+    ({"valid": None, "status": None}, "nao_verificado"),
+])
+def test_buscar_email_encontra_e_verifica(treg_por_endpoint, saida, status):
+    treg_por_endpoint["respostas"] = {
+        "treg.people.email.find": (200, {"output": {"email": "Maria.Teste@Exemplo.com.br"}}, 4834),
+        "treg.people.email.verify": (200, {"output": saida}, 100),
+    }
+    resultado = talent_fontes.buscar_email(PERFIL_COM_LINKEDIN)
+    assert (resultado.valor, resultado.status, resultado.custo_micro) == ("maria.teste@exemplo.com.br", status, 4934)
+    assert treg_por_endpoint["requisicoes"] == [
+        ("treg.people.email.find", {"linkedin_url": "https://br.linkedin.com/in/maria-teste", "full_name": "Maria Teste"}),
+        ("treg.people.email.verify", {"email": "maria.teste@exemplo.com.br"}),
+    ]
+
+
+def test_buscar_email_nao_encontrado_nem_verifica(treg_por_endpoint):
+    treg_por_endpoint["respostas"] = {"treg.people.email.find": (200, {"output": {"email": None}}, 0)}
+    resultado = talent_fontes.buscar_email(PERFIL_COM_LINKEDIN)
+    assert (resultado.valor, resultado.status) == (None, "nao_encontrado")
+    assert [r[0] for r in treg_por_endpoint["requisicoes"]] == ["treg.people.email.find"]
+
+
+def test_falha_na_verificacao_mantem_email_nao_verificado(treg_por_endpoint):
+    treg_por_endpoint["respostas"] = {
+        "treg.people.email.find": (200, {"output": {"email": "a@b.com"}}, 4834),
+        "treg.people.email.verify": (503, {"error": "treg_saturated"}, 0),
+    }
+    resultado = talent_fontes.buscar_email(PERFIL_COM_LINKEDIN)
+    assert (resultado.valor, resultado.status, resultado.custo_micro) == ("a@b.com", "nao_verificado", 4834)
+
+
+def test_buscar_telefone_envia_email_conhecido(treg_por_endpoint):
+    treg_por_endpoint["respostas"] = {
+        "treg.people.phone.find": (200, {"output": {"phone": "+5515999990000", "line_type": "mobile"}}, 4834)}
+    resultado = talent_fontes.buscar_telefone(PERFIL_COM_LINKEDIN, "a@b.com")
+    assert (resultado.valor, resultado.status, resultado.tipo_linha) == ("+5515999990000", "encontrado", "mobile")
+    assert treg_por_endpoint["requisicoes"][0][1]["email"] == "a@b.com"
+    treg_por_endpoint["respostas"]["treg.people.phone.find"] = (200, {"output": {"phone": None}}, 0)
+    assert talent_fontes.buscar_telefone(PERFIL_COM_LINKEDIN).status == "nao_encontrado"
+
+
+def test_contato_exige_linkedin(treg_por_endpoint):
+    with pytest.raises(ValueError, match="LinkedIn"):
+        talent_fontes.buscar_email({"nome": "Sem Link", "linkedin_url": None})
+    assert treg_por_endpoint["requisicoes"] == []
+
+
+def test_contato_acima_do_teto_vira_nao_encontrado_sem_custo(treg_por_endpoint):
+    recusa = {"detail": {"error": "route_max_cost", "max_cost_micro": 100000, "cheapest_micro": 245000}}
+    treg_por_endpoint["respostas"] = {"treg.people.phone.find": (402, recusa, 0), "treg.people.email.find": (402, recusa, 0)}
+    telefone = talent_fontes.buscar_telefone(PERFIL_COM_LINKEDIN)
+    email = talent_fontes.buscar_email(PERFIL_COM_LINKEDIN)
+    assert (telefone.valor, telefone.status, telefone.custo_micro) == (None, "acima_do_teto", 0)
+    assert (email.valor, email.status) == (None, "acima_do_teto")
+
+
+def test_saldo_insuficiente_continua_erro(treg_por_endpoint):
+    treg_por_endpoint["respostas"] = {"treg.people.phone.find": (402, {"detail": "insufficient balance"}, 0)}
+    with pytest.raises(treg_client.TregError, match="Saldo do treg insuficiente") as erro:
+        talent_fontes.buscar_telefone(PERFIL_COM_LINKEDIN)
+    assert erro.value.codigo is None
+
+
+def test_erro_route_max_cost_tem_mensagem_propria(treg_fake):
+    treg_fake["status"] = 402
+    treg_fake["corpo"] = {"detail": {"error": "route_max_cost"}}
+    with pytest.raises(treg_client.TregError, match="custam mais que o teto") as erro:
+        treg_client.chamar("exa.people.search", {"query": "x"})
+    assert erro.value.codigo == "route_max_cost"
