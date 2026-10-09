@@ -1138,10 +1138,15 @@
 
   /* ---- Talent IAAP: busca de profissionais em bases externas (treg.to) ---- */
   #view-talent-iaap{flex:1;min-height:0;display:flex;flex-direction:column;}
-  .tiaap-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;}
-  .tiaap-gasto{display:flex;align-items:center;gap:0.9rem;font-size:0.75rem;color:var(--ink-500);}
-  .tiaap-gasto__valor{text-align:right;line-height:1.25;}
-  .tiaap-gasto__valor strong{display:block;font-size:1rem;color:var(--ink-800);}
+  .tiaap-topo{display:flex;align-items:center;gap:0.9rem;margin-bottom:0.35rem;}
+  .tiaap-topo label{margin:0;flex:1;}
+  .tiaap-gasto{font-size:0.76rem;color:var(--ink-500);white-space:nowrap;}
+  .tiaap-gasto strong{color:var(--ink-800);}
+  @media (max-width:640px){
+    .tiaap-topo{flex-wrap:wrap;gap:0.4rem 0.9rem;}
+    .tiaap-topo label{flex-basis:100%;}
+    .tiaap-gasto{flex:1;}
+  }
   .tiaap-busca{padding:1rem 1.2rem;flex:0 0 auto;margin-bottom:1rem;}
   .tiaap-busca .busca-iaap__linha textarea{min-height:2.6rem;}
   .tiaap-criterios{display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-top:0.75rem;font-size:0.78rem;color:var(--ink-500);}
@@ -3263,25 +3268,18 @@ Vale Transporte para Boituva</textarea>
       <div id="agenda-cal-tooltip" class="agenda-cal__tooltip" hidden></div>
 
       <div id="view-talent-iaap" hidden>
-        <div class="page-head tiaap-head">
-          <div>
-            <h1>Talent IAAP<span class="dot"></span></h1>
-            <p>Encontre profissionais fora do Banco de Talentos: descreva a vaga e a IAAP busca e pontua perfis em bases externas.</p>
-          </div>
-          <div class="tiaap-gasto">
-            <div class="tiaap-gasto__valor" title="Soma das buscas pagas neste mês (todas as pessoas)">Gasto no mês<strong id="tiaap-gasto-mes">—</strong><span id="tiaap-buscas-mes"></span></div>
-            <button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-historico"><svg width="14" height="14" aria-hidden="true"><use href="#i-clock"/></svg>Histórico</button>
-          </div>
-        </div>
-
         <section class="card tiaap-busca" id="tiaap-desligada" hidden>
           <p><strong>Talent IAAP desligada.</strong> Configure <code>TREG_TOKEN</code> no <code>backend/.env</code> para habilitar a busca em bases externas.</p>
         </section>
 
         <section class="card tiaap-busca busca-iaap" id="tiaap-busca">
+          <div class="tiaap-topo">
+            <label for="tiaap-consulta" id="tiaap-rotulo">Quem você procura?</label>
+            <span class="tiaap-gasto" title="Soma das buscas pagas neste mês (todas as pessoas)">Gasto no mês <strong id="tiaap-gasto-mes">—</strong> · <span id="tiaap-buscas-mes"></span></span>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-historico"><svg width="14" height="14" aria-hidden="true"><use href="#i-clock"/></svg>Histórico</button>
+          </div>
           <p class="tiaap-sub" id="tiaap-somente-consulta" hidden>Seu perfil pode consultar as buscas do <strong>Histórico</strong>, sem custo. Novas buscas são cobradas e exigem a permissão de edição da Talent IAAP.</p>
           <form id="tiaap-form">
-            <label for="tiaap-consulta">Quem você procura?</label>
             <div class="busca-iaap__linha">
               <textarea id="tiaap-consulta" rows="2" maxlength="3000" placeholder="Ex.: Gerente de Produção com experiência em indústria de plásticos (extrusão ou injeção), mínimo 5 anos no cargo, região de Sorocaba" title="Ctrl+Enter busca"></textarea>
               <button type="submit" class="btn btn--primary" id="btn-tiaap-buscar">Buscar com IAAP</button>
@@ -9481,6 +9479,7 @@ Vale Transporte para Boituva</textarea>
         document.getElementById('tiaap-busca').hidden = !status.configurado;
         // Só "visualizar": consulta o histórico, sem novas buscas (cobradas).
         tiaapForm.hidden = !podeBuscar;
+        document.getElementById('tiaap-rotulo').style.visibility = podeBuscar ? '' : 'hidden';
         document.getElementById('tiaap-somente-consulta').hidden = podeBuscar || !status.configurado;
         document.getElementById('tiaap-gasto-mes').textContent = formatarUSD(status.gasto_mes_usd);
         document.getElementById('tiaap-buscas-mes').textContent = status.buscas_mes + (status.buscas_mes === 1 ? ' busca' : ' buscas');
