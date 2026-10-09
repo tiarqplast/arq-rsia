@@ -29,22 +29,15 @@ implantação da primeira camada de permissões por perfil.
 
 ## Próximas correções, em ordem de prioridade
 
-### Talent IAAP — publicação pendente (registrada em 09/10/2026)
+### Talent IAAP — pendências após a publicação (09/10/2026)
 
-Aguarda a validação no dev e a aprovação do usuário. Passos, nesta ordem:
+Publicada em 09/10/2026 (migração aplicada, deploy validado). Falta:
 
-1. Levar os commits da Talent IAAP para a `main` por cherry-pick (fluxo de
-   "Ambientes" no README; o Headcount continua só na `develop`) e push.
-2. Backup (`pg_dump`) e `psql "$DATABASE_URL" -f scripts/migrar_talent_iaap.sql`
-   no banco de produção — cria `talent_buscas`, `candidatos.linkedin_url` e
-   torna `candidatos.email` opcional. Depois,
-   `sudo deploy/deploy.sh --migracoes-aplicadas` (sem a flag ele bloqueia,
-   porque `models.py` mudou).
-3. `TREG_TOKEN` no `backend/.env` da produção e reinício da API. Gerar uma
-   chave `trg_live_...` no painel do treg e revogar o token de identidade
-   usado no desenvolvimento (ele passou pelo chat e exige `TREG_ORG`).
-4. Conceder a permissão Talent IAAP aos perfis que vão usá-la (nenhum recebe
-   por padrão, porque cada busca é cobrada).
+1. Trocar o `TREG_TOKEN` da produção — hoje é o token de identidade do
+   desenvolvimento (passou pelo chat, exige `TREG_ORG` e divide o saldo com o
+   dev) — por uma chave `trg_live_...` própria, e revogar o token antigo.
+2. Conceder a permissão Talent IAAP aos perfis que vão usá-la (nenhum recebe
+   por padrão, porque cada busca é cobrada; o admin já tem acesso).
 
 ### Plano de melhorias de fluxo
 

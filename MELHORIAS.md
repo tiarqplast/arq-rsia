@@ -486,8 +486,7 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
 ## Talent IAAP (2026-10-09)
 
 71. ~~**Talent IAAP — busca de profissionais fora do Banco de Talentos**~~
-    (concluído no desenvolvimento em 09/10/2026; publicação pendente, ver
-    PENDENCIAS_TECNICAS) — nova tela no estilo do Juicebox/PeopleGPT: a IAAP
+    (em produção desde 09/10/2026) — nova tela no estilo do Juicebox/PeopleGPT: a IAAP
     converte a frase do recrutador em critérios, a busca vai à Exa (e à
     Icypeas no "buscar mais") pelo treg.to e cada perfil recebe nota 0-100
     explicável por critério. Histórico com custo e reabertura gratuita,
@@ -495,7 +494,11 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     busca" no modelo do Juicebox, importação para o Banco como Prospectado
     (e-mail opcional, confirmação de legítimo interesse), inscrição em vaga e
     permissão própria `talent_iaap`. Custo medido nos testes: US$ 0,007 por
-    busca de 10 perfis e US$ 0,0038 por 10 perfis no "buscar mais".
+    busca de 10 perfis e US$ 0,0038 por 10 perfis no "buscar mais". Publicação
+    validada pelo fluxo oficial de deploy (473 testes), após backup e
+    `migrar_talent_iaap.sql` no banco de produção; API/site HTTP 200, serviços
+    ativos e `/api/talent-iaap/status` configurado. O token do treg é o mesmo
+    do desenvolvimento (dividem o saldo) até a troca por uma chave `trg_live_`.
 72. **Revelar e-mail e telefone sob demanda (v2)** — `treg.people.email.find`,
     `treg.people.email.verify` e `treg.people.phone.find` (cerca de
     US$ 0,005 por contato encontrado), com o preço mostrado antes do clique e
@@ -525,8 +528,7 @@ só de tela (sem custo de API nem backend); 83-87 são médios; 88-89, maiores.
 77. **Cards de perfil mais compactos** — hoje cabem cerca de 3,5 perfis por
     tela. Cargo · empresa e cidade em uma linha e menos espaçamento levariam a
     6-7 visíveis; opção "compacto / detalhado".
-78. ~~**Selos só para as exceções**~~ (concluído no desenvolvimento em
-    09/10/2026) — a fileira "✓ Cargo ✓ Cidade ✓ UF ✓ Setor" se repetia em
+78. ~~**Selos só para as exceções**~~ (em produção desde 09/10/2026) — a fileira "✓ Cargo ✓ Cidade ✓ UF ✓ Setor" se repetia em
     quase todos os cards e não diferenciava ninguém. O card agora mostra um
     resumo ("✓ 2/3 critérios", ou "✓ Atende os 3 critérios" quando atende
     tudo, com a lista no tooltip) e só os critérios parciais, sem dado ou não
