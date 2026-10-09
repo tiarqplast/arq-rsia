@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-10-09-talent-iaap-ordenar-vistos",
+    "data": "2026-10-09",
+    "tipo": "melhoria",
+    "titulo": "Ordenar perfis e marcar os já vistos",
+    "tela": "Talent IAAP",
+    "resumo": "A lista de perfis pode ser ordenada por nota, por tempo no cargo atual ou pela distância até Boituva, e quem você já abriu fica marcado como Visto.",
+    "como_usar": [
+      "No topo da lista, escolha Maior nota, Mais tempo no cargo ou Mais perto de Boituva. Nas duas últimas, o card mostra o tempo ou a distância usada.",
+      "Os perfis que você já abriu ficam com o nome em cinza e o selo Visto, e o topo mostra quantos já foram vistos. A marcação vale para o seu navegador."
+    ],
+    "quem_pode": "Perfis com a permissão Talent IAAP."
+  },
+  {
     "id": "2026-10-09-talent-iaap-contato",
     "data": "2026-10-09",
     "tipo": "nova_funcao",
