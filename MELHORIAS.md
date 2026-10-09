@@ -525,22 +525,30 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
 Revisão visual feita sobre as capturas dos testes. Itens 77-82 são ajustes
 só de tela (sem custo de API nem backend); 83-87 são médios; 88-89, maiores.
 
-77. **Cards de perfil mais compactos** — hoje cabem cerca de 3,5 perfis por
-    tela. Cargo · empresa e cidade em uma linha e menos espaçamento levariam a
-    6-7 visíveis; opção "compacto / detalhado".
+77. ~~**Cards de perfil mais compactos**~~ (concluído no desenvolvimento em
+    09/10/2026) — cabiam cerca de 3,5 perfis por tela. No modo **Compacto**
+    (padrão) os selos ficam na linha do nome e cargo · empresa · local numa
+    linha só: 8 perfis visíveis numa tela de 900 px, contra 4 no
+    **Detalhado**. A escolha fica salva no navegador.
 78. ~~**Selos só para as exceções**~~ (em produção desde 09/10/2026) — a fileira "✓ Cargo ✓ Cidade ✓ UF ✓ Setor" se repetia em
     quase todos os cards e não diferenciava ninguém. O card agora mostra um
     resumo ("✓ 2/3 critérios", ou "✓ Atende os 3 critérios" quando atende
     tudo, com a lista no tooltip) e só os critérios parciais, sem dado ou não
     atendidos; a UF sai da conta quando a cidade já atende. O painel do perfil
     continua com todos os critérios.
-79. **Carregamento visível** — a busca leva de 3 a 10 s e só o texto do
-    botão muda. Cards em esqueleto e a etapa atual ("Interpretando a vaga →
-    Buscando perfis → Calculando notas").
+79. ~~**Carregamento visível**~~ (concluído no desenvolvimento em
+    09/10/2026) — a busca leva de 3 a 10 s e só o texto do botão mudava.
+    Agora a lista mostra cards em esqueleto e as etapas ("Interpretando a
+    vaga → Buscando perfis nas bases externas → Calculando as notas"; sem a
+    primeira quando a busca vem do modal, sem IA). A API responde tudo de uma
+    vez, então as etapas avançam por tempo, como indicação. No "Buscar mais"
+    os esqueletos entram no fim da lista; em erro, a lista volta como estava.
 80. **Custo antes de buscar** — no próprio botão ("Buscar com IAAP · ~US$
     0,007") e no "Buscar mais", em vez do texto cinza longo do rodapé.
-81. **Local padronizado** — a Exa devolve "Brazil" e a Icypeas "Brasil";
-    exibir sempre "Sorocaba – SP".
+81. ~~**Local padronizado**~~ (concluído no desenvolvimento em 09/10/2026) —
+    a Exa devolve "Brazil" e a Icypeas "Brasil"; card, painel, experiências e
+    trechos de cidade/UF mostram "Sorocaba – SP" ("Estado de São Paulo"
+    quando o perfil só informa o estado). Fora do Brasil, fica como veio.
 82. **Aviso de novidades sobre a lista** — o toast central cobre os cards;
     nesta tela ficaria melhor no canto ou acima do rodapé.
 83. **Perfis já vistos** — marcar quem já foi aberto (nome mais claro ou
