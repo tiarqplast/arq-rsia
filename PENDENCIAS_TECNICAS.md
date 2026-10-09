@@ -23,8 +23,28 @@ implantação da primeira camada de permissões por perfil.
   central em `TAREFAS_IAAP`, coluna `prompt_hash` e teste que falha quando o
   prompt muda sem subir a versão. A tela de Configurações ainda não separa o
   desempenho por versão (MELHORIAS, item 67).
+- Talent IAAP no desenvolvimento (2026-10-09, commits no `develop`): busca
+  externa via treg.to, histórico, importação como Prospectado, modal de
+  filtros e permissão `talent_iaap` (MELHORIAS, item 71). 480 testes passando.
 
 ## Próximas correções, em ordem de prioridade
+
+### Talent IAAP — publicação pendente (registrada em 09/10/2026)
+
+Aguarda a validação no dev e a aprovação do usuário. Passos, nesta ordem:
+
+1. Merge de `develop` em `main` e push (opcionalmente `npm run release:minor`
+   antes, gerando a 1.5.0).
+2. Backup (`pg_dump`) e `psql "$DATABASE_URL" -f scripts/migrar_talent_iaap.sql`
+   no banco de produção — cria `talent_buscas`, `candidatos.linkedin_url` e
+   torna `candidatos.email` opcional. Depois,
+   `sudo deploy/deploy.sh --migracoes-aplicadas` (sem a flag ele bloqueia,
+   porque `models.py` mudou).
+3. `TREG_TOKEN` no `backend/.env` da produção e reinício da API. Gerar uma
+   chave `trg_live_...` no painel do treg e revogar o token de identidade
+   usado no desenvolvimento (ele passou pelo chat e exige `TREG_ORG`).
+4. Conceder a permissão Talent IAAP aos perfis que vão usá-la (nenhum recebe
+   por padrão, porque cada busca é cobrada).
 
 ### Plano de melhorias de fluxo
 
