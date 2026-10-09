@@ -15,7 +15,7 @@ from ..security import get_admin_atual, hash_senha
 router = APIRouter(prefix="/api/recrutadores", tags=["recrutadores"])
 perfis_router = APIRouter(prefix="/api/recrutadores/perfis-acesso", tags=["perfis-acesso"])
 
-TELAS_PERMISSOES = {"dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas"}
+TELAS_PERMISSOES = {"dashboard", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas", "talent_iaap"}
 NIVEIS_PERMISSAO = {"nenhum", "visualizar", "editar"}
 
 
@@ -27,6 +27,7 @@ _ROTULOS_TELAS = {
     "dashboard": "Dashboard", "headcount": "Headcount", "vagas": "Cadastro de vagas e vagas cadastradas",
     "perfis_vaga": "Cadastro de perfis de vaga", "pipeline": "Pipeline de contratações",
     "banco_talentos": "Banco de talentos", "agenda_entrevistas": "Agenda de entrevistas",
+    "talent_iaap": "Talent IAAP",
 }
 
 

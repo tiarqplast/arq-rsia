@@ -1,5 +1,35 @@
 [
   {
+    "id": "2026-10-09-talent-iaap",
+    "data": "2026-10-09",
+    "tipo": "nova_funcao",
+    "titulo": "Talent IAAP: busca de profissionais fora do Banco de Talentos",
+    "tela": "Talent IAAP",
+    "resumo": "Descreva a vaga em linguagem natural e a IAAP procura profissionais em bases externas de perfis (LinkedIn), transforma a frase em critérios e dá a cada perfil uma nota de 0 a 100, explicando critério a critério o que atende, o que é parcial e o que falta.",
+    "como_usar": [
+      "Abra Talent IAAP no menu e escreva quem você procura, por exemplo: \"Gerente de Produção com experiência em indústria de plásticos, mínimo 5 anos no cargo, região de Sorocaba\". Clique em Buscar com IAAP.",
+      "Clique em um perfil para ver o motivo da nota, o histórico profissional, a formação e o link do LinkedIn.",
+      "Em Editar critérios, remova ou acrescente cargos, cidades e setores e use Refazer busca. Buscar mais perfis amplia a mesma busca.",
+      "Cada busca tem um pequeno custo (centavos de dólar), mostrado ao final e somado em Gasto no mês. O Histórico reabre buscas anteriores sem novo custo.",
+      "Em Importar para o Banco, confirme o uso dos dados para oportunidades profissionais. O cadastro entra no Banco de Talentos como Prospectado e pode ser inscrito em uma vaga aberta logo em seguida."
+    ],
+    "quem_pode": "Perfis com a permissão Talent IAAP: visualizar consulta o histórico; editar faz novas buscas. Importar exige também editar o Banco de Talentos."
+  },
+  {
+    "id": "2026-10-09-banco-prospectados",
+    "data": "2026-10-09",
+    "tipo": "melhoria",
+    "titulo": "Prospectados no Banco de Talentos",
+    "tela": "Banco de Talentos",
+    "resumo": "Profissionais importados pela Talent IAAP aparecem com o selo Prospectado e podem ficar sem e-mail até o primeiro contato. Há um novo filtro de origem para encontrá-los.",
+    "como_usar": [
+      "No filtro Origem, escolha Prospectados (Talent IAAP).",
+      "No primeiro contato, informe à pessoa que os dados vieram do perfil profissional público e que ela pode pedir a exclusão.",
+      "Depois do contato, complete o e-mail e os demais dados em Editar cadastro. Depois de informado, o e-mail não pode voltar a ficar vazio."
+    ],
+    "quem_pode": "Perfis com permissão para editar o Banco de Talentos."
+  },
+  {
     "id": "2026-10-06-status-integracoes",
     "data": "2026-10-06",
     "tipo": "melhoria",

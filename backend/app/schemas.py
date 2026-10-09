@@ -111,7 +111,7 @@ class CandidatoReaproveitavelOut(BaseModel):
     candidatura_origem_id: int
     candidato_id: int
     nome: str
-    email: str
+    email: Optional[str] = None
     status_origem: str
     vaga_origem_id: int
     vaga_origem_titulo: str
@@ -241,7 +241,7 @@ class PerfilAcessoOut(PerfilAcessoBase):
 class CandidatoOut(BaseModel):
     id: int
     nome: str
-    email: str
+    email: Optional[str] = None
     cpf: Optional[str] = None
     estado_civil: Optional[str] = None
     formacao: Optional[str] = None
@@ -266,7 +266,7 @@ class CandidatoOut(BaseModel):
 
 class CandidatoUpdate(BaseModel):
     nome: str
-    email: str
+    email: Optional[str] = None
     cpf: Optional[str] = None
     genero: Optional[str] = None
     pais: Optional[str] = None
@@ -331,7 +331,7 @@ class CandidatoBancoOut(BaseModel):
     id: int
     nome: str
     telefone: Optional[str] = None
-    email: str
+    email: Optional[str] = None
     cpf: Optional[str] = None
     genero: Optional[str] = None
     pais: Optional[str] = None
@@ -351,8 +351,11 @@ class CandidatoBancoOut(BaseModel):
     criado_em: datetime
     tem_curriculo: bool = False
     curriculo_nome_original: Optional[str] = None
-    origem: Optional[str] = None  # site | importacao | email | lote (NULL = cadastro antigo)
+    origem: Optional[str] = None  # site | importacao | email | lote | talent_iaap (NULL = cadastro antigo)
     revisao_pendente: bool = False
+    linkedin_url: Optional[str] = None
+    # Perfil externo da Talent IAAP sem o consentimento do cadastro pelo site.
+    prospectado: bool = False
     melhor_aderencia_iaap_pontuacao: Optional[int] = None
     melhor_aderencia_iaap_veredito: Optional[str] = None
     melhor_aderencia_iaap_vaga_titulo: Optional[str] = None
@@ -617,3 +620,140 @@ class RestaurarBackupInput(BaseModel):
     # Frase de confirmação digitada pelo admin — checada de novo aqui (não só
     # no front) porque essa ação substitui TODOS os dados do sistema.
     confirmacao: str
+
+
+# ---- Talent IAAP (app/talent_iaap.py) ----
+
+class FiltrosTalentIAAP(BaseModel):
+    """Critérios da busca externa: valores do mesmo critério são
+    alternativas. `descricao_busca` é a frase enviada à Exa."""
+    cargos: list[str] = Field(default_factory=list)
+    cidades: list[str] = Field(default_factory=list)
+    estados: list[str] = Field(default_factory=list)
+    setores: list[str] = Field(default_factory=list)
+    empresas: list[str] = Field(default_factory=list)
+    formacao: list[str] = Field(default_factory=list)
+    competencias: list[str] = Field(default_factory=list)
+    anos_experiencia_min: Optional[int] = None
+    descricao_busca: str = ""
+
+
+class BuscaTalentIAAPInput(BaseModel):
+    # Texto livre interpretado pela IAAP, ou critérios já revisados no
+    # painel (quando presentes, a IA não é chamada).
+    consulta: Optional[str] = Field(default=None, max_length=3000)
+    filtros: Optional[FiltrosTalentIAAP] = None
+    # "exa" (busca semântica, padrão) e/ou "icypeas" (cargos + cidades, para
+    # "buscar mais").
+    fontes: list[str] = Field(default_factory=lambda: ["exa"])
+    quantidade: int = Field(default=10, ge=1, le=25)
+    # "Buscar mais": continua uma busca do histórico — os perfis novos se
+    # juntam aos anteriores, o custo se soma ao da mesma busca e a Icypeas
+    # segue da página guardada no servidor (o token dela passa de 18 mil
+    # caracteres, então não trafega pelo navegador).
+    busca_id: Optional[int] = None
+
+
+class ExperienciaExternaOut(BaseModel):
+    cargo: Optional[str] = None
+    empresa: Optional[str] = None
+    local: Optional[str] = None
+    inicio: Optional[str] = None
+    fim: Optional[str] = None
+
+
+class FormacaoExternaOut(BaseModel):
+    curso: Optional[str] = None
+    instituicao: Optional[str] = None
+    inicio: Optional[str] = None
+    fim: Optional[str] = None
+
+
+class PerfilExternoOut(BaseModel):
+    fonte: str
+    id_externo: Optional[str] = None
+    nome: str
+    cargo_atual: Optional[str] = None
+    empresa_atual: Optional[str] = None
+    localizacao: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    foto_url: Optional[str] = None
+    resumo: Optional[str] = None
+    setor_empresa: Optional[str] = None
+    experiencias: list[ExperienciaExternaOut] = Field(default_factory=list)
+    formacao: list[FormacaoExternaOut] = Field(default_factory=list)
+
+
+class CriterioTalentOut(BaseModel):
+    criterio: str
+    status: str  # atende | parcial | sem_dado | nao_atende
+    valor: str
+    trecho: str
+
+
+class CandidatoNoBancoOut(BaseModel):
+    candidato_id: int
+    nome: str
+    # "confirmado" (mesmo LinkedIn) | "provavel" (nome + cidade/empresa) | "possivel" (só nome)
+    confianca: str
+
+
+class ResultadoTalentIAAPOut(BaseModel):
+    perfil: PerfilExternoOut
+    pontuacao: int
+    classificacao: str  # alta | media | baixa
+    criterios: list[CriterioTalentOut]
+    no_banco: Optional[CandidatoNoBancoOut] = None
+
+
+class BuscaTalentIAAPOut(BaseModel):
+    busca_id: int
+    filtros: FiltrosTalentIAAP
+    descricao_usada: str
+    fontes_usadas: list[str]
+    resultados: list[ResultadoTalentIAAPOut]
+    custo_usd: float  # desta chamada (0 ao reabrir do histórico)
+    custo_total_usd: float  # da busca, somando os "buscar mais"
+    avisos: list[str] = Field(default_factory=list)
+    total_estimado_icypeas: Optional[int] = None
+    mais_icypeas: bool = False  # há próxima página na busca ampliada
+    expurgada: bool = False
+
+
+class TalentBuscaResumoOut(BaseModel):
+    id: int
+    consulta: Optional[str] = None
+    descricao_usada: str
+    fontes: list[str]
+    total_perfis: int
+    custo_usd: float
+    recrutador_nome: Optional[str] = None
+    criado_em: datetime
+    expurgada: bool
+
+
+class StatusTalentIAAPOut(BaseModel):
+    configurado: bool
+    custo_maximo_usd: float
+    gasto_mes_usd: float
+    buscas_mes: int
+    retencao_dias: int
+
+
+class ImportarPerfilTalentInput(BaseModel):
+    """Perfil escolhido de uma busca do histórico — os dados vêm do que o
+    servidor guardou, nunca do navegador."""
+    fonte: str
+    id_externo: str = Field(max_length=2000)
+    email: Optional[str] = Field(default=None, max_length=254)
+    # Base legal (legítimo interesse): o recrutador confirma o uso para
+    # oportunidade profissional e que informará a origem dos dados.
+    confirmacao_lgpd: bool = False
+    # Já existe alguém com o mesmo nome no Banco: o recrutador conferiu
+    # que é outra pessoa.
+    confirmar_homonimo: bool = False
+
+
+class PerfilImportadoOut(BaseModel):
+    candidato_id: int
+    nome: str

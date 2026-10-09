@@ -152,7 +152,10 @@ class Candidato(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
-    email = Column(String, nullable=False, unique=True, index=True)
+    # Vazio só em perfis externos importados pela Talent IAAP antes do
+    # primeiro contato; único quando preenchido (Postgres e SQLite aceitam
+    # vários NULL numa coluna única).
+    email = Column(String, nullable=True, unique=True, index=True)
     # Obrigatório no cadastro público (o candidato se identifica formalmente);
     # opcional quando o candidato nasce de uma importação de currículo pelo
     # recrutador, que pode não trazer esse dado. Postgres permite múltiplos
@@ -198,9 +201,14 @@ class Candidato(Base):
     perfil_indexado_em = Column(DateTime, nullable=True)
     # De onde veio o cadastro: "site" (formulário público), "importacao"
     # (painel), "email" (caixa de seleção, ver app/email_curriculos.py) ou
-    # "lote" (importação em lote com o Claude, scripts/importar_lote_curriculos.py).
+    # "lote" (importação em lote com o Claude, scripts/importar_lote_curriculos.py)
+    # ou "talent_iaap" (perfil externo importado pela Talent IAAP).
     # NULL nos cadastros anteriores a este campo.
     origem = Column(String, nullable=True)
+    # Perfil do LinkedIn já normalizado (talent_fontes.normalizar_linkedin,
+    # ex.: "linkedin.com/in/fulano"): reconhece na Talent IAAP quem já está
+    # no Banco de Talentos com mais segurança que só o nome.
+    linkedin_url = Column(String, nullable=True, index=True)
     # Importado automaticamente por e-mail e ainda não conferido por um
     # recrutador; editar o cadastro ou "Marcar como revisado" limpa.
     revisao_pendente = Column(Boolean, nullable=False, default=False)
@@ -526,3 +534,29 @@ class Entrevista(Base):
     parecer_modo_llm = Column(String, nullable=True)
     parecer_provedor = Column(String, nullable=True)
     parecer_modelo = Column(String, nullable=True)
+
+
+class TalentBusca(Base):
+    """Histórico da Talent IAAP: cada busca externa paga (e os "buscar mais"
+    que a continuaram), para reabrir sem pagar de novo e acompanhar o gasto.
+    `resultados` guarda os perfis externos — dados de pessoas que não se
+    candidataram — e é apagado após TALENT_RETENCAO_DIAS (LGPD); o registro
+    da busca e o custo permanecem."""
+
+    __tablename__ = "talent_buscas"
+    id = Column(Integer, primary_key=True, index=True)
+    recrutador_id = Column(Integer, ForeignKey("recrutadores.id"), nullable=True, index=True)
+    recrutador_nome = Column(String, nullable=True)
+    consulta = Column(Text, nullable=True)
+    filtros = Column(Text, nullable=False)  # JSON (talent_iaap.normalizar_filtros)
+    descricao_usada = Column(Text, nullable=False)
+    fontes = Column(String, nullable=False)  # "exa,icypeas" — todas as já usadas
+    resultados = Column(Text, nullable=True)  # JSON [{perfil, pontuacao, classificacao, criterios}]
+    total_perfis = Column(Integer, nullable=False, default=0)
+    custo_micro = Column(Integer, nullable=False, default=0)  # soma de todas as chamadas
+    chamadas = Column(Integer, nullable=False, default=0)
+    pagina_icypeas = Column(Text, nullable=True)
+    total_estimado_icypeas = Column(Integer, nullable=True)
+    resultados_expurgados_em = Column(DateTime, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, nullable=False)

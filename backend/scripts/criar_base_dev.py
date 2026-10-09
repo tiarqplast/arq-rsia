@@ -142,6 +142,13 @@ def _anonimizar(engine):
         db.execute(text("ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa VARCHAR"))
         db.execute(text("ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS passagem_empresa_trecho VARCHAR"))
         db.execute(text("UPDATE candidatos SET passagem_empresa = NULL, passagem_empresa_trecho = NULL"))
+        # LinkedIn identifica a pessoa real; perfis externos da Talent IAAP são
+        # dados de terceiros — a busca (critérios e custo) fica, os perfis não.
+        db.execute(text("ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS linkedin_url VARCHAR"))
+        db.execute(text("UPDATE candidatos SET linkedin_url = NULL"))
+        if db.execute(text("SELECT to_regclass('public.talent_buscas')")).scalar():
+            db.execute(text("UPDATE talent_buscas SET resultados = NULL, "
+                            "resultados_expurgados_em = now() AT TIME ZONE 'utc'"))
         for candidato_id, cep, tinha_curriculo in db.execute(text(
                 "SELECT id, cep, curriculo_arquivo IS NOT NULL FROM candidatos ORDER BY id")).all():
             rng = random.Random(candidato_id)

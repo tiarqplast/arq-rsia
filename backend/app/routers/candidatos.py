@@ -425,6 +425,8 @@ def _montar_candidato_banco(candidato: Candidato, processos: list, melhor_aderen
         curriculo_nome_original=candidato.curriculo_nome_original,
         origem=candidato.origem,
         revisao_pendente=bool(candidato.revisao_pendente),
+        linkedin_url=candidato.linkedin_url,
+        prospectado=candidato.origem == "talent_iaap" and candidato.consentimento_privacidade_em is None,
         melhor_aderencia_iaap_pontuacao=analise.pontuacao if analise else None,
         melhor_aderencia_iaap_veredito=analise.veredito if analise else None,
         melhor_aderencia_iaap_vaga_titulo=vaga_aderencia.titulo if vaga_aderencia else None,
@@ -1217,19 +1219,21 @@ def atualizar_candidato_banco(
         raise HTTPException(status_code=404, detail="Candidato não encontrado")
 
     nome = _normalizar_nome(payload.nome)
-    email = payload.email.strip().lower()
+    email = (payload.email or "").strip().lower()
     cpf = _normalizar_cpf(payload.cpf)
-    if not nome or not email:
+    # Prospectado pela Talent IAAP pode seguir sem e-mail até o primeiro
+    # contato; depois de informado, o e-mail não pode ser apagado.
+    if not nome or (not email and candidato.email):
         raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
 
-    condicoes_duplicado = [func.lower(Candidato.email) == email.lower()]
+    condicoes_duplicado = [func.lower(Candidato.email) == email.lower()] if email else []
     if cpf:
         condicoes_duplicado.append(Candidato.cpf == cpf)
     duplicado = (
         db.query(Candidato)
         .filter(Candidato.id != candidato_id, or_(*condicoes_duplicado))
         .first()
-    )
+    ) if condicoes_duplicado else None
     if duplicado:
         raise HTTPException(
             status_code=409,
@@ -1242,7 +1246,7 @@ def atualizar_candidato_banco(
     )
     novos_dados = {
         "nome": nome,
-        "email": email,
+        "email": email or None,
         "cpf": cpf,
         "genero": pessoais["genero"],
         "pais": payload.pais,

@@ -1135,6 +1135,83 @@
   .busca-iaap__chip small{font-weight:500;opacity:0.75;}
   .busca-iaap__chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:0.9rem;line-height:1;padding:0 0.2rem;}
   .busca-iaap__aviso{flex-basis:100%;color:#92400e;}
+
+  /* ---- Talent IAAP: busca de profissionais em bases externas (treg.to) ---- */
+  #view-talent-iaap{flex:1;min-height:0;display:flex;flex-direction:column;}
+  .tiaap-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;}
+  .tiaap-gasto{display:flex;align-items:center;gap:0.9rem;font-size:0.75rem;color:var(--ink-500);}
+  .tiaap-gasto__valor{text-align:right;line-height:1.25;}
+  .tiaap-gasto__valor strong{display:block;font-size:1rem;color:var(--ink-800);}
+  .tiaap-busca{padding:1rem 1.2rem;flex:0 0 auto;margin-bottom:1rem;}
+  .tiaap-busca .busca-iaap__linha textarea{min-height:2.6rem;}
+  .tiaap-criterios{display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-top:0.75rem;font-size:0.78rem;color:var(--ink-500);}
+  .tiaap-criterios__novo{display:inline-flex;gap:0.3rem;align-items:center;}
+  .tiaap-criterios__novo select,.tiaap-criterios__novo input{border:1px solid var(--line);border-radius:999px;padding:0.15rem 0.55rem;font-size:0.75rem;background:#fff;color:var(--ink-700);}
+  .tiaap-criterios__novo input{width:150px;}
+  .tiaap-descricao{display:flex;gap:0.5rem;align-items:center;margin-top:0.55rem;font-size:0.75rem;color:var(--ink-500);}
+  .tiaap-descricao input{flex:1;border:1px solid var(--line-soft);border-radius:6px;padding:0.3rem 0.55rem;font-size:0.78rem;color:var(--ink-700);background:#fafbfd;}
+  .tiaap-alterado{display:flex;align-items:center;gap:0.6rem;margin-top:0.6rem;font-size:0.78rem;color:#92400e;}
+  .tiaap-corpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);gap:1rem;}
+  .tiaap-lista,.tiaap-detalhe{display:flex;flex-direction:column;min-height:0;}
+  .tiaap-lista__topo{display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;padding:0.75rem 1rem;border-bottom:1px solid var(--line-soft);font-size:0.8rem;color:var(--ink-500);}
+  .tiaap-lista__topo strong{color:var(--ink-800);}
+  .tiaap-lista__topo select{border:1px solid var(--line);border-radius:6px;padding:0.2rem 0.4rem;font-size:0.78rem;background:#fff;}
+  .tiaap-lista__topo label{display:inline-flex;align-items:center;gap:0.3rem;font-size:0.78rem;}
+  .tiaap-lista__topo .tiaap-espaco{flex:1;}
+  .tiaap-cards{overflow-y:auto;flex:1;min-height:0;padding:0.6rem;display:flex;flex-direction:column;gap:0.5rem;}
+  .tiaap-perfil{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0.75rem;align-items:start;padding:0.75rem 0.85rem;border:1px solid var(--line-soft);border-radius:10px;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit;}
+  .tiaap-perfil:hover{border-color:var(--brand-300);}
+  .tiaap-perfil.is-ativo{border-color:var(--brand-700);box-shadow:0 0 0 2px rgba(11,82,148,.14);}
+  .tiaap-avatar{width:44px;height:44px;border-radius:50%;background:rgba(11,82,148,.1);color:var(--brand-700);display:grid;place-items:center;font-weight:700;font-size:0.85rem;overflow:hidden;flex-shrink:0;}
+  .tiaap-avatar img{width:100%;height:100%;object-fit:cover;}
+  .tiaap-avatar--grande{width:64px;height:64px;font-size:1.1rem;}
+  .tiaap-nome{font-weight:700;color:var(--ink-800);font-size:0.9rem;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;}
+  .tiaap-sub{font-size:0.78rem;color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;}
+  .tiaap-selos{display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.45rem;}
+  .tiaap-selo{font-size:0.68rem;font-weight:600;padding:0.1rem 0.45rem;border-radius:999px;white-space:nowrap;}
+  .tiaap-selo--atende{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .tiaap-selo--parcial{background:rgba(245,158,11,0.16);color:#92400e;}
+  .tiaap-selo--sem_dado{background:var(--line-soft);color:var(--ink-500);}
+  .tiaap-selo--nao_atende{background:rgba(220,38,38,0.1);color:var(--danger);}
+  .tiaap-selo--banco{background:rgba(124,58,237,0.12);color:#6d28d9;}
+  .tiaap-nota{min-width:54px;text-align:center;border-radius:10px;padding:0.3rem 0.4rem;font-weight:800;font-size:1.05rem;line-height:1.1;}
+  .tiaap-nota small{display:block;font-size:0.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:0.1rem;}
+  .tiaap-nota--alta{background:rgba(16,185,129,0.14);color:var(--success-strong);}
+  .tiaap-nota--media{background:rgba(245,158,11,0.16);color:#92400e;}
+  .tiaap-nota--baixa{background:var(--line-soft);color:var(--ink-500);}
+  .tiaap-rodape{padding:0.65rem 1rem;border-top:1px solid var(--line-soft);display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap;font-size:0.76rem;color:var(--ink-500);}
+  .tiaap-detalhe__conteudo{overflow-y:auto;flex:1;min-height:0;padding:1.2rem 1.3rem;}
+  .tiaap-detalhe__topo{display:flex;gap:0.9rem;align-items:center;}
+  .tiaap-detalhe__topo .tiaap-nota{margin-left:auto;}
+  .tiaap-detalhe__acoes{display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem;}
+  .tiaap-detalhe h3{font-size:0.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-500);margin:1.2rem 0 0.4rem;}
+  .tiaap-criterio{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0.2rem 0.6rem;padding:0.45rem 0;border-bottom:1px dashed var(--line-soft);font-size:0.8rem;align-items:baseline;}
+  .tiaap-criterio__trecho{grid-column:2;color:var(--ink-500);font-size:0.76rem;}
+  .tiaap-tempo{list-style:none;margin:0;padding:0 0 0 0.9rem;border-left:2px solid var(--line-soft);}
+  .tiaap-tempo li{position:relative;padding:0 0 0.7rem 0.4rem;font-size:0.8rem;}
+  .tiaap-tempo li::before{content:"";position:absolute;left:-1.22rem;top:0.4rem;width:8px;height:8px;border-radius:50%;background:var(--brand-300);}
+  .tiaap-tempo li.is-atual::before{background:var(--brand-700);}
+  .tiaap-tempo strong{color:var(--ink-800);font-weight:600;}
+  .tiaap-tempo span{display:block;color:var(--ink-500);font-size:0.74rem;}
+  .tiaap-vazio{padding:2.5rem 1.5rem;text-align:center;color:var(--ink-500);font-size:0.85rem;margin:auto 0;}
+  .tiaap-vazio strong{display:block;color:var(--ink-800);font-size:0.95rem;margin-bottom:0.3rem;}
+  .tiaap-exemplos{display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;margin-top:0.9rem;}
+  .tiaap-exemplos button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0.25rem 0.7rem;font-size:0.76rem;color:var(--brand-700);cursor:pointer;}
+  .tiaap-exemplos button:hover{border-color:var(--brand-700);}
+  .tiaap-check{display:flex;gap:0.55rem;align-items:flex-start;font-size:0.8rem;color:var(--ink-700);margin:0.7rem 0;line-height:1.4;}
+  .tiaap-check input{margin-top:0.2rem;flex-shrink:0;}
+  .tiaap-homonimo{border:1px solid rgba(245,158,11,0.4);background:rgba(245,158,11,0.08);border-radius:8px;padding:0.7rem 0.85rem;margin-bottom:0.9rem;font-size:0.8rem;color:#92400e;}
+  .tiaap-homonimo .tiaap-check{margin:0.5rem 0 0;color:#92400e;}
+  .tiaap-historico{display:flex;flex-direction:column;gap:0.4rem;max-height:60vh;overflow-y:auto;}
+  .tiaap-historico button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0.15rem 0.8rem;text-align:left;border:1px solid var(--line-soft);background:#fff;border-radius:8px;padding:0.6rem 0.8rem;cursor:pointer;font:inherit;font-size:0.8rem;color:var(--ink-700);}
+  .tiaap-historico button:hover:not(:disabled){border-color:var(--brand-300);}
+  .tiaap-historico button:disabled{cursor:default;opacity:0.7;}
+  .tiaap-historico small{color:var(--ink-500);font-size:0.72rem;}
+  @media (max-width:980px){
+    #view-talent-iaap,.tiaap-corpo{flex:none;min-height:auto;}
+    .tiaap-corpo{grid-template-columns:1fr;}
+    .tiaap-cards{max-height:65vh;}
+  }
   .talent-table tbody tr.talent-table__evidencias td{white-space:normal;padding:0.3rem 0.6rem 0.55rem;background:#f8fafc;border-top:0;}
   .talent-table__evidencias-lista{position:sticky;left:0.6rem;max-width:min(1100px,80vw);display:flex;flex-wrap:wrap;gap:0.3rem 0.8rem;align-items:baseline;}
   .evidencia-iaap{color:var(--ink-700);}
@@ -1143,6 +1220,7 @@
   .badge--evidencia-fraca{background:rgba(245,158,11,0.16);color:#92400e;}
   .badge--pontuacao-iaap{background:var(--brand-700);color:#fff;}
   .badge--revisar-email{background:rgba(245,158,11,0.16);color:#92400e;font-size:0.58rem;padding:0.1rem 0.4rem;margin-left:0.35rem;vertical-align:middle;}
+  .badge--prospectado{background:rgba(124,58,237,0.12);color:#6d28d9;font-size:0.58rem;padding:0.1rem 0.4rem;margin-left:0.35rem;vertical-align:middle;}
   .aviso-revisao-email{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem;padding:.6rem .8rem;border-radius:var(--radius-sm);background:#fef3c7;color:#92400e;font-size:.82rem;}
   .import-layout{display:grid;grid-template-columns:minmax(260px,.72fr) minmax(0,1.55fr);gap:1.25rem;min-height:0;flex:1;}
   .import-upload-card,.import-review-card{padding:1.35rem;min-height:0;overflow-y:auto;}
@@ -1250,6 +1328,7 @@
 
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6M8 11h6"/></symbol>
 <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12a23 23 0 0 0 18 0"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></symbol>
@@ -1391,6 +1470,10 @@
           <button type="button" class="app-nav__item app-nav__subitem" data-nav="banco-talentos" data-subview-banco="importar" data-requer-edicao="banco_talentos">
             <svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg>
             <span class="app-nav__label">Importar Currículo</span>
+          </button>
+          <button type="button" class="app-nav__item" data-nav="talent-iaap">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="app-nav__label">Talent IAAP</span>
           </button>
           <button type="button" class="app-nav__item" data-nav="auditoria" id="nav-item-auditoria" hidden>
             <svg width="16" height="16" aria-hidden="true"><use href="#i-list"/></svg>
@@ -2255,6 +2338,45 @@ Vale Transporte para Boituva</textarea>
         <span id="vaga-toast-text"></span>
       </div>
 
+      <dialog class="vf-dialog" id="tiaap-importar-dialog" aria-labelledby="tiaapImportarTitle">
+        <div class="vf-modal-header">
+          <div>
+            <h2 class="vf-modal-label" id="tiaapImportarTitle">Importar para o Banco de Talentos</h2>
+            <p class="vf-modal-subtitle" id="tiaap-importar-subtitulo">—</p>
+          </div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-tiaap-importar" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-preview-content">
+          <p class="vf-field-hint" style="margin-bottom:.9rem;">O cadastro nasce com o nome, cargo, empresa, cidade, experiências, formação e LinkedIn do perfil público, e fica marcado como <strong>Prospectado</strong>. Telefone, CPF e demais dados você completa depois, pela edição do cadastro.</p>
+          <div class="tiaap-homonimo" id="tiaap-importar-homonimo" hidden>
+            <p id="tiaap-importar-homonimo-texto"></p>
+            <label class="tiaap-check"><input type="checkbox" id="tiaap-importar-confirmar-homonimo"> Conferi: é outra pessoa, importar mesmo assim</label>
+          </div>
+          <div class="field">
+            <label for="tiaap-importar-email">E-mail (opcional)</label>
+            <input type="email" id="tiaap-importar-email" maxlength="254" placeholder="Se já tiver o contato — pode ser informado depois" autocomplete="off">
+          </div>
+          <label class="tiaap-check"><input type="checkbox" id="tiaap-importar-lgpd"> Confirmo que os dados serão usados apenas para apresentar oportunidades profissionais e que, no primeiro contato, informarei à pessoa a origem dos dados (perfil profissional público) e a opção de pedir a exclusão.</label>
+          <label class="tiaap-check" id="tiaap-importar-inscrever-linha"><input type="checkbox" id="tiaap-importar-inscrever"> Em seguida, inscrever em uma vaga aberta</label>
+          <div id="tiaap-importar-erro" class="form-error" hidden></div>
+        </div>
+        <div class="vf-modal-footer">
+          <button class="btn btn--ghost" type="button" id="btn-cancelar-tiaap-importar">Cancelar</button>
+          <button class="btn btn--primary" type="button" id="btn-confirmar-tiaap-importar" disabled>Importar</button>
+        </div>
+      </dialog>
+
+      <dialog class="vf-dialog" id="tiaap-historico-dialog" aria-labelledby="tiaapHistoricoTitle">
+        <div class="vf-modal-header">
+          <div>
+            <h2 class="vf-modal-label" id="tiaapHistoricoTitle">Histórico da Talent IAAP</h2>
+            <p class="vf-modal-subtitle" id="tiaap-historico-subtitulo">Reabrir uma busca não gera novo custo.</p>
+          </div>
+          <button class="vf-icon-button" type="button" id="btn-fechar-tiaap-historico" aria-label="Fechar"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="vf-preview-content"><div class="tiaap-historico" id="tiaap-historico-lista"></div></div>
+      </dialog>
+
       <dialog class="vf-dialog" id="configuracao-iaap-vaga-dialog" aria-labelledby="configuracaoIaapVagaTitle">
         <div class="vf-modal-header">
           <div>
@@ -2942,6 +3064,7 @@ Vale Transporte para Boituva</textarea>
                 <option value="">Todas</option>
                 <option value="revisar">Revisão pendente</option>
                 <option value="email">Recebidos por e-mail</option>
+                <option value="talent_iaap">Prospectados (Talent IAAP)</option>
               </select>
             </div>
             <div class="talent-filters__field">
@@ -3070,6 +3193,80 @@ Vale Transporte para Boituva</textarea>
       </div>
 
       <div id="agenda-cal-tooltip" class="agenda-cal__tooltip" hidden></div>
+
+      <div id="view-talent-iaap" hidden>
+        <div class="page-head tiaap-head">
+          <div>
+            <h1>Talent IAAP<span class="dot"></span></h1>
+            <p>Encontre profissionais fora do Banco de Talentos: descreva a vaga e a IAAP busca e pontua perfis em bases externas.</p>
+          </div>
+          <div class="tiaap-gasto">
+            <div class="tiaap-gasto__valor" title="Soma das buscas pagas neste mês (todas as pessoas)">Gasto no mês<strong id="tiaap-gasto-mes">—</strong><span id="tiaap-buscas-mes"></span></div>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-historico"><svg width="14" height="14" aria-hidden="true"><use href="#i-clock"/></svg>Histórico</button>
+          </div>
+        </div>
+
+        <section class="card tiaap-busca" id="tiaap-desligada" hidden>
+          <p><strong>Talent IAAP desligada.</strong> Configure <code>TREG_TOKEN</code> no <code>backend/.env</code> para habilitar a busca em bases externas.</p>
+        </section>
+
+        <section class="card tiaap-busca busca-iaap" id="tiaap-busca">
+          <p class="tiaap-sub" id="tiaap-somente-consulta" hidden>Seu perfil pode consultar as buscas do <strong>Histórico</strong>, sem custo. Novas buscas são cobradas e exigem a permissão de edição da Talent IAAP.</p>
+          <form id="tiaap-form">
+            <label for="tiaap-consulta">Quem você procura?</label>
+            <div class="busca-iaap__linha">
+              <textarea id="tiaap-consulta" rows="2" maxlength="3000" placeholder="Ex.: Gerente de Produção com experiência em indústria de plásticos (extrusão ou injeção), mínimo 5 anos no cargo, região de Sorocaba" title="Ctrl+Enter busca"></textarea>
+              <button type="submit" class="btn btn--primary" id="btn-tiaap-buscar">Buscar com IAAP</button>
+            </div>
+          </form>
+          <div class="tiaap-criterios" id="tiaap-criterios" hidden></div>
+          <div class="tiaap-descricao" id="tiaap-descricao-linha" hidden>
+            <label for="tiaap-descricao">Frase enviada à busca</label>
+            <input type="text" id="tiaap-descricao" maxlength="500">
+          </div>
+          <div class="tiaap-alterado" id="tiaap-alterado" hidden>
+            <span>Critérios alterados — a nova busca não usa a IA, mas é cobrada.</span>
+            <button type="button" class="btn btn--primary btn--small" id="btn-tiaap-refazer">Refazer busca</button>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-desfazer">Desfazer alterações</button>
+          </div>
+        </section>
+
+        <div class="tiaap-corpo">
+          <section class="card tiaap-lista">
+            <div class="tiaap-lista__topo" id="tiaap-lista-topo" hidden>
+              <span id="tiaap-contagem" aria-live="polite"></span>
+              <span class="tiaap-espaco"></span>
+              <select id="tiaap-filtro-classificacao" aria-label="Filtrar por aderência">
+                <option value="">Todas as aderências</option>
+                <option value="alta">Alta (75 a 100)</option>
+                <option value="media">Média (50 a 74)</option>
+                <option value="baixa">Baixa (0 a 49)</option>
+              </select>
+              <label><input type="checkbox" id="tiaap-ocultar-banco"> Ocultar quem já está no Banco</label>
+            </div>
+            <div class="tiaap-cards" id="tiaap-cards">
+              <div class="tiaap-vazio">
+                <strong>Descreva o profissional que você procura</strong>
+                Cargo, região, setor e experiência mínima. A IAAP transforma a frase em critérios e cada perfil recebe uma nota de 0 a 100.
+                <div class="tiaap-exemplos">
+                  <button type="button" data-tiaap-exemplo="Gerente de Produção com experiência em indústria de plásticos, mínimo 5 anos no cargo, região de Sorocaba">Gerente de Produção · plásticos · Sorocaba</button>
+                  <button type="button" data-tiaap-exemplo="Analista de PCP com experiência em indústria de embalagens plásticas, região de Sorocaba ou Itu">Analista de PCP · embalagens</button>
+                  <button type="button" data-tiaap-exemplo="Supervisor de manutenção de injetoras e extrusoras, região de Sorocaba">Supervisor de manutenção · injetoras</button>
+                </div>
+              </div>
+            </div>
+            <div class="tiaap-rodape" id="tiaap-rodape" hidden>
+              <button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-mais">Buscar mais perfis</button>
+              <span id="tiaap-rodape-info"></span>
+            </div>
+          </section>
+          <section class="card tiaap-detalhe">
+            <div class="tiaap-detalhe__conteudo" id="tiaap-detalhe">
+              <div class="tiaap-vazio">Selecione um perfil para ver o motivo da nota, o histórico profissional e a formação.</div>
+            </div>
+          </section>
+        </div>
+      </div>
 
       <div id="view-agenda-entrevistas" hidden>
         <div class="page-head">
@@ -3606,6 +3803,7 @@ Vale Transporte para Boituva</textarea>
     document.getElementById('view-pipeline').hidden = nome !== 'pipeline';
     document.getElementById('view-banco-talentos').hidden = nome !== 'banco-talentos';
     document.getElementById('view-agenda-entrevistas').hidden = nome !== 'agenda-entrevistas';
+    document.getElementById('view-talent-iaap').hidden = nome !== 'talent-iaap';
     document.getElementById('view-recrutadores').hidden = nome !== 'recrutadores';
     document.getElementById('view-auditoria').hidden = nome !== 'auditoria';
     document.getElementById('view-configuracoes').hidden = nome !== 'configuracoes';
@@ -3622,6 +3820,7 @@ Vale Transporte para Boituva</textarea>
     }
     if (nome === 'pipeline') carregarPipelineVagas();
     if (nome === 'agenda-entrevistas') carregarAgendaEntrevistas();
+    if (nome === 'talent-iaap') carregarTalentIAAP();
     if (nome === 'recrutadores' && perfilAtual === 'admin') carregarPerfisAcesso().then(carregarRecrutadores);
     document.querySelectorAll('.app-nav__item[data-nav]').forEach(function (item) {
       var itemSubview = item.getAttribute('data-subview-cadastro') || item.getAttribute('data-subview-banco') || item.getAttribute('data-subview-config');
@@ -5533,7 +5732,7 @@ Vale Transporte para Boituva</textarea>
         : ((c.vaga_origem_codigo ? c.vaga_origem_codigo + ' · ' : '') + c.vaga_origem_titulo + ' · etapa: ' + (c.status_origem || '').replace(/_/g, ' '));
       return '<label class="reaproveitamento-item">' +
         '<input type="checkbox" data-sugestao-tipo="' + (porCargo ? 'cargo' : 'historico') + '" data-candidato-id="' + c.candidato_id + '"' + (porCargo ? '' : ' data-candidatura-origem-id="' + c.candidatura_origem_id + '"') + '>' +
-        '<span><strong>' + escapeHtml(c.nome) + '</strong><span>' + escapeHtml(c.email) + ' · ' + escapeHtml(origem) + '</span></span>' +
+        '<span><strong>' + escapeHtml(c.nome) + '</strong><span>' + escapeHtml(c.email || 'sem e-mail') + ' · ' + escapeHtml(origem) + '</span></span>' +
       '</label>';
     }).join('');
     reaproveitamentoMarcarTodos.checked = false;
@@ -8615,6 +8814,7 @@ Vale Transporte para Boituva</textarea>
       if (cidade && c.cidade !== cidade) return false;
       if (origem === 'revisar' && !c.revisao_pendente) return false;
       if (origem === 'email' && c.origem !== 'email') return false;
+      if (origem === 'talent_iaap' && c.origem !== 'talent_iaap') return false;
       if (idadeMin !== null || idadeMax !== null) {
         var idade = calcularIdade(c.nascimento);
         if (idade === null) return false;
@@ -9036,7 +9236,8 @@ Vale Transporte para Boituva</textarea>
         '<tr data-candidato-id="' + c.id + '" title="Clique duas vezes para ver os dados completos · botão direito para mais opções">' +
         '  <td style="text-align:center;">' + c.id + '</td>' +
         '  <td class="talent-table__nome" title="' + escapeHtml(c.nome) + '">' + escapeHtml(c.nome) +
-        (c.revisao_pendente ? '<span class="badge badge--revisar-email" title="Importado de um e-mail; confira os dados extraídos pela IAAP">E-mail – revisar</span>' : '') + '</td>' +
+        (c.revisao_pendente ? '<span class="badge badge--revisar-email" title="Importado de um e-mail; confira os dados extraídos pela IAAP">E-mail – revisar</span>' : '') +
+        (c.prospectado ? '<span class="badge badge--prospectado" title="Perfil público importado pela Talent IAAP, sem o consentimento do cadastro pelo site. No primeiro contato, informe a origem dos dados.">Prospectado</span>' : '') + '</td>' +
         '  <td>' + processosHtml + '</td>' +
         '  <td>' + aderenciaHtml + '</td>' +
         '  <td>' + (ultimaMovimentacao ? formatarDataHoraBR(ultimaMovimentacao) : '—') + '</td>' +
@@ -9045,7 +9246,7 @@ Vale Transporte para Boituva</textarea>
         '  <td title="' + escapeHtml(c.ultima_empresa || '') + '">' + escapeHtml(c.ultima_empresa || '—') + '</td>' +
         '  <td title="' + escapeHtml(c.formacao || '') + '">' + escapeHtml(c.formacao || '—') + '</td>' +
         '  <td>' + escapeHtml(c.telefone || '—') + '</td>' +
-        '  <td title="' + escapeHtml(c.email) + '">' + escapeHtml(c.email) + '</td>' +
+        '  <td title="' + escapeHtml(c.email || '') + '">' + escapeHtml(c.email || '—') + '</td>' +
         '  <td style="text-align:center;">' + (idade !== null ? idade : '—') + '</td>' +
         '  <td style="text-align:center;">' + escapeHtml(c.pcd || '—') + '</td>' +
         '  <td style="text-align:center;">' + escapeHtml(c.possui_filhos || '—') + '</td>' +
@@ -9145,6 +9346,480 @@ Vale Transporte para Boituva</textarea>
     var restam = Object.keys(ROTULOS_CRITERIO_IAAP).some(function (criterio) { return (filtros[criterio] || []).length; });
     if (restam) executarBuscaIAAP({ filtros: filtros });
     else limparBuscaIAAP();
+  });
+
+  // ---- Talent IAAP ----
+  // Busca de profissionais em bases externas (backend/app/talent_iaap.py).
+  // Cada busca gasta saldo do treg: remover/adicionar critérios só marca a
+  // busca como alterada — o recrutador confirma em "Refazer busca", que vai
+  // sem IA (critérios revisados). "Buscar mais" continua a mesma busca na
+  // Icypeas e soma os perfis e o custo.
+  var tiaap = { status: null, busca: null, filtros: null, selecionado: null, criteriosAbertos: false };
+  var tiaapForm = document.getElementById('tiaap-form');
+  var tiaapConsulta = document.getElementById('tiaap-consulta');
+  var btnTiaapBuscar = document.getElementById('btn-tiaap-buscar');
+  var tiaapCriterios = document.getElementById('tiaap-criterios');
+  var tiaapDescricao = document.getElementById('tiaap-descricao');
+  var tiaapCards = document.getElementById('tiaap-cards');
+  var tiaapDetalhe = document.getElementById('tiaap-detalhe');
+  var tiaapFiltroClassificacao = document.getElementById('tiaap-filtro-classificacao');
+  var tiaapOcultarBanco = document.getElementById('tiaap-ocultar-banco');
+  var btnTiaapMais = document.getElementById('btn-tiaap-mais');
+  var tiaapHistoricoDialog = document.getElementById('tiaap-historico-dialog');
+  var TIAAP_LISTAS = ['cargos', 'cidades', 'estados', 'setores', 'empresas', 'formacao', 'competencias'];
+  var TIAAP_ROTULOS = { cargos: 'Cargo', cidades: 'Cidade', estados: 'UF', setores: 'Setor', empresas: 'Empresa',
+    formacao: 'Formação', competencias: 'Competência', anos_experiencia_min: 'Experiência' };
+  var TIAAP_STATUS = { atende: ['✓', 'Atende'], parcial: ['~', 'Parcial'], sem_dado: ['?', 'Sem dado no perfil'], nao_atende: ['✕', 'Não atende'] };
+  var TIAAP_CLASSIFICACAO = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
+  var TIAAP_CONFIANCA = { confirmado: 'mesmo LinkedIn', provavel: 'mesmo nome e cidade/empresa', possivel: 'só o nome coincide — confira' };
+  var TIAAP_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+  function formatarUSD(valor) {
+    valor = valor || 0;
+    var casas = valor > 0 && valor < 0.01 ? 4 : 2;
+    return 'US$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  }
+
+  function tiaapPeriodo(valor) {
+    if (!valor) return '';
+    var partes = valor.split('-');
+    return partes.length > 1 ? TIAAP_MESES[parseInt(partes[1], 10) - 1] + '/' + partes[0] : partes[0];
+  }
+
+  function tiaapIniciais(nome) {
+    return (nome || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join('').toUpperCase();
+  }
+
+  function tiaapAvatar(perfil, grande) {
+    var classe = 'tiaap-avatar' + (grande ? ' tiaap-avatar--grande' : '');
+    var iniciais = escapeHtml(tiaapIniciais(perfil.nome));
+    if (perfil.foto_url && /^https:\/\//.test(perfil.foto_url)) {
+      return '<span class="' + classe + '" data-iniciais="' + iniciais + '"><img src="' + escapeHtml(perfil.foto_url) +
+        '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=this.parentNode.getAttribute(\'data-iniciais\')"></span>';
+    }
+    return '<span class="' + classe + '">' + iniciais + '</span>';
+  }
+
+  function tiaapChave(perfil) { return perfil.fonte + '|' + (perfil.id_externo || perfil.nome); }
+
+  function tiaapNota(r) {
+    return '<span class="tiaap-nota tiaap-nota--' + r.classificacao + '" title="Nota de aderência aos critérios (0 a 100)">' +
+      r.pontuacao + '<small>' + TIAAP_CLASSIFICACAO[r.classificacao] + '</small></span>';
+  }
+
+  function tiaapSeloBanco(r) {
+    if (!r.no_banco) return '';
+    return '<span class="tiaap-selo tiaap-selo--banco" title="Já está no Banco de Talentos: ' + escapeHtml(r.no_banco.nome) + ' (' +
+      TIAAP_CONFIANCA[r.no_banco.confianca] + ')">No Banco' + (r.no_banco.confianca === 'possivel' ? '?' : '') + '</span>';
+  }
+
+  function carregarTalentIAAP() {
+    apiFetch('/talent-iaap/status')
+      .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+      .then(function (status) {
+        tiaap.status = status;
+        var podeBuscar = podeEditarTela('talent_iaap');
+        document.getElementById('tiaap-desligada').hidden = status.configurado;
+        document.getElementById('tiaap-busca').hidden = !status.configurado;
+        // Só "visualizar": consulta o histórico, sem novas buscas (cobradas).
+        tiaapForm.hidden = !podeBuscar;
+        document.getElementById('tiaap-somente-consulta').hidden = podeBuscar || !status.configurado;
+        document.getElementById('tiaap-gasto-mes').textContent = formatarUSD(status.gasto_mes_usd);
+        document.getElementById('tiaap-buscas-mes').textContent = status.buscas_mes + (status.buscas_mes === 1 ? ' busca' : ' buscas');
+      })
+      .catch(function () { document.getElementById('tiaap-gasto-mes').textContent = '—'; });
+  }
+
+  function tiaapFiltrosAlterados() {
+    if (!tiaap.busca) return false;
+    var atuais = Object.assign({}, tiaap.filtros, { descricao_busca: tiaapDescricao.value.trim() });
+    var originais = Object.assign({}, tiaap.busca.filtros, { descricao_busca: tiaap.busca.descricao_usada });
+    return JSON.stringify(atuais) !== JSON.stringify(originais);
+  }
+
+  function renderizarCriteriosTiaap() {
+    var chips = [];
+    var linhaDescricao = document.getElementById('tiaap-descricao-linha');
+    if (!tiaap.criteriosAbertos) {
+      // Recolhido: um resumo por tipo de critério, para a lista ganhar espaço.
+      TIAAP_LISTAS.forEach(function (criterio) {
+        var valores = tiaap.filtros[criterio] || [];
+        if (!valores.length) return;
+        chips.push('<span class="busca-iaap__chip" style="padding-right:0.6rem;" title="' + escapeHtml(valores.join(', ')) + '"><small>' +
+          TIAAP_ROTULOS[criterio] + '</small>' + escapeHtml(valores[0]) + (valores.length > 1 ? ' <small>+' + (valores.length - 1) + '</small>' : '') + '</span>');
+      });
+      if (tiaap.filtros.anos_experiencia_min) {
+        chips.push('<span class="busca-iaap__chip" style="padding-right:0.6rem;"><small>Experiência</small>' + tiaap.filtros.anos_experiencia_min + '+ anos</span>');
+      }
+      tiaapCriterios.innerHTML = '<span>Critérios:</span>' + chips.join('') +
+        (podeEditarTela('talent_iaap') ? '<button type="button" class="btn btn--ghost btn--small" data-tiaap-criterios="abrir">Editar critérios</button>' : '');
+      linhaDescricao.hidden = true;
+    } else {
+      TIAAP_LISTAS.forEach(function (criterio) {
+        (tiaap.filtros[criterio] || []).forEach(function (valor, indice) {
+          chips.push('<span class="busca-iaap__chip"><small>' + TIAAP_ROTULOS[criterio] + '</small>' + escapeHtml(valor) +
+            '<button type="button" data-tiaap-remover="' + criterio + '" data-indice="' + indice + '" aria-label="Remover ' + escapeHtml(valor) + '">×</button></span>');
+        });
+      });
+      if (tiaap.filtros.anos_experiencia_min) {
+        chips.push('<span class="busca-iaap__chip"><small>Experiência</small>' + tiaap.filtros.anos_experiencia_min +
+          '+ anos<button type="button" data-tiaap-remover="anos_experiencia_min" aria-label="Remover experiência mínima">×</button></span>');
+      }
+      var opcoes = TIAAP_LISTAS.concat(['anos_experiencia_min']).map(function (c) {
+        return '<option value="' + c + '">' + TIAAP_ROTULOS[c] + '</option>';
+      }).join('');
+      tiaapCriterios.innerHTML = '<span>Critérios:</span>' + chips.join('') +
+        '<span class="tiaap-criterios__novo"><select id="tiaap-novo-criterio" aria-label="Tipo de critério">' + opcoes + '</select>' +
+        '<input type="text" id="tiaap-novo-valor" maxlength="120" placeholder="Adicionar critério…" aria-label="Valor do critério">' +
+        '<button type="button" class="btn btn--ghost btn--small" id="btn-tiaap-adicionar-criterio">+</button></span>' +
+        '<button type="button" class="btn btn--ghost btn--small" data-tiaap-criterios="fechar">Recolher</button>';
+      linhaDescricao.hidden = false;
+    }
+    tiaapCriterios.hidden = false;
+    document.getElementById('tiaap-alterado').hidden = !podeEditarTela('talent_iaap') || !tiaapFiltrosAlterados();
+  }
+
+  function adicionarCriterioTiaap() {
+    var criterio = document.getElementById('tiaap-novo-criterio').value;
+    var campo = document.getElementById('tiaap-novo-valor');
+    var valor = campo.value.trim();
+    if (!valor) { campo.focus(); return; }
+    if (criterio === 'anos_experiencia_min') {
+      var anos = parseInt(valor, 10);
+      if (!(anos > 0 && anos <= 50)) { mostrarVagaToast('Informe a experiência mínima em anos (1 a 50).', 'error'); return; }
+      tiaap.filtros.anos_experiencia_min = anos;
+    } else if (!(tiaap.filtros[criterio] || []).some(function (v) { return v.toLowerCase() === valor.toLowerCase(); })) {
+      tiaap.filtros[criterio] = (tiaap.filtros[criterio] || []).concat([valor]);
+    }
+    renderizarCriteriosTiaap();
+    document.getElementById('tiaap-novo-criterio').value = criterio;
+    document.getElementById('tiaap-novo-valor').focus();
+  }
+
+  function renderizarListaTiaap() {
+    var busca = tiaap.busca;
+    var classificacao = tiaapFiltroClassificacao.value;
+    var visiveis = busca.resultados.filter(function (r) {
+      return (!classificacao || r.classificacao === classificacao) && !(tiaapOcultarBanco.checked && r.no_banco);
+    });
+    document.getElementById('tiaap-lista-topo').hidden = false;
+    document.getElementById('tiaap-contagem').innerHTML = '<strong>' + busca.resultados.length + '</strong> ' +
+      (busca.resultados.length === 1 ? 'perfil' : 'perfis') +
+      (visiveis.length !== busca.resultados.length ? ' · ' + visiveis.length + ' exibidos' : '') +
+      ' · custo da busca ' + formatarUSD(busca.custo_total_usd);
+    if (busca.expurgada) {
+      tiaapCards.innerHTML = '<div class="tiaap-vazio"><strong>Perfis apagados</strong>Pelo prazo de retenção (LGPD), os perfis desta busca foram removidos. Refaça a busca para ver resultados atualizados.</div>';
+    } else if (!visiveis.length) {
+      tiaapCards.innerHTML = '<div class="tiaap-vazio"><strong>Nenhum perfil para exibir</strong>' +
+        (busca.resultados.length ? 'Ajuste os filtros da lista acima.' : 'Tente uma descrição mais ampla ou remova critérios.') + '</div>';
+    } else {
+      tiaapCards.innerHTML = visiveis.map(function (r) {
+        var p = r.perfil;
+        var chave = tiaapChave(p);
+        var selos = r.criterios.map(function (c) {
+          var s = TIAAP_STATUS[c.status];
+          return '<span class="tiaap-selo tiaap-selo--' + c.status + '" title="' + escapeHtml(s[1] + ' — ' + (c.trecho || c.valor)) + '">' +
+            s[0] + ' ' + TIAAP_ROTULOS[c.criterio] + '</span>';
+        }).join('');
+        return '<button type="button" class="tiaap-perfil' + (chave === tiaap.selecionado ? ' is-ativo' : '') + '" data-tiaap-perfil="' + escapeHtml(chave) + '">' +
+          tiaapAvatar(p) +
+          '<span><span class="tiaap-nome">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '</span>' +
+          '<span class="tiaap-sub" style="display:block;">' + escapeHtml([p.cargo_atual, p.empresa_atual].filter(Boolean).join(' · ') || 'Cargo não informado') + '</span>' +
+          '<span class="tiaap-sub" style="display:block;">' + escapeHtml(p.localizacao || 'Local não informado') + '</span>' +
+          '<span class="tiaap-selos">' + selos + '</span></span>' +
+          tiaapNota(r) + '</button>';
+      }).join('');
+    }
+    renderizarRodapeTiaap();
+  }
+
+  function renderizarRodapeTiaap() {
+    var busca = tiaap.busca;
+    var rodape = document.getElementById('tiaap-rodape');
+    var info = document.getElementById('tiaap-rodape-info');
+    var temCargo = (busca.filtros.cargos || []).length > 0;
+    var ampliadaUsada = busca.total_estimado_icypeas != null;
+    rodape.hidden = busca.expurgada;
+    btnTiaapMais.hidden = !podeEditarTela('talent_iaap') || !temCargo || (ampliadaUsada && !busca.mais_icypeas);
+    btnTiaapMais.disabled = tiaapFiltrosAlterados();
+    btnTiaapMais.title = btnTiaapMais.disabled ? 'Refaça a busca com os critérios alterados antes de buscar mais.' : '';
+    var partes = [];
+    if (!temCargo) partes.push('A busca ampliada precisa de ao menos um cargo nos critérios.');
+    else if (ampliadaUsada && !busca.mais_icypeas) partes.push('Todos os perfis da busca ampliada já foram carregados.');
+    else partes.push('Busca ampliada por cargo e cidade' + (ampliadaUsada ? ' · ≈' + busca.total_estimado_icypeas.toLocaleString('pt-BR') + ' perfis disponíveis' : '') +
+      ' · cerca de ' + formatarUSD(0.0038) + ' a cada 10 perfis');
+    (busca.avisos || []).forEach(function (a) { partes.push('⚠ ' + a); });
+    info.innerHTML = partes.map(escapeHtml).join(' · ');
+  }
+
+  function renderizarDetalheTiaap() {
+    var r = tiaap.busca && tiaap.busca.resultados.find(function (x) { return tiaapChave(x.perfil) === tiaap.selecionado; });
+    if (!r) {
+      tiaapDetalhe.innerHTML = '<div class="tiaap-vazio">Selecione um perfil para ver o motivo da nota, o histórico profissional e a formação.</div>';
+      return;
+    }
+    var p = r.perfil;
+    var acoes = [];
+    if (p.linkedin_url && /^https:\/\//.test(p.linkedin_url)) {
+      acoes.push('<a class="btn btn--ghost btn--small" href="' + escapeHtml(p.linkedin_url) + '" target="_blank" rel="noopener noreferrer"><svg width="14" height="14" aria-hidden="true"><use href="#i-link"/></svg>Abrir LinkedIn</a>');
+    }
+    var confirmado = r.no_banco && r.no_banco.confianca === 'confirmado';
+    if (!confirmado && !tiaap.busca.expurgada && podeEditarTela('talent_iaap') && podeEditarTela('banco_talentos')) {
+      acoes.unshift('<button type="button" class="btn btn--primary btn--small" data-tiaap-importar><svg width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg>Importar para o Banco</button>');
+    }
+    if (r.no_banco) {
+      acoes.push('<button type="button" class="btn btn--ghost btn--small" data-tiaap-abrir-candidato="' + r.no_banco.candidato_id + '">Ver no Banco de Talentos</button>');
+      if (podeEditarTela('banco_talentos') && podeEditarTela('pipeline')) {
+        acoes.push('<button type="button" class="btn btn--ghost btn--small" data-tiaap-inscrever="' + r.no_banco.candidato_id + '">Inscrever em vaga</button>');
+      }
+    }
+    var criterios = r.criterios.map(function (c) {
+      var s = TIAAP_STATUS[c.status];
+      return '<div class="tiaap-criterio"><span class="tiaap-selo tiaap-selo--' + c.status + '">' + s[0] + ' ' + s[1] + '</span>' +
+        '<span><strong>' + TIAAP_ROTULOS[c.criterio] + '</strong> · ' + escapeHtml(c.valor) + '</span>' +
+        (c.trecho ? '<span class="tiaap-criterio__trecho">' + escapeHtml(c.trecho) + '</span>' : '') + '</div>';
+    }).join('');
+    var experiencias = (p.experiencias || []).map(function (e, i) {
+      var periodo = [tiaapPeriodo(e.inicio), e.fim ? tiaapPeriodo(e.fim) : (e.inicio ? 'atual' : '')].filter(Boolean).join(' – ');
+      return '<li class="' + (!e.fim && i === 0 ? 'is-atual' : '') + '"><strong>' + escapeHtml(e.cargo || 'Cargo não informado') + '</strong>' +
+        '<span>' + escapeHtml([e.empresa, periodo, e.local].filter(Boolean).join(' · ')) + '</span></li>';
+    }).join('');
+    var formacao = (p.formacao || []).map(function (f) {
+      return '<li><strong>' + escapeHtml(f.curso || 'Curso não informado') + '</strong><span>' +
+        escapeHtml([f.instituicao, [f.inicio, f.fim].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')) + '</span></li>';
+    }).join('');
+    tiaapDetalhe.innerHTML =
+      '<div class="tiaap-detalhe__topo">' + tiaapAvatar(p, true) +
+        '<div><div class="tiaap-nome" style="font-size:1.05rem;">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '</div>' +
+        '<div class="tiaap-sub">' + escapeHtml([p.cargo_atual, p.empresa_atual].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="tiaap-sub">' + escapeHtml(p.localizacao || '') + (p.setor_empresa ? ' · ' + escapeHtml(p.setor_empresa) : '') + '</div></div>' +
+        tiaapNota(r) + '</div>' +
+      (acoes.length ? '<div class="tiaap-detalhe__acoes">' + acoes.join('') + '</div>' : '') +
+      (r.no_banco ? '<p class="tiaap-sub" style="margin-top:0.6rem;">Já está no Banco de Talentos como <strong>' + escapeHtml(r.no_banco.nome) +
+        '</strong> (' + TIAAP_CONFIANCA[r.no_banco.confianca] + ').</p>' : '') +
+      '<h3>Por que esta nota</h3>' + (criterios || '<p class="tiaap-sub">Sem critérios avaliados.</p>') +
+      (p.resumo ? '<h3>Resumo</h3><p class="tiaap-sub">' + escapeHtml(p.resumo) + '</p>' : '') +
+      '<h3>Experiência</h3>' + (experiencias ? '<ul class="tiaap-tempo">' + experiencias + '</ul>' : '<p class="tiaap-sub">Não informada pela fonte.</p>') +
+      (formacao ? '<h3>Formação</h3><ul class="tiaap-tempo">' + formacao + '</ul>' : '') +
+      '<p class="tiaap-sub" style="margin-top:1rem;">Fonte: ' + escapeHtml(p.fonte === 'exa' ? 'Exa' : 'Icypeas') + ' (via treg.to). Dados públicos de perfil profissional — confira antes de contatar.</p>';
+  }
+
+  function aplicarBuscaTiaap(dados) {
+    var anterior = tiaap.busca;
+    tiaap.busca = dados;
+    tiaap.filtros = JSON.parse(JSON.stringify(dados.filtros));
+    tiaapDescricao.value = dados.descricao_usada;
+    var aindaExiste = dados.resultados.some(function (r) { return tiaapChave(r.perfil) === tiaap.selecionado; });
+    if (!aindaExiste || !anterior || anterior.busca_id !== dados.busca_id) {
+      tiaap.selecionado = dados.resultados.length ? tiaapChave(dados.resultados[0].perfil) : null;
+    }
+    renderizarCriteriosTiaap();
+    renderizarListaTiaap();
+    renderizarDetalheTiaap();
+  }
+
+  function executarBuscaTiaap(corpo, botao, textoOcupado) {
+    var textoOriginal = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = textoOcupado;
+    return apiFetch('/talent-iaap/buscar', { method: 'POST', body: JSON.stringify(corpo) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível concluir a busca.'); });
+        return res.json();
+      })
+      .then(function (dados) {
+        aplicarBuscaTiaap(dados);
+        mostrarVagaToast(dados.resultados.length + ' perfis · custo desta busca ' + formatarUSD(dados.custo_usd) +
+          (dados.avisos.length ? ' · ' + dados.avisos.join(' ') : ''), dados.avisos.length ? 'info' : 'success');
+        carregarTalentIAAP();
+      })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); })
+      .finally(function () { botao.disabled = false; botao.textContent = textoOriginal; });
+  }
+
+  tiaapForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var consulta = tiaapConsulta.value.trim();
+    if (!consulta) { tiaapConsulta.focus(); return; }
+    executarBuscaTiaap({ consulta: consulta }, btnTiaapBuscar, 'IAAP buscando…');
+  });
+  tiaapConsulta.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Enter' && (evt.ctrlKey || evt.metaKey)) { evt.preventDefault(); tiaapForm.requestSubmit(); }
+  });
+  tiaapCards.addEventListener('click', function (evt) {
+    var exemplo = evt.target.closest('[data-tiaap-exemplo]');
+    if (exemplo) { tiaapConsulta.value = exemplo.getAttribute('data-tiaap-exemplo'); tiaapConsulta.focus(); return; }
+    var cartao = evt.target.closest('[data-tiaap-perfil]');
+    if (!cartao) return;
+    tiaap.selecionado = cartao.getAttribute('data-tiaap-perfil');
+    tiaapCards.querySelectorAll('.tiaap-perfil').forEach(function (c) { c.classList.toggle('is-ativo', c === cartao); });
+    renderizarDetalheTiaap();
+  });
+  tiaapDetalhe.addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-tiaap-abrir-candidato]');
+    if (botao) { abrirCandidatoDetalhePorId(botao.getAttribute('data-tiaap-abrir-candidato')); return; }
+    var inscrever = evt.target.closest('[data-tiaap-inscrever]');
+    if (inscrever) { inscreverCandidatoTiaap(inscrever.getAttribute('data-tiaap-inscrever')); return; }
+    if (evt.target.closest('[data-tiaap-importar]')) abrirImportacaoTiaap();
+  });
+
+  // ---- Talent IAAP: importar perfil e inscrever em vaga ----
+  var tiaapImportarDialog = document.getElementById('tiaap-importar-dialog');
+  var tiaapImportarLgpd = document.getElementById('tiaap-importar-lgpd');
+  var tiaapImportarHomonimo = document.getElementById('tiaap-importar-confirmar-homonimo');
+  var btnConfirmarTiaapImportar = document.getElementById('btn-confirmar-tiaap-importar');
+
+  function tiaapResultadoSelecionado() {
+    return tiaap.busca && tiaap.busca.resultados.find(function (x) { return tiaapChave(x.perfil) === tiaap.selecionado; });
+  }
+
+  function mostrarErroImportacaoTiaap(mensagem) {
+    var el = document.getElementById('tiaap-importar-erro');
+    el.textContent = mensagem || '';
+    el.hidden = !mensagem;
+  }
+
+  function atualizarBotaoImportacaoTiaap() {
+    var exigeHomonimo = !document.getElementById('tiaap-importar-homonimo').hidden;
+    btnConfirmarTiaapImportar.disabled = !tiaapImportarLgpd.checked || (exigeHomonimo && !tiaapImportarHomonimo.checked);
+  }
+
+  function abrirImportacaoTiaap() {
+    var r = tiaapResultadoSelecionado();
+    if (!r) return;
+    var p = r.perfil;
+    document.getElementById('tiaap-importar-subtitulo').textContent = p.nome + ([p.cargo_atual, p.empresa_atual].filter(Boolean).length ? ' · ' + [p.cargo_atual, p.empresa_atual].filter(Boolean).join(' · ') : '');
+    var homonimo = document.getElementById('tiaap-importar-homonimo');
+    homonimo.hidden = !r.no_banco;
+    if (r.no_banco) {
+      document.getElementById('tiaap-importar-homonimo-texto').textContent = 'Já existe "' + r.no_banco.nome + '" no Banco de Talentos (ID ' +
+        r.no_banco.candidato_id + ', ' + TIAAP_CONFIANCA[r.no_banco.confianca] + '). Se for a mesma pessoa, use "Ver no Banco de Talentos" em vez de importar.';
+    }
+    tiaapImportarHomonimo.checked = false;
+    tiaapImportarLgpd.checked = false;
+    document.getElementById('tiaap-importar-email').value = '';
+    var podeInscrever = podeEditarTela('pipeline');
+    document.getElementById('tiaap-importar-inscrever-linha').hidden = !podeInscrever;
+    document.getElementById('tiaap-importar-inscrever').checked = false;
+    mostrarErroImportacaoTiaap('');
+    atualizarBotaoImportacaoTiaap();
+    tiaapImportarDialog.showModal();
+  }
+
+  function recarregarBuscaTiaap() {
+    if (!tiaap.busca) return Promise.resolve();
+    return apiFetch('/talent-iaap/buscas/' + tiaap.busca.busca_id)
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (dados) { if (dados) aplicarBuscaTiaap(dados); })
+      .catch(function () {});
+  }
+
+  function inscreverCandidatoTiaap(candidatoId) {
+    apiFetch('/candidatos/' + candidatoId)
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar o candidato.'); return res.json(); })
+      .then(function (c) { abrirInscreverVaga(c); })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); });
+  }
+
+  [tiaapImportarLgpd, tiaapImportarHomonimo].forEach(function (el) { el.addEventListener('change', atualizarBotaoImportacaoTiaap); });
+  ['btn-fechar-tiaap-importar', 'btn-cancelar-tiaap-importar'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () { tiaapImportarDialog.close(); });
+  });
+  btnConfirmarTiaapImportar.addEventListener('click', function () {
+    var r = tiaapResultadoSelecionado();
+    if (!r) return;
+    var inscrever = document.getElementById('tiaap-importar-inscrever').checked;
+    btnConfirmarTiaapImportar.disabled = true;
+    btnConfirmarTiaapImportar.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Importando…';
+    mostrarErroImportacaoTiaap('');
+    apiFetch('/talent-iaap/buscas/' + tiaap.busca.busca_id + '/importar', { method: 'POST', body: JSON.stringify({
+      fonte: r.perfil.fonte, id_externo: r.perfil.id_externo,
+      email: document.getElementById('tiaap-importar-email').value.trim() || null,
+      confirmacao_lgpd: tiaapImportarLgpd.checked, confirmar_homonimo: tiaapImportarHomonimo.checked
+    }) })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Não foi possível importar o perfil.'); });
+        return res.json();
+      })
+      .then(function (importado) {
+        tiaapImportarDialog.close();
+        mostrarVagaToast(importado.nome + ' foi importado(a) para o Banco de Talentos como Prospectado.');
+        return recarregarBuscaTiaap().then(function () { if (inscrever) inscreverCandidatoTiaap(importado.candidato_id); });
+      })
+      .catch(function (erro) { mostrarErroImportacaoTiaap(erro.message); atualizarBotaoImportacaoTiaap(); })
+      .finally(function () { btnConfirmarTiaapImportar.textContent = 'Importar'; });
+  });
+  tiaapCriterios.addEventListener('click', function (evt) {
+    if (evt.target.closest('#btn-tiaap-adicionar-criterio')) { adicionarCriterioTiaap(); return; }
+    var alternar = evt.target.closest('[data-tiaap-criterios]');
+    if (alternar) { tiaap.criteriosAbertos = alternar.getAttribute('data-tiaap-criterios') === 'abrir'; renderizarCriteriosTiaap(); return; }
+    var botao = evt.target.closest('[data-tiaap-remover]');
+    if (!botao) return;
+    var criterio = botao.getAttribute('data-tiaap-remover');
+    if (criterio === 'anos_experiencia_min') tiaap.filtros.anos_experiencia_min = null;
+    else tiaap.filtros[criterio].splice(parseInt(botao.getAttribute('data-indice'), 10), 1);
+    renderizarCriteriosTiaap();
+    renderizarRodapeTiaap();
+  });
+  tiaapCriterios.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Enter' && evt.target.id === 'tiaap-novo-valor') { evt.preventDefault(); adicionarCriterioTiaap(); }
+  });
+  tiaapDescricao.addEventListener('input', function () {
+    document.getElementById('tiaap-alterado').hidden = !tiaapFiltrosAlterados();
+    renderizarRodapeTiaap();
+  });
+  document.getElementById('btn-tiaap-refazer').addEventListener('click', function () {
+    var filtros = Object.assign({}, tiaap.filtros, { descricao_busca: tiaapDescricao.value.trim() });
+    var vazio = !filtros.descricao_busca && TIAAP_LISTAS.every(function (c) { return !(filtros[c] || []).length; });
+    if (vazio) { mostrarVagaToast('Mantenha ao menos um critério ou a frase de busca.', 'error'); return; }
+    executarBuscaTiaap({ filtros: filtros }, this, 'Buscando…');
+  });
+  document.getElementById('btn-tiaap-desfazer').addEventListener('click', function () {
+    tiaap.filtros = JSON.parse(JSON.stringify(tiaap.busca.filtros));
+    tiaapDescricao.value = tiaap.busca.descricao_usada;
+    renderizarCriteriosTiaap();
+    renderizarRodapeTiaap();
+  });
+  btnTiaapMais.addEventListener('click', function () {
+    var busca = tiaap.busca;
+    executarBuscaTiaap({ busca_id: busca.busca_id, filtros: busca.filtros, fontes: ['icypeas'], quantidade: 10 },
+      btnTiaapMais, 'Buscando mais…');
+  });
+  tiaapFiltroClassificacao.addEventListener('change', renderizarListaTiaap);
+  tiaapOcultarBanco.addEventListener('change', renderizarListaTiaap);
+
+  document.getElementById('btn-tiaap-historico').addEventListener('click', function () {
+    var lista = document.getElementById('tiaap-historico-lista');
+    lista.innerHTML = '<p class="tiaap-sub">Carregando…</p>';
+    tiaapHistoricoDialog.showModal();
+    apiFetch('/talent-iaap/buscas?limite=50')
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível carregar o histórico.'); return res.json(); })
+      .then(function (buscas) {
+        if (!buscas.length) { lista.innerHTML = '<p class="tiaap-sub">Nenhuma busca realizada ainda.</p>'; return; }
+        lista.innerHTML = buscas.map(function (b) {
+          return '<button type="button" data-tiaap-busca="' + b.id + '"' + (b.expurgada ? ' disabled title="Perfis apagados pelo prazo de retenção (LGPD)"' : '') + '>' +
+            '<span><strong>' + escapeHtml(b.consulta || b.descricao_usada) + '</strong></span>' +
+            '<strong>' + formatarUSD(b.custo_usd) + '</strong>' +
+            '<small>' + new Date(b.criado_em + 'Z').toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) +
+              ' · ' + escapeHtml(b.recrutador_nome || '—') + ' · ' + b.fontes.join(' + ') + '</small>' +
+            '<small>' + (b.expurgada ? 'perfis apagados (LGPD)' : b.total_perfis + (b.total_perfis === 1 ? ' perfil' : ' perfis')) + '</small></button>';
+        }).join('');
+      })
+      .catch(function (erro) { lista.innerHTML = '<p class="tiaap-sub">' + escapeHtml(erro.message) + '</p>'; });
+  });
+  document.getElementById('btn-fechar-tiaap-historico').addEventListener('click', function () { tiaapHistoricoDialog.close(); });
+  document.getElementById('tiaap-historico-lista').addEventListener('click', function (evt) {
+    var botao = evt.target.closest('[data-tiaap-busca]');
+    if (!botao) return;
+    apiFetch('/talent-iaap/buscas/' + botao.getAttribute('data-tiaap-busca'))
+      .then(function (res) { if (!res.ok) throw new Error('Não foi possível abrir a busca.'); return res.json(); })
+      .then(function (dados) {
+        tiaapHistoricoDialog.close();
+        tiaapConsulta.value = '';
+        tiaap.busca = null;
+        aplicarBuscaTiaap(dados);
+      })
+      .catch(function (erro) { mostrarVagaToast(erro.message, 'error'); });
   });
 
   bancoTalentosTbody.addEventListener('dblclick', function (evt) {
@@ -9682,7 +10357,7 @@ Vale Transporte para Boituva</textarea>
 
   function abrirCandidatoDetalhe(c) {
     document.getElementById('candidatoDetalheTitle').textContent = c.nome;
-    document.getElementById('candidato-detalhe-email').textContent = c.email;
+    document.getElementById('candidato-detalhe-email').textContent = c.email || (c.prospectado ? 'Sem e-mail — prospectado pela Talent IAAP' : '—');
     document.getElementById('candidato-detalhe-telefone').textContent = c.telefone || '—';
     document.getElementById('candidato-detalhe-cpf').textContent = c.cpf || '—';
     document.getElementById('candidato-detalhe-nascimento').textContent = c.nascimento || '—';
@@ -9758,6 +10433,8 @@ Vale Transporte para Boituva</textarea>
     editarCandidatoErro.hidden = true;
     editarCandidatoForm.elements.nome.value = normalizarNomeCadastro(c.nome);
     editarCandidatoForm.elements.email.value = c.email || '';
+    // Prospectado pela Talent IAAP pode seguir sem e-mail até o primeiro contato.
+    editarCandidatoForm.elements.email.required = !!c.email;
     editarCandidatoForm.elements.cpf.value = c.cpf || '';
     preencherSelectEdicao(editarCandidatoForm.elements.genero, c.genero);
     editarCandidatoForm.elements.pais.value = c.pais || 'Brasil';
@@ -10016,7 +10693,7 @@ Vale Transporte para Boituva</textarea>
   var TELAS_PERFIL_ACESSO = [
     ['dashboard', 'Dashboard'], ['vagas', 'Cadastro de vagas e vagas cadastradas'], ['perfis_vaga', 'Cadastro de perfis de vaga'],
     ['pipeline', 'Pipeline de contratações'], ['banco_talentos', 'Banco de talentos'],
-    ['agenda_entrevistas', 'Agenda de entrevistas']
+    ['agenda_entrevistas', 'Agenda de entrevistas'], ['talent_iaap', 'Talent IAAP (editar = buscas pagas)']
   ];
   var perfisAcessoCache = [];
   var recrutadoresCache = [];
