@@ -62,7 +62,7 @@ def test_descricao_montada_dos_criterios_quando_a_iaap_nao_deu_frase():
     filtros = _filtros(cargos=["Gerente de Produção"], setores=["plástico"], cidades=["Sorocaba"], estados=["SP"],
                        anos_experiencia_min=5)
     assert talent_iaap.descricao_para_busca(filtros) == (
-        "Gerente de Produção no setor de plástico com 5+ anos de experiência em Sorocaba, Sao Paulo, Brasil"
+        "Gerente de Produção no setor de plástico com 5+ anos de experiência em Sorocaba, São Paulo, Brasil"
     )
     assert talent_iaap.descricao_para_busca(_filtros(descricao_busca="Frase pronta")) == "Frase pronta"
 
