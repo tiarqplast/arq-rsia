@@ -516,3 +516,44 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     procura duplicidade por e-mail e CPF; o prospectado sem e-mail vira um
     segundo cadastro. Sugerir a junção (mesmo nome + LinkedIn ou telefone)
     evitaria a duplicidade.
+
+### Experiência de uso da tela Talent IAAP (levantadas em 09/10/2026)
+
+Revisão visual feita sobre as capturas dos testes. Itens 77-82 são ajustes
+só de tela (sem custo de API nem backend); 83-87 são médios; 88-89, maiores.
+
+77. **Cards de perfil mais compactos** — hoje cabem cerca de 3,5 perfis por
+    tela. Cargo · empresa e cidade em uma linha e menos espaçamento levariam a
+    6-7 visíveis; opção "compacto / detalhado".
+78. ~~**Selos só para as exceções**~~ (concluído no desenvolvimento em
+    09/10/2026) — a fileira "✓ Cargo ✓ Cidade ✓ UF ✓ Setor" se repetia em
+    quase todos os cards e não diferenciava ninguém. O card agora mostra um
+    resumo ("✓ 2/3 critérios", ou "✓ Atende os 3 critérios" quando atende
+    tudo, com a lista no tooltip) e só os critérios parciais, sem dado ou não
+    atendidos; a UF sai da conta quando a cidade já atende. O painel do perfil
+    continua com todos os critérios.
+79. **Carregamento visível** — a busca leva de 3 a 10 s e só o texto do
+    botão muda. Cards em esqueleto e a etapa atual ("Interpretando a vaga →
+    Buscando perfis → Calculando notas").
+80. **Custo antes de buscar** — no próprio botão ("Buscar com IAAP · ~US$
+    0,007") e no "Buscar mais", em vez do texto cinza longo do rodapé.
+81. **Local padronizado** — a Exa devolve "Brazil" e a Icypeas "Brasil";
+    exibir sempre "Sorocaba – SP".
+82. **Aviso de novidades sobre a lista** — o toast central cobre os cards;
+    nesta tela ficaria melhor no canto ou acima do rodapé.
+83. **Perfis já vistos** — marcar quem já foi aberto (nome mais claro ou
+    ponto), como o "Visualizado" do Juicebox, para revisar 20-30 perfis.
+84. **Navegação por teclado** — ↑/↓ troca de perfil, Enter abre o LinkedIn,
+    I importa.
+85. **Ordenar a lista** — por nota, tempo no cargo e proximidade de Boituva;
+    hoje há muitos empates em 100, desempatados por ordem alfabética.
+86. **Números-chave no painel do perfil** — "5,8 anos no cargo · 9 anos de
+    carreira · na empresa desde jan/2021" no topo, sem precisar ler a linha
+    do tempo.
+87. **Destacar os termos procurados** — realçar no cargo e na empresa as
+    palavras que casaram com os critérios.
+88. **Favoritos e importação em lote** — marcar vários perfis com ☆ e
+    importar todos com uma única confirmação LGPD (hoje é um por um).
+89. **Painel do perfil em tela cheia no celular** — hoje fica abaixo da
+    lista; abrir ao tocar no card, com botão de voltar.
+

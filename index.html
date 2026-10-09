@@ -1227,6 +1227,7 @@
   .tiaap-selo--parcial{background:rgba(245,158,11,0.16);color:#92400e;}
   .tiaap-selo--sem_dado{background:var(--line-soft);color:var(--ink-500);}
   .tiaap-selo--nao_atende{background:rgba(220,38,38,0.1);color:var(--danger);}
+  .tiaap-selo--resumo{background:#f3f4f6;color:var(--ink-700);}
   .tiaap-selo--banco{background:rgba(124,58,237,0.12);color:#6d28d9;}
   .tiaap-nota{min-width:54px;text-align:center;border-radius:10px;padding:0.3rem 0.4rem;font-weight:800;font-size:1.05rem;line-height:1.1;}
   .tiaap-nota small{display:block;font-size:0.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:0.1rem;}
@@ -9750,6 +9751,26 @@ Vale Transporte para Boituva</textarea>
     executarBuscaTiaap({ filtros: filtros }, btnTfilSalvar, 'Buscando…').then(function (ok) { if (ok) tfilDialog.close(); });
   });
 
+  // Card: um resumo "✓ 4/5 critérios" e selos só para as exceções (parcial,
+  // sem dado, não atende) — a fileira de ✓ igual em todos não diferencia
+  // ninguém. A UF sai da conta quando a cidade já atende (é redundante). O
+  // painel do perfil continua mostrando todos os critérios.
+  function htmlSelosCardTiaap(criterios) {
+    var cidadeAtende = criterios.some(function (c) { return c.criterio === 'cidades' && c.status === 'atende'; });
+    var considerados = criterios.filter(function (c) { return !(cidadeAtende && c.criterio === 'estados'); });
+    if (!considerados.length) return '';
+    var atendidos = considerados.filter(function (c) { return c.status === 'atende'; });
+    var excecoes = considerados.filter(function (c) { return c.status !== 'atende'; });
+    var resumoTitulo = atendidos.length ? 'Atende: ' + atendidos.map(function (c) { return TIAAP_ROTULOS[c.criterio]; }).join(', ') : 'Nenhum critério atendido por completo';
+    var resumo = '<span class="tiaap-selo tiaap-selo--' + (excecoes.length ? 'resumo' : 'atende') + '" title="' + escapeHtml(resumoTitulo) + '">✓ ' +
+      (excecoes.length ? atendidos.length + '/' + considerados.length + ' critérios' : 'Atende ' + (considerados.length === 1 ? 'o critério' : 'os ' + considerados.length + ' critérios')) + '</span>';
+    return resumo + excecoes.map(function (c) {
+      var st = TIAAP_STATUS[c.status];
+      return '<span class="tiaap-selo tiaap-selo--' + c.status + '" title="' + escapeHtml(st[1] + ' — ' + (c.trecho || c.valor)) + '">' +
+        st[0] + ' ' + TIAAP_ROTULOS[c.criterio] + '</span>';
+    }).join('');
+  }
+
   function renderizarListaTiaap() {
     var busca = tiaap.busca;
     var classificacao = tiaapFiltroClassificacao.value;
@@ -9770,11 +9791,7 @@ Vale Transporte para Boituva</textarea>
       tiaapCards.innerHTML = visiveis.map(function (r) {
         var p = r.perfil;
         var chave = tiaapChave(p);
-        var selos = r.criterios.map(function (c) {
-          var s = TIAAP_STATUS[c.status];
-          return '<span class="tiaap-selo tiaap-selo--' + c.status + '" title="' + escapeHtml(s[1] + ' — ' + (c.trecho || c.valor)) + '">' +
-            s[0] + ' ' + TIAAP_ROTULOS[c.criterio] + '</span>';
-        }).join('');
+        var selos = htmlSelosCardTiaap(r.criterios);
         return '<button type="button" class="tiaap-perfil' + (chave === tiaap.selecionado ? ' is-ativo' : '') + '" data-tiaap-perfil="' + escapeHtml(chave) + '">' +
           tiaapAvatar(p) +
           '<span><span class="tiaap-nome">' + escapeHtml(p.nome) + tiaapSeloBanco(r) + '</span>' +
