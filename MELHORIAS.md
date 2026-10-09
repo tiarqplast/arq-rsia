@@ -482,3 +482,37 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     para novas funções está documentada no README. Publicação validada pelo
     fluxo oficial de deploy (405 testes), com API/site HTTP 200 e os serviços
     ativos.
+
+## Talent IAAP (2026-10-09)
+
+71. ~~**Talent IAAP — busca de profissionais fora do Banco de Talentos**~~
+    (concluído no desenvolvimento em 09/10/2026; publicação pendente, ver
+    PENDENCIAS_TECNICAS) — nova tela no estilo do Juicebox/PeopleGPT: a IAAP
+    converte a frase do recrutador em critérios, a busca vai à Exa (e à
+    Icypeas no "buscar mais") pelo treg.to e cada perfil recebe nota 0-100
+    explicável por critério. Histórico com custo e reabertura gratuita,
+    expurgo LGPD dos perfis após 90 dias, modal "Editar seus filtros de
+    busca" no modelo do Juicebox, importação para o Banco como Prospectado
+    (e-mail opcional, confirmação de legítimo interesse), inscrição em vaga e
+    permissão própria `talent_iaap`. Custo medido nos testes: US$ 0,007 por
+    busca de 10 perfis e US$ 0,0038 por 10 perfis no "buscar mais".
+72. **Revelar e-mail e telefone sob demanda (v2)** — `treg.people.email.find`,
+    `treg.people.email.verify` e `treg.people.phone.find` (cerca de
+    US$ 0,005 por contato encontrado), com o preço mostrado antes do clique e
+    registro na Auditoria. Preencheria o e-mail do prospectado, hoje vazio.
+73. **Aderência do Pipeline para prospectado sem currículo** — a análise de
+    aderência exige o arquivo do currículo, então não roda para quem veio da
+    Talent IAAP. Usar o texto do perfil importado (experiências, formação)
+    no lugar do currículo muda o prompt `candidaturas.aderencia` e exige nova
+    versão.
+74. **Setor da empresa avaliado pela IAAP** — a nota de setor só lê o que
+    está escrito no perfil: a Bericap (tampas plásticas) não atende "plástico"
+    porque o nome não contém a palavra. Classificar o setor das empresas com a
+    IAAP (com cache por empresa) corrigiria esses casos.
+75. **Experiência máxima e demais filtros do Juicebox** — o modal tem só a
+    experiência mínima porque a pontuação ainda não usa máximo; idiomas e
+    exclusão de perfis já vistos/contatados também ficaram de fora.
+76. **Prospectado que depois se candidata pelo site** — o cadastro público
+    procura duplicidade por e-mail e CPF; o prospectado sem e-mail vira um
+    segundo cadastro. Sugerir a junção (mesmo nome + LinkedIn ou telefone)
+    evitaria a duplicidade.

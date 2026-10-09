@@ -49,6 +49,9 @@ arq-rsia/
       outlook_agenda.py              # Entrevistas → agenda Outlook (Microsoft Graph)
       graph.py                       # Cliente do Microsoft Graph (token de aplicação)
       email_curriculos.py            # Importação automática de currículos por e-mail
+      treg_client.py                 # Cliente do treg.to (Talent IAAP): teto de gasto, idempotência
+      talent_fontes.py               # Exa e Icypeas → perfil externo único
+      talent_iaap.py                 # Talent IAAP: critérios, nota 0-100, histórico, importação
       routers/
         vagas.py                # CRUD de vagas, áreas, estatísticas, clonar, visualizações
         perfis_vaga.py            # Perfis de vaga (templates reaproveitáveis) + geração
@@ -62,6 +65,7 @@ arq-rsia/
                                            # marcar realizada/cancelada/não compareceu)
         headcount.py                     # Organogramas ARQ1/ARQ2, hierarquia e busca global
         auditoria.py                      # Consulta da trilha de auditoria
+        talent_iaap.py                    # Talent IAAP: buscar, histórico, importar perfil
 ```
 
 ## Como rodar localmente
@@ -1164,8 +1168,35 @@ padrão 0,10 — acima dele o treg recusa com 402 em vez de cobrar) e
 de cada chamada é derivada do endpoint + corpo: repetir exatamente a mesma
 busca, ou uma nova tentativa após falha de rede, não é cobrada de novo.
 
+**Na tela** (menu Talent IAAP, abaixo de Importar Currículo), sem cabeçalho de
+página, como o Banco de Talentos: o card de busca traz na mesma linha o
+rótulo "Quem você procura?", o **Gasto no mês** (soma de todas as buscas
+pagas) e o botão **Histórico** (reabre buscas sem custo). Abaixo da frase,
+um resumo dos critérios — um chip por tipo — e **Editar critérios**. À
+esquerda ficam os cards dos perfis (foto ou iniciais, nota, selos por
+critério ✓ / ~ / ? / ✕, selo "No Banco"), com filtro por aderência e opção
+de ocultar quem já está no Banco; à direita, o painel do perfil com "Por que
+esta nota", experiências, formação e as ações (Abrir LinkedIn, Importar para
+o Banco, Ver no Banco de Talentos, Inscrever em vaga). "Buscar mais perfis"
+continua a mesma busca na Icypeas; o token de paginação dela (mais de 18 mil
+caracteres) fica guardado na busca, no servidor, e recomeça da primeira
+página se os cargos ou as cidades mudarem.
+
+**Editar critérios** abre o modal **"Editar seus filtros de busca"**, no
+modelo do Juicebox: seções à esquerda (Geral, Locais, Emprego, Empresa,
+Indústria, Habilidades ou palavras-chave, Educação) com um indicador nas que
+têm filtro, busca de filtros e "Ocultar filtros inativos"; à direita, os
+campos de etiquetas (Enter ou vírgula inclui, × remove, colar lista separa
+por vírgula), a UF por lista, sugestões de setores do ramo plástico, a
+experiência mínima e a frase enviada à busca. "Salvar e buscar" faz uma nova
+busca sem IA (critérios revisados), e o modal só fecha se ela der certo. Como
+a Exa lê apenas a frase, mudar os filtros sem mudar a frase traz os mesmos
+perfis e só recalcula as notas — o modal avisa e oferece **Montar pelos
+filtros** (frase vazia: o backend monta com cargos, até 6 setores, empresas,
+anos e locais, com o nome da UF por extenso).
+
 **Importar para o Banco de Talentos** (`POST /api/talent-iaap/buscas/{id}/importar`,
-exige editar Banco de Talentos): o candidato nasce com origem `talent_iaap`,
+exige editar a Talent IAAP e o Banco de Talentos): o candidato nasce com origem `talent_iaap`,
 nome, cargo e empresa atuais, cidade/UF, formação, `linkedin_url` e as
 experiências do perfil (índice da busca inteligente já pronto). Os dados vêm
 do perfil guardado na busca, nunca do navegador. O **e-mail é opcional**
