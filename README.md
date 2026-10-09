@@ -1182,6 +1182,23 @@ continua a mesma busca na Icypeas; o token de paginação dela (mais de 18 mil
 caracteres) fica guardado na busca, no servidor, e recomeça da primeira
 página se os cargos ou as cidades mudarem.
 
+**Contato** (no painel do perfil, antes de "Por que esta nota"): o LinkedIn e,
+sob demanda, **e-mail** e **telefone**, cada um com o próprio botão e o custo
+aproximado (`POST /api/talent-iaap/buscas/{id}/contato`, `tipo` `email` ou
+`telefone`, exige editar a Talent IAAP). O treg tenta os provedores do mais
+barato ao mais caro, dentro de `TREG_CUSTO_MAXIMO_USD`: e-mail por
+`treg.people.email.find` (~US$ 0,005) seguido de `treg.people.email.verify` —
+"Verificado", "Não verificado" (catch-all, desconhecido; o mesmo endereço já
+saiu válido num verificador e inconclusivo em outro) ou "Não entregável" só
+com recusa explícita —, telefone por `treg.people.phone.find` (a partir de
+US$ 0,005; usa também o e-mail achado). Quando só restam provedores acima do
+teto, o treg recusa com 402 `route_max_cost` e a tela mostra "Não encontrado
+nos provedores até US$ 0,10", sem cobrança. O resultado, inclusive o "não
+encontrado", fica no perfil guardado na busca: pedir de novo não cobra, e ele
+é apagado com os perfis no prazo de retenção. A Auditoria registra quem
+buscou, o resultado e o custo, **sem** o e-mail/telefone. Na importação, o
+e-mail achado já vem preenchido e o telefone entra no cadastro.
+
 **Editar critérios** abre o modal **"Editar seus filtros de busca"**, no
 modelo do Juicebox: seções à esquerda (Geral, Locais, Emprego, Empresa,
 Indústria, Habilidades ou palavras-chave, Educação) com um indicador nas que

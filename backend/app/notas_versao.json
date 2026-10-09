@@ -1,5 +1,20 @@
 [
   {
+    "id": "2026-10-09-talent-iaap-contato",
+    "data": "2026-10-09",
+    "tipo": "nova_funcao",
+    "titulo": "Contato dos perfis na Talent IAAP",
+    "tela": "Talent IAAP",
+    "resumo": "O painel do perfil ganhou a seção Contato, antes de \"Por que esta nota\": o LinkedIn e, quando você pedir, o e-mail profissional (com verificação de entrega) e o telefone da pessoa.",
+    "como_usar": [
+      "Abra um perfil e, em Contato, clique em Buscar e-mail ou Buscar telefone. Cada busca tem um pequeno custo, mostrado no botão.",
+      "O resultado fica guardado na busca: reabrir o perfil ou o histórico não cobra de novo. Use o ícone ⧉ para copiar.",
+      "Ao importar o perfil para o Banco de Talentos, o e-mail encontrado já vem preenchido e o telefone entra no cadastro.",
+      "No primeiro contato, informe à pessoa que os dados vieram do perfil profissional público e que ela pode pedir a exclusão."
+    ],
+    "quem_pode": "Perfis com permissão para editar a Talent IAAP."
+  },
+  {
     "id": "2026-10-09-talent-iaap-lista-enxuta",
     "data": "2026-10-09",
     "tipo": "melhoria",

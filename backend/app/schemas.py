@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Dict, Optional
+from typing import Dict, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -748,6 +748,19 @@ class FormacaoExternaOut(BaseModel):
     fim: Optional[str] = None
 
 
+class ContatoExternoOut(BaseModel):
+    """Buscado sob demanda (cobrado) e guardado no perfil da busca; apagado
+    junto com os perfis no prazo de retenção."""
+    email: Optional[str] = None
+    email_status: Optional[str] = None  # verificado | invalido | nao_verificado | nao_encontrado | acima_do_teto
+    email_status_bruto: Optional[str] = None  # o que o verificador respondeu (valid, catch_all...)
+    email_buscado_em: Optional[datetime] = None
+    telefone: Optional[str] = None
+    telefone_tipo: Optional[str] = None
+    telefone_status: Optional[str] = None  # encontrado | nao_encontrado | acima_do_teto
+    telefone_buscado_em: Optional[datetime] = None
+
+
 class PerfilExternoOut(BaseModel):
     fonte: str
     id_externo: Optional[str] = None
@@ -761,6 +774,7 @@ class PerfilExternoOut(BaseModel):
     setor_empresa: Optional[str] = None
     experiencias: list[ExperienciaExternaOut] = Field(default_factory=list)
     formacao: list[FormacaoExternaOut] = Field(default_factory=list)
+    contato: Optional[ContatoExternoOut] = None
 
 
 class CriterioTalentOut(BaseModel):
@@ -836,3 +850,15 @@ class ImportarPerfilTalentInput(BaseModel):
 class PerfilImportadoOut(BaseModel):
     candidato_id: int
     nome: str
+
+
+class ContatoPerfilTalentInput(BaseModel):
+    fonte: str
+    id_externo: str = Field(max_length=2000)
+    tipo: Literal["email", "telefone"]
+
+
+class ContatoPerfilTalentOut(BaseModel):
+    contato: ContatoExternoOut
+    custo_usd: float  # desta chamada (0 quando já tinha sido buscado)
+    custo_total_usd: float  # da busca

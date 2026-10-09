@@ -190,3 +190,93 @@ def mesclar_perfis(*listas: list[dict]) -> list[dict]:
             vistos.add(chave)
             mesclados.append(perfil)
     return mesclados
+
+
+# ---- Contato sob demanda (e-mail e telefone) ----
+
+EMAIL_ENDPOINT = "treg.people.email.find"
+VERIFICAR_EMAIL_ENDPOINT = "treg.people.email.verify"
+TELEFONE_ENDPOINT = "treg.people.phone.find"
+
+
+@dataclass
+class ResultadoContato:
+    valor: Optional[str]
+    # e-mail: verificado | invalido | nao_verificado | nao_encontrado;
+    # telefone: encontrado | nao_encontrado. Os dois: acima_do_teto (só
+    # restavam provedores mais caros que TREG_CUSTO_MAXIMO_USD; nada cobrado).
+    status: str
+    tipo_linha: Optional[str] = None  # telefone: mobile, landline...
+    status_bruto: Optional[str] = None  # e-mail: status devolvido pelo verificador
+    custo_micro: int = 0
+    call_ids: list[str] = field(default_factory=list)
+
+
+def _identidade(perfil: dict) -> dict:
+    """O treg cruza nome + LinkedIn entre os provedores (roteado: tenta do
+    mais barato ao mais caro, dentro do teto por chamada)."""
+    if not normalizar_linkedin(perfil.get("linkedin_url")):
+        raise ValueError("Este perfil não tem LinkedIn; sem ele não é possível buscar o contato.")
+    return {"linkedin_url": perfil["linkedin_url"], "full_name": perfil.get("nome")}
+
+
+def _ids(*respostas) -> list[str]:
+    return [r.call_id for r in respostas if r and r.call_id]
+
+
+def _chamar_contato(endpoint: str, corpo: dict):
+    """None quando todos os provedores restantes passam do teto: o roteador
+    já tentou os baratos (sem acerto) para esta pessoa."""
+    try:
+        return treg_client.chamar(endpoint, corpo)
+    except treg_client.TregError as erro:
+        if erro.status == 402 and erro.codigo == "route_max_cost":
+            return None
+        raise
+
+
+def buscar_email(perfil: dict) -> ResultadoContato:
+    """E-mail profissional e, se encontrado, a verificação de entrega (o
+    treg avisa que "encontrado" não é "entregável")."""
+    achado = _chamar_contato(EMAIL_ENDPOINT, _identidade(perfil))
+    if achado is None:
+        return ResultadoContato(None, "acima_do_teto")
+    email = ((achado.dados.get("output") or {}).get("email") or "").strip().lower() or None
+    if not email:
+        return ResultadoContato(None, "nao_encontrado", custo_micro=achado.custo_micro, call_ids=_ids(achado))
+    try:
+        verificacao = treg_client.chamar(VERIFICAR_EMAIL_ENDPOINT, {"email": email})
+    except treg_client.TregError:
+        return ResultadoContato(email, "nao_verificado", custo_micro=achado.custo_micro, call_ids=_ids(achado))
+    saida = verificacao.dados.get("output") or {}
+    return ResultadoContato(email, status_verificacao(saida), custo_micro=achado.custo_micro + verificacao.custo_micro,
+                            call_ids=_ids(achado, verificacao), status_bruto=str(saida.get("status") or "") or None)
+
+
+_STATUS_INVALIDO = {"invalid", "undeliverable", "bounce", "bounced", "disposable", "spamtrap"}
+
+
+def status_verificacao(saida: dict) -> str:
+    """Só "invalido" com recusa explícita do provedor. Domínio catch-all,
+    "unknown", "risky" ou falta de resposta ficam "nao_verificado": o
+    endereço pode existir (visto em teste: o mesmo e-mail saiu "valid" num
+    provedor e inconclusivo em outro)."""
+    status = str(saida.get("status") or "").strip().lower()
+    if saida.get("valid") is True or status in {"valid", "deliverable", "ok"}:
+        return "verificado"
+    if status in _STATUS_INVALIDO:
+        return "invalido"
+    return "nao_verificado"
+
+
+def buscar_telefone(perfil: dict, email: Optional[str] = None) -> ResultadoContato:
+    corpo = _identidade(perfil)
+    if email:
+        corpo["email"] = email
+    resposta = _chamar_contato(TELEFONE_ENDPOINT, corpo)
+    if resposta is None:
+        return ResultadoContato(None, "acima_do_teto")
+    saida = resposta.dados.get("output") or {}
+    telefone = (saida.get("phone") or "").strip() or None
+    return ResultadoContato(telefone, "encontrado" if telefone else "nao_encontrado", tipo_linha=saida.get("line_type"),
+                            custo_micro=resposta.custo_micro, call_ids=_ids(resposta))

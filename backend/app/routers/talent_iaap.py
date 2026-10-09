@@ -28,6 +28,8 @@ from ..llm_gateway import modo_da_tarefa
 from ..models import Candidato, Recrutador, TalentBusca
 from ..schemas import (
     BuscaTalentIAAPInput,
+    ContatoPerfilTalentInput,
+    ContatoPerfilTalentOut,
     BuscaTalentIAAPOut,
     ImportarPerfilTalentInput,
     PerfilImportadoOut,
@@ -268,6 +270,10 @@ def importar_perfil(
         raise HTTPException(status_code=409, detail=f'Já existe "{no_banco["nome"]}" no Banco de Talentos (ID {no_banco["candidato_id"]}). Confira se é outra pessoa antes de importar.')
 
     candidato = talent_iaap.criar_candidato_de_perfil(db, perfil, email)
+    # Telefone buscado antes na Talent IAAP já entra no cadastro.
+    telefone = (perfil.get("contato") or {}).get("telefone")
+    if telefone and not candidato.telefone:
+        candidato.telefone = telefone
     registrar_auditoria(
         db, "importou perfil externo", "candidato", candidato.id,
         f'Importou "{candidato.nome}" da Talent IAAP (busca #{busca.id}, fonte {perfil["fonte"]}, '
@@ -282,3 +288,64 @@ def importar_perfil(
         db.rollback()
         raise HTTPException(status_code=409, detail="Este e-mail já está associado a outro cadastro.")
     return PerfilImportadoOut(candidato_id=candidato.id, nome=candidato.nome)
+
+
+def _perfil_da_busca(busca: TalentBusca, fonte: str, id_externo: str) -> tuple[list[dict], dict]:
+    resultados = json.loads(busca.resultados) if busca.resultados else []
+    for r in resultados:
+        if r["perfil"]["fonte"] == fonte and r["perfil"].get("id_externo") == id_externo:
+            return resultados, r["perfil"]
+    detalhe = ("Os perfis desta busca já foram apagados pelo prazo de retenção." if busca.resultados_expurgados_em
+               else "Perfil não encontrado nesta busca.")
+    raise HTTPException(status_code=404, detail=detalhe)
+
+
+@router.post("/buscas/{busca_id}/contato", response_model=ContatoPerfilTalentOut)
+def buscar_contato_perfil(
+    busca_id: int,
+    payload: ContatoPerfilTalentInput,
+    db: Session = Depends(get_db),
+    recrutador: Recrutador = Depends(exigir_permissao("talent_iaap", editar=True)),
+):
+    """E-mail (com verificação de entrega) ou telefone de um perfil da busca,
+    sob demanda — cada um é cobrado. O resultado, inclusive "não encontrado",
+    fica no perfil guardado: pedir de novo não cobra."""
+    busca = db.get(TalentBusca, busca_id)
+    if not busca:
+        raise HTTPException(status_code=404, detail="Busca não encontrada.")
+    resultados, perfil = _perfil_da_busca(busca, payload.fonte, payload.id_externo)
+    contato = perfil.setdefault("contato", {})
+    if contato.get(f"{payload.tipo}_buscado_em"):
+        return ContatoPerfilTalentOut(contato=contato, custo_usd=0, custo_total_usd=busca.custo_micro / 1_000_000)
+    if not treg_client.credenciais_configuradas():
+        raise HTTPException(status_code=503, detail="Talent IAAP desligada: configure TREG_TOKEN no backend/.env.")
+
+    try:
+        if payload.tipo == "email":
+            achado = talent_fontes.buscar_email(perfil)
+            contato.update(email=achado.valor, email_status=achado.status, email_status_bruto=achado.status_bruto)
+        else:
+            achado = talent_fontes.buscar_telefone(perfil, contato.get("email") if contato.get("email_status") != "invalido" else None)
+            contato.update(telefone=achado.valor, telefone_tipo=achado.tipo_linha, telefone_status=achado.status)
+    except ValueError as erro:
+        raise HTTPException(status_code=422, detail=str(erro))
+    except treg_client.TregError as erro:
+        raise _http_do_treg(erro)
+    agora = datetime.utcnow()
+    contato[f"{payload.tipo}_buscado_em"] = agora.isoformat()
+    busca.resultados = json.dumps(resultados, ensure_ascii=False)
+    busca.custo_micro += achado.custo_micro
+    busca.chamadas += len(achado.call_ids) or 1
+    busca.atualizado_em = agora
+    rotulo = "e-mail" if payload.tipo == "email" else "telefone"
+    # Sem o dado em si na Auditoria: só o fato, o resultado e o custo.
+    registrar_auditoria(
+        db, "buscou contato de perfil externo", "talent_iaap", busca.id,
+        f'Buscou o {rotulo} de "{perfil.get("nome")}" (busca #{busca.id}): '
+        f'{"encontrado" if achado.valor else "não encontrado" + (" dentro do teto por chamada" if achado.status == "acima_do_teto" else "")}, '
+        f'custo US$ {achado.custo_micro / 1_000_000:.4f}.',
+        recrutador.nome,
+    )
+    db.commit()
+    return ContatoPerfilTalentOut(contato=contato, custo_usd=achado.custo_micro / 1_000_000,
+                                  custo_total_usd=busca.custo_micro / 1_000_000)

@@ -499,10 +499,13 @@ em média 369 s no Ollama local e 12,5 s no modelo secundário.
     `migrar_talent_iaap.sql` no banco de produção; API/site HTTP 200, serviços
     ativos e `/api/talent-iaap/status` configurado. O token do treg é o mesmo
     do desenvolvimento (dividem o saldo) até a troca por uma chave `trg_live_`.
-72. **Revelar e-mail e telefone sob demanda (v2)** — `treg.people.email.find`,
-    `treg.people.email.verify` e `treg.people.phone.find` (cerca de
-    US$ 0,005 por contato encontrado), com o preço mostrado antes do clique e
-    registro na Auditoria. Preencheria o e-mail do prospectado, hoje vazio.
+72. ~~**Revelar e-mail e telefone sob demanda**~~ (concluído no
+    desenvolvimento em 09/10/2026) — seção Contato no painel do perfil, antes
+    de "Por que esta nota": LinkedIn e botões "Buscar e-mail" e "Buscar
+    telefone" com o custo aproximado; e-mail verificado antes de exibir,
+    resultado guardado na busca (sem nova cobrança), Auditoria sem o dado e
+    e-mail/telefone aproveitados na importação. Teste real: e-mail encontrado
+    por US$ 0,0048; telefone sem acerto nos provedores dentro do teto.
 73. **Aderência do Pipeline para prospectado sem currículo** — a análise de
     aderência exige o arquivo do currículo, então não roda para quem veio da
     Talent IAAP. Usar o texto do perfil importado (experiências, formação)
