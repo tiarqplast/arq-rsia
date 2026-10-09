@@ -118,6 +118,13 @@ TAREFAS_IAAP = {
         "versao": 1,
         "prompt": ["app.busca_talentos:_montar_prompt"],
     },
+    "talent.busca.interpretar": {
+        "nome": "Interpretação da busca externa",
+        "grupo": "Talent IAAP",
+        "descricao": "Converte a frase da Talent IAAP em critérios e na descrição enviada às bases externas.",
+        "versao": 1,
+        "prompt": ["app.talent_iaap:_montar_prompt"],
+    },
 }
 
 

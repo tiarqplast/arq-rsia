@@ -115,3 +115,18 @@ OUTLOOK_DOMINIOS_PERMITIDOS = [
 OUTLOOK_REDIRECIONAR_CONVITES_PARA = os.getenv("OUTLOOK_REDIRECIONAR_CONVITES_PARA", "").strip()
 # Endereço do painel incluído no corpo do convite (opcional).
 PAINEL_URL = os.getenv("PAINEL_URL", "").strip()
+
+# Talent IAAP (busca de profissionais fora do Banco de Talentos) via treg.to
+# (app/treg_client.py): um único token dá acesso aos provedores de busca de
+# pessoas (Exa, Icypeas...) e cada chamada é cobrada do saldo da conta treg.
+# Token de identidade (`treg login`) exige também TREG_ORG; uma chave
+# `trg_live_...` dispensa. TREG_CUSTO_MAXIMO_USD é o teto por chamada — o
+# treg recusa com 402 em vez de cobrar acima dele. Vazio = desligado.
+TREG_BASE_URL = os.getenv("TREG_BASE_URL", "https://treg.to").strip().rstrip("/")
+TREG_TOKEN = os.getenv("TREG_TOKEN", "").strip()
+TREG_ORG = os.getenv("TREG_ORG", "").strip()
+TREG_TIMEOUT_SECONDS = int(os.getenv("TREG_TIMEOUT_SECONDS", "60"))
+TREG_CUSTO_MAXIMO_USD = max(0.0, float(os.getenv("TREG_CUSTO_MAXIMO_USD", "0.10")))
+# Dias até os perfis externos de uma busca serem apagados do histórico
+# (LGPD: são pessoas que não se candidataram). Critérios e custo ficam.
+TALENT_RETENCAO_DIAS = max(1, int(os.getenv("TALENT_RETENCAO_DIAS", "90")))

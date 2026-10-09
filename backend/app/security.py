@@ -13,7 +13,9 @@ from .database import SessionLocal, get_db
 from .models import PerfilAcesso, Recrutador
 
 bearer_scheme = HTTPBearer(auto_error=False)
-TELAS_ACESSO = ("dashboard", "headcount", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas")
+# talent_iaap: "visualizar" consulta o histórico (sem custo); "editar" faz
+# buscas pagas no treg e importa perfis. Nenhum perfil recebe por padrão.
+TELAS_ACESSO = ("dashboard", "headcount", "vagas", "perfis_vaga", "pipeline", "banco_talentos", "agenda_entrevistas", "talent_iaap")
 
 
 def hash_senha(senha: str) -> str:

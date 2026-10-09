@@ -253,6 +253,13 @@ Para o **parecer padronizado da entrevista** (colunas `parecer_*` em
 psql "$DATABASE_URL" -f scripts/migrar_parecer_entrevista.sql
 ```
 
+Para a **Talent IAAP** (histórico `talent_buscas` e `candidatos.linkedin_url`),
+aplique uma única vez:
+
+```bash
+psql "$DATABASE_URL" -f scripts/migrar_talent_iaap.sql
+```
+
 Se a IAAP falhar logo após o upload, o currículo fica sem índice (na busca,
 a empresa só aparece como evidência fraca). A rotina diária
 `deploy/arq-rsia-indexacao.timer` (03:00, depois do backup) roda
@@ -602,6 +609,12 @@ inicialização da API. Nesse nível ele vê calendário, compromissos, tooltips
 detalhes, mas não pode criar, arrastar, reagendar, cancelar ou concluir uma
 entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 
+**Talent IAAP** (`talent_iaap`) não é concedida a nenhum perfil por padrão,
+porque cada busca é cobrada: `visualizar` abre a tela e reabre buscas do
+histórico (sem custo); `editar` faz buscas novas e "buscar mais". Importar um
+perfil exige `editar` na Talent IAAP **e** no Banco de Talentos, e inscrevê-lo
+numa vaga exige também `editar` no Pipeline. O admin sempre tem acesso.
+
 ## Principais endpoints da API
 
 | Recurso | Rotas |
@@ -615,6 +628,7 @@ entrevista. Essas ações continuam exigindo `editar` no front-end e no backend.
 | Candidaturas / Pipeline | `GET /api/candidaturas?vaga_id=`, `PUT /api/candidaturas/{id}` (mudança de etapa — exige `tipo_reprovacao` e `motivo_reprovacao` ao reprovar, aceita `observacao_analise` ao mover para "Analisados", `observacao_banco_talentos` ao mover para "Banco de Talentos" e os dados da entrevista ao mover para "Entrevista"; bloqueia Entrevista→Proposta manual e saídas de "Integração" para Reprovado/Banco de Talentos), `POST /api/candidaturas/{id}/observacoes` (adiciona uma anotação à etapa atual sem movimentar o candidato), `GET /api/candidaturas/vagas-resumo`, `GET /api/candidaturas/stats`, `POST /api/candidaturas/{id}/analisar-aderencia` (IA, streaming, com cache) |
 | Agenda de Entrevistas | `GET /api/entrevistas?inicio=&fim=`, `POST /api/entrevistas` (entrevista adicional numa candidatura já em "Entrevista"; aceita `enviar_outlook` e `participantes`), `PUT /api/entrevistas/{id}` (reagendar; `participantes` opcional), `PUT /api/entrevistas/{id}/status` (realizada com `avancar_pipeline` ou `reprovar`+`tipo_reprovacao`+`motivo_reprovacao`, `anotacoes` opcional, cancelada/não compareceu), `POST /api/entrevistas/{id}/outlook/sincronizar` (envia ou reenvia ao Outlook), `GET /api/entrevistas/{id}/roteiro`, `POST /api/entrevistas/{id}/roteiro?forcar=` (roteiro da IAAP, na fila), `GET /api/entrevistas/{id}/parecer`, `POST /api/entrevistas/{id}/parecer?forcar=` (`anotacoes`; parecer IAAP salvo no histórico) |
 | Configurações | `GET /api/sistema/tipos-reprovacao` (recrutador autenticado), `POST /api/sistema/tipos-reprovacao` (somente admin), `GET /api/sistema/agenda-outlook` (recrutador autenticado), `PUT /api/sistema/agenda-outlook/participantes-padrao` (somente admin), `GET`/`PUT /api/sistema/email-curriculos`, `POST /api/sistema/email-curriculos/testar`, `POST /api/sistema/email-curriculos/processar`, `GET /api/sistema/email-curriculos/historico` (currículos por e-mail, somente admin), `GET /api/sistema/backups`, `POST /api/sistema/backups` (gera backup agora), `GET /api/sistema/backups/{arquivo}/download`, `POST /api/sistema/backups/importar` (multipart, só guarda o arquivo), `POST /api/sistema/restaurar` (`nome_arquivo` + `confirmacao`, substitui todos os dados e reinicia a API; operações de backup/restauração são somente admin) |
+| Talent IAAP | `GET /api/talent-iaap/status` (configuração e gasto do mês), `POST /api/talent-iaap/buscar` (`consulta` ou `filtros`, `fontes` `exa`/`icypeas`, `quantidade`, `busca_id` para "buscar mais" — a página da Icypeas fica guardada no servidor; cobra saldo do treg), `GET /api/talent-iaap/buscas`, `GET /api/talent-iaap/buscas/{id}` (reabre sem custo), `POST /api/talent-iaap/buscas/{id}/importar` (`fonte`, `id_externo`, `email` opcional, `confirmacao_lgpd`, `confirmar_homonimo`) |
 | Auditoria (admin) | `GET /api/auditoria?limite=&entidade=` (padrão 200, máximo 1000, do mais recente para o mais antigo) |
 
 Vagas não publicadas só aparecem para quem tem permissão de Vagas — a rota
@@ -1120,6 +1134,61 @@ dado, e ele pode ser completado depois. A checagem de duplicidade por CPF só
 é aplicada quando o valor é informado. O campo País de origem começa
 preenchido com "Brasil" tanto na importação quanto na edição — currículos
 raramente declaram nacionalidade, e a maioria dos candidatos é brasileira.
+
+## Talent IAAP (busca de profissionais em bases externas)
+
+Busca de pessoas fora do Banco de Talentos, no estilo do Juicebox/PeopleGPT,
+pelos provedores do [treg.to](https://treg.to) — um único token, cobrança
+por chamada, sem assinatura:
+
+1. a IAAP (tarefa `talent.busca.interpretar`) converte a frase do recrutador
+   em critérios (cargos e equivalentes em inglês, cidades — "região de X"
+   inclui as vizinhas —, UF, setores, empresas, formação, competências,
+   anos mínimos) e numa descrição de busca;
+2. a descrição vai para a **Exa** (`exa.people.search`, busca semântica com
+   histórico completo; US$ 0,007 por até 10 perfis). O "buscar mais" usa a
+   **Icypeas** (`icypeas.people.search`, cargos + cidades, paginada;
+   US$ 0,00038 por perfil). Perfis repetidos (mesmo LinkedIn) aparecem uma vez;
+3. cada perfil recebe nota 0-100 determinística (`backend/app/talent_iaap.py`):
+   cada critério vale atende / parcial / sem dado / não atende, com o trecho
+   do perfil que justifica. Pesos: cargo 35, cidade 15, setor 15, empresa 10,
+   anos 10, UF 5, formação 5, competências 5;
+4. quem já está no Banco de Talentos é sinalizado: "confirmado" (mesmo
+   `linkedin_url`), "provável" (nome + cidade ou empresa) ou "possível" (só nome).
+
+Acesso pela permissão `talent_iaap` dos perfis de acesso (ver "Perfis de
+acesso"). Configuração em `backend/.env`: `TREG_TOKEN` (chave `trg_live_...`, ou token
+de identidade + `TREG_ORG`), `TREG_CUSTO_MAXIMO_USD` (teto por chamada,
+padrão 0,10 — acima dele o treg recusa com 402 em vez de cobrar) e
+`TALENT_RETENCAO_DIAS`. Sem token, a tela fica desligada. A `Idempotency-Key`
+de cada chamada é derivada do endpoint + corpo: repetir exatamente a mesma
+busca, ou uma nova tentativa após falha de rede, não é cobrada de novo.
+
+**Importar para o Banco de Talentos** (`POST /api/talent-iaap/buscas/{id}/importar`,
+exige editar Banco de Talentos): o candidato nasce com origem `talent_iaap`,
+nome, cargo e empresa atuais, cidade/UF, formação, `linkedin_url` e as
+experiências do perfil (índice da busca inteligente já pronto). Os dados vêm
+do perfil guardado na busca, nunca do navegador. O **e-mail é opcional**
+(`candidatos.email` aceita vazio e continua único quando preenchido): o
+perfil público não traz contato, e o recrutador completa depois pela edição
+— uma vez informado, não pode voltar a ficar vazio. **LGPD:** a importação
+exige a confirmação de uso para oportunidade profissional e de que a origem
+dos dados será informada no primeiro contato (legítimo interesse, registrado
+na Auditoria); no Banco o cadastro aparece com o selo **Prospectado** e há o
+filtro de origem "Prospectados (Talent IAAP)". Mesmo LinkedIn já cadastrado
+é recusado; mesmo nome exige confirmar que é outra pessoa. Na sequência, o
+painel pode inscrever o candidato numa vaga aberta (rota de inscrição do
+Banco de Talentos, que exige também editar o Pipeline). Sem currículo
+anexado, a análise de aderência do Pipeline não roda para o prospectado e a
+sugestão de vagas usa só os dados cadastrais.
+
+Toda busca fica em `talent_buscas` (critérios, fontes, custo somado dos
+"buscar mais", perfis com nota) e pode ser reaberta sem custo; a Auditoria
+registra cada chamada paga com o valor. **LGPD:** os perfis externos são de
+pessoas que não se candidataram — após `TALENT_RETENCAO_DIAS` (padrão 90)
+sem atualização da busca, eles são apagados e só o registro da busca e o
+custo permanecem. A base de desenvolvimento (`criar_base_dev.py`) já nasce
+sem esses perfis e sem `linkedin_url`.
 
 ## Site público de vagas (`vagas.html`)
 

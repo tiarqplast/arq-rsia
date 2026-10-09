@@ -38,6 +38,9 @@ os.environ["CORS_ALLOWED_ORIGINS"] = "http://testserver"
 # ad_auth.py) retorna False e nenhuma tentativa de bind LDAP real acontece
 # quando o login local falha (ver auth_service.autenticar).
 os.environ["AD_SERVERS"] = ""
+# treg desligado: nenhum teste pode gastar saldo real da Talent IAAP.
+os.environ["TREG_TOKEN"] = ""
+os.environ["TREG_ORG"] = ""
 os.environ["AD_DOMAIN"] = ""
 os.environ["AD_BASE_DN"] = ""
 os.environ["OLLAMA_URL"] = "http://ollama-nao-usado-nos-testes.invalid"
