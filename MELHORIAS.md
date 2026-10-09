@@ -554,12 +554,21 @@ só de tela (sem custo de API nem backend); 83-87 são médios; 88-89, maiores.
     quando o perfil só informa o estado). Fora do Brasil, fica como veio.
 82. **Aviso de novidades sobre a lista** — o toast central cobre os cards;
     nesta tela ficaria melhor no canto ou acima do rodapé.
-83. **Perfis já vistos** — marcar quem já foi aberto (nome mais claro ou
-    ponto), como o "Visualizado" do Juicebox, para revisar 20-30 perfis.
+83. ~~**Perfis já vistos**~~ (concluído no desenvolvimento em 09/10/2026) —
+    clicar num perfil o marca como visto: nome em cinza, selo "Visto" e
+    contagem "N vistos" no topo da lista. Fica no navegador de cada usuário,
+    por busca (últimas 50), como as notas de versão; o perfil aberto
+    automaticamente ao carregar a busca não conta. Compartilhar entre a
+    equipe ("visto por alguém", como no Juicebox) exigiria guardar no
+    servidor.
 84. **Navegação por teclado** — ↑/↓ troca de perfil, Enter abre o LinkedIn,
     I importa.
-85. **Ordenar a lista** — por nota, tempo no cargo e proximidade de Boituva;
-    hoje há muitos empates em 100, desempatados por ordem alfabética.
+85. ~~**Ordenar a lista**~~ (concluído no desenvolvimento em 09/10/2026) —
+    seletor Maior nota / Mais tempo no cargo / Mais perto de Boituva, salvo
+    no navegador. Nas duas últimas o card mostra o dado ("5 anos e 9 meses no
+    cargo", "~33 km"); quem não tem o dado vai para o fim e o empate segue a
+    nota. A distância é em linha reta, por uma tabela de ~50 cidades da
+    região no painel; cidade fora dela aparece como "distância desconhecida".
 86. **Números-chave no painel do perfil** — "5,8 anos no cargo · 9 anos de
     carreira · na empresa desde jan/2021" no topo, sem precisar ler a linha
     do tempo.
