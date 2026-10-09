@@ -33,8 +33,8 @@ implantação da primeira camada de permissões por perfil.
 
 Aguarda a validação no dev e a aprovação do usuário. Passos, nesta ordem:
 
-1. Merge de `develop` em `main` e push (opcionalmente `npm run release:minor`
-   antes, gerando a 1.5.0).
+1. Levar os commits da Talent IAAP para a `main` por cherry-pick (fluxo de
+   "Ambientes" no README; o Headcount continua só na `develop`) e push.
 2. Backup (`pg_dump`) e `psql "$DATABASE_URL" -f scripts/migrar_talent_iaap.sql`
    no banco de produção — cria `talent_buscas`, `candidatos.linkedin_url` e
    torna `candidatos.email` opcional. Depois,
